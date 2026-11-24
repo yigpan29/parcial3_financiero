@@ -1,0 +1,146 @@
+import {
+  cell, expect, goModule, kpi, openModule, test, typeInCell, useScenario,
+} from './fixtures';
+
+/**
+ * Módulos 2, 3 y 4 — estado de resultados, balance general y flujo de efectivo
+ * (RF-04, RF-05, RF-06). Cubre T09, T10, T11, T12, T13, T26 y T27 desde la
+ * interfaz, incluida la edición directa de partidas.
+ */
+
+function importe(page: import('@playwright/test').Page, key: string) {
+  return page.getByTestId(`line-${key}`).getByTestId('line-amount');
+}
+
+test.describe('lectura sobre el caso base', () => {
+  test('el estado de resultados encadena de ventas netas a la UPA', async ({ page }) => {
+    await openModule(page, 'resultados');
+
+    await expect(importe(page, 'ventas_netas')).toHaveText('9,311,000.00');
+    await expect(importe(page, 'costo_ventas')).toHaveText('6,271,000.00');
+    await expect(importe(page, 'utilidad_bruta')).toHaveText('3,040,000.00');
+    await expect(importe(page, 'gastos_operativos')).toHaveText('2,522,000.00');
+    await expect(importe(page, 'uaii')).toHaveText('518,000.00');
+    await expect(importe(page, 'uai')).toHaveText('278,000.00');
+    await expect(importe(page, 'isr')).toHaveText('69,500.00');
+    await expect(importe(page, 'utilidad_neta')).toHaveText('208,500.00');
+    await expect(importe(page, 'upa')).toHaveText('1.04');
+
+    // La columna comparativa trae 2024 calculado, no escrito a mano.
+    const ventas2024 = page.getByTestId('line-ventas_netas').locator('td').nth(1);
+    await expect(ventas2024).toHaveText('8,575,000.00');
+  });
+
+  test('cada resultado muestra su fórmula y sus cuentas fuente', async ({ page }) => {
+    await openModule(page, 'resultados');
+    await page.getByTestId('line-uaii').getByRole('button', { name: 'ƒ' }).click();
+
+    const traza = page.getByTestId('trace');
+    await expect(traza).toContainText('UAII');
+    await expect(traza).toContainText('Fórmula: utilidad bruta - gastos de operacion');
+    await expect(traza).toContainText('Sustitución: 3040000.00 - 2522000.00');
+    await expect(traza).toContainText('Resultado derivado: solo lectura.');
+
+    // Una partida de detalle declara su cuenta fuente y que es editable.
+    await page.getByTestId('line-gop:6.1.01').getByRole('button', { name: 'ƒ' }).click();
+    await expect(traza).toContainText('Cuentas fuente: 6.1.01');
+    await expect(traza).toContainText('se guarda en el registro de captura');
+  });
+
+  test('T27 · el ISR es calculado, coincide con la referencia y no es editable',
+    async ({ page }) => {
+      await openModule(page, 'resultados');
+
+      await expect(kpi(page, 'kpi-isr')).toHaveText('69,500.00');
+      await expect(page.getByTestId('line-isr').getByRole('textbox')).toHaveCount(0);
+      await expect(page.getByTestId('line-isr'))
+        .toContainText('Calculado automaticamente; no editable.');
+      await expect(page.getByText('Referencia original 69,500.00')).toBeVisible();
+      await expect(page.getByText('diferencia 0.00')).toBeVisible();
+    });
+
+  test('T11 · el balance cuadra y calcula las utilidades retenidas de cierre',
+    async ({ page }) => {
+      await openModule(page, 'balance');
+
+      await expect(kpi(page, 'kpi-activos-totales')).toHaveText('7,793,750.00');
+      await expect(kpi(page, 'kpi-patrimonio')).toHaveText('3,501,750.00');
+      await expect(importe(page, 'retenidas_cierre')).toHaveText('2,101,750.00');
+      await expect(importe(page, 'pasivo_patrimonio')).toHaveText('7,793,750.00');
+      await expect(page.getByText('Activos igualan pasivos más capital.')).toBeVisible();
+
+      // La conciliación de retenidas compara contra el cierre del año anterior.
+      const retenidas = page.locator('.alert', { hasText: 'Conciliación de utilidades retenidas' });
+      await expect(retenidas).toContainText('Esperado 1,976,250.00');
+      await expect(retenidas).toContainText('registrado 1,976,250.00');
+      await expect(retenidas).toContainText('diferencia 0.00');
+    });
+
+  test('T13 · el flujo de efectivo concilia con Caja y bancos y muestra el FCL',
+    async ({ page }) => {
+      await openModule(page, 'flujo');
+
+      await expect(kpi(page, 'kpi-flujo-operacion')).toHaveText('194,500.00');
+      await expect(kpi(page, 'kpi-caja-final')).toHaveText('337,750.00');
+      await expect(kpi(page, 'kpi-fcl')).toHaveText('(669,500.00)');
+      await expect(importe(page, 'cambio_caja')).toHaveText('(99,500.00)');
+      await expect(importe(page, 'conciliacion')).toHaveText('0.00');
+      await expect(page.getByText('El flujo concilia exactamente con Caja y bancos.'))
+        .toBeVisible();
+    });
+
+  test('T12 · el flujo de 2024 reproduce las cifras del enunciado', async ({ page }) => {
+    await openModule(page, 'flujo');
+    await page.selectOption('#periodo', '2024');
+
+    await expect(kpi(page, 'kpi-flujo-operacion')).toHaveText('734,250.00');
+    await expect(kpi(page, 'kpi-caja-final')).toHaveText('437,250.00');
+    await expect(kpi(page, 'kpi-fcl')).toHaveText('227,250.00');
+    await expect(importe(page, 'conciliacion')).toHaveText('0.00');
+  });
+});
+
+test.describe('edición directa de partidas', () => {
+  test('T26 · editar una partida del estado de resultados actualiza la captura',
+    async ({ page, sandbox }) => {
+      await openModule(page, 'resultados');
+      await useScenario(page, sandbox.name);
+      await expect(importe(page, 'uaii')).toHaveText('518,000.00');
+
+      const partida = page.getByLabel('Importe de Sueldos administrativos', { exact: true });
+      await expect(partida).toHaveValue('566,000.00');
+      await typeInCell(partida, '600000');
+
+      await expect(page.getByTestId('save-state')).toContainText('Guardado');
+      await expect(importe(page, 'uaii')).toHaveText('484,000.00');   // 518,000 - 34,000
+      await expect(importe(page, 'uai')).toHaveText('244,000.00');
+      await expect(importe(page, 'isr')).toHaveText('61,000.00');
+      await expect(importe(page, 'utilidad_neta')).toHaveText('183,000.00');
+
+      // El mismo dato aparece en la captura: no se duplica el registro.
+      await goModule(page, 'Captura de datos');
+      await expect(cell(page, 'Debe', 'Sueldos administrativos')).toHaveValue('600,000.00');
+
+      // Y sobrevive a la recarga del navegador (que vuelve al caso base).
+      await page.reload();
+      await useScenario(page, sandbox.name);
+      await goModule(page, 'Captura de datos');
+      await expect(cell(page, 'Debe', 'Sueldos administrativos')).toHaveValue('600,000.00');
+    });
+
+  test('editar una partida del balance recalcula el patrimonio de cierre',
+    async ({ page, sandbox }) => {
+      await openModule(page, 'balance');
+      await useScenario(page, sandbox.name);
+      await expect(kpi(page, 'kpi-activos-totales')).toHaveText('7,793,750.00');
+
+      const terrenos = page.getByLabel('Importe de Terrenos', { exact: true });
+      await expect(terrenos).toHaveValue('650,000.00');
+      await typeInCell(terrenos, '700000');
+
+      await expect(kpi(page, 'kpi-activos-totales')).toHaveText('7,843,750.00');
+      await expect(page.getByText('Descuadre: los resultados se muestran como provisionales.'))
+        .toBeVisible();
+      await expect(importe(page, 'retenidas_cierre')).toHaveText('2,101,750.00');
+    });
+});

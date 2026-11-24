@@ -1,0 +1,74 @@
+{
+  "source": "Anexo D del PRD v3.0",
+  "applies_to_years": [
+    2024,
+    2025
+  ],
+  "benchmarks": [
+    {
+      "ratio_key": "margen",
+      "value": "0.045",
+      "unit": "fraccion"
+    },
+    {
+      "ratio_key": "roa",
+      "value": "0.055",
+      "unit": "fraccion"
+    },
+    {
+      "ratio_key": "roe",
+      "value": "0.115",
+      "unit": "fraccion"
+    },
+    {
+      "ratio_key": "rotacion_cxc",
+      "value": "8",
+      "unit": "veces"
+    },
+    {
+      "ratio_key": "ppc",
+      "value": "45",
+      "unit": "dias"
+    },
+    {
+      "ratio_key": "rotacion_inventario",
+      "value": "7",
+      "unit": "veces"
+    },
+    {
+      "ratio_key": "rotacion_fijos",
+      "value": "2.4",
+      "unit": "veces"
+    },
+    {
+      "ratio_key": "rotacion_activos",
+      "value": "1.25",
+      "unit": "veces"
+    },
+    {
+      "ratio_key": "circulante",
+      "value": "1.9",
+      "unit": "veces"
+    },
+    {
+      "ratio_key": "rapida",
+      "value": "1.1",
+      "unit": "veces"
+    },
+    {
+      "ratio_key": "deuda_activos",
+      "value": "0.50",
+      "unit": "fraccion"
+    },
+    {
+      "ratio_key": "interes_ganado",
+      "value": "4.5",
+      "unit": "veces"
+    },
+    {
+      "ratio_key": "cobertura_fijos",
+      "value": "3",
+      "unit": "veces"
+    }
+  ]
+}

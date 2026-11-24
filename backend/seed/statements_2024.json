@@ -1,0 +1,357 @@
+{
+  "year": 2024,
+  "input_type": "estados_cerrados",
+  "label": "Estados financieros cerrados 2024",
+  "rows": [
+    {
+      "code": "1.2.12",
+      "debit": "350000.00",
+      "credit": "0.00",
+      "presentation_amount": "350000.00",
+      "case_number": 1
+    },
+    {
+      "code": "1.2.11.05",
+      "debit": "0.00",
+      "credit": "150000.00",
+      "presentation_amount": "-150000.00",
+      "case_number": 2
+    },
+    {
+      "code": "6.1.09",
+      "debit": "144000.00",
+      "credit": "0.00",
+      "presentation_amount": "144000.00",
+      "case_number": 3
+    },
+    {
+      "code": "2.2.04",
+      "debit": "0.00",
+      "credit": "800000.00",
+      "presentation_amount": "800000.00",
+      "case_number": 4
+    },
+    {
+      "code": "1.1.10",
+      "debit": "437250.00",
+      "credit": "0.00",
+      "presentation_amount": "437250.00",
+      "case_number": 5
+    },
+    {
+      "code": "3.1.01",
+      "debit": "0.00",
+      "credit": "1000000.00",
+      "presentation_amount": "1000000.00",
+      "case_number": 6
+    },
+    {
+      "code": "3.2",
+      "debit": "0.00",
+      "credit": "400000.00",
+      "presentation_amount": "400000.00",
+      "case_number": 7
+    },
+    {
+      "code": "5.4.01",
+      "debit": "3430000.00",
+      "credit": "0.00",
+      "presentation_amount": "3430000.00",
+      "case_number": 8
+    },
+    {
+      "code": "5.4.02",
+      "debit": "857000.00",
+      "credit": "0.00",
+      "presentation_amount": "857000.00",
+      "case_number": 9
+    },
+    {
+      "code": "1.1.03",
+      "debit": "1060000.00",
+      "credit": "0.00",
+      "presentation_amount": "1060000.00",
+      "case_number": 10
+    },
+    {
+      "code": "2.1.08",
+      "debit": "0.00",
+      "credit": "655000.00",
+      "presentation_amount": "655000.00",
+      "case_number": 11
+    },
+    {
+      "code": "1.2.11.06",
+      "debit": "0.00",
+      "credit": "2280000.00",
+      "presentation_amount": "-2280000.00",
+      "case_number": 12
+    },
+    {
+      "code": "4.4.02",
+      "debit": "175000.00",
+      "credit": "0.00",
+      "presentation_amount": "175000.00",
+      "case_number": 13
+    },
+    {
+      "code": "3.4.02",
+      "debit": "183000.00",
+      "credit": "0.00",
+      "presentation_amount": "183000.00",
+      "case_number": 14
+    },
+    {
+      "code": "2.1.09",
+      "debit": "0.00",
+      "credit": "46000.00",
+      "presentation_amount": "46000.00",
+      "case_number": 15
+    },
+    {
+      "code": "2.1.10",
+      "debit": "0.00",
+      "credit": "350000.00",
+      "presentation_amount": "350000.00",
+      "case_number": 16
+    },
+    {
+      "code": "1.2.02",
+      "debit": "1800000.00",
+      "credit": "0.00",
+      "presentation_amount": "1800000.00",
+      "case_number": 17
+    },
+    {
+      "code": "1.2.05",
+      "debit": "480000.00",
+      "credit": "0.00",
+      "presentation_amount": "480000.00",
+      "case_number": 18
+    },
+    {
+      "code": "1.1.11",
+      "debit": "0.00",
+      "credit": "32000.00",
+      "presentation_amount": "-32000.00",
+      "case_number": 19
+    },
+    {
+      "code": "6.2.05",
+      "debit": "215000.00",
+      "credit": "0.00",
+      "presentation_amount": "215000.00",
+      "case_number": 20
+    },
+    {
+      "code": "6.1.10",
+      "debit": "40000.00",
+      "credit": "0.00",
+      "presentation_amount": "40000.00",
+      "case_number": 21
+    },
+    {
+      "code": "6.1.11",
+      "debit": "330000.00",
+      "credit": "0.00",
+      "presentation_amount": "330000.00",
+      "case_number": 22
+    },
+    {
+      "code": "2.1.11",
+      "debit": "0.00",
+      "credit": "198000.00",
+      "presentation_amount": "198000.00",
+      "case_number": 23
+    },
+    {
+      "code": "1.1.07",
+      "debit": "65000.00",
+      "credit": "0.00",
+      "presentation_amount": "65000.00",
+      "case_number": 24
+    },
+    {
+      "code": "6.3.01",
+      "debit": "165000.00",
+      "credit": "0.00",
+      "presentation_amount": "165000.00",
+      "case_number": 25
+    },
+    {
+      "code": "6.1.02",
+      "debit": "52000.00",
+      "credit": "0.00",
+      "presentation_amount": "52000.00",
+      "case_number": 26
+    },
+    {
+      "code": "6.4.04",
+      "debit": "152750.00",
+      "credit": "0.00",
+      "presentation_amount": "152750.00",
+      "case_number": 27
+    },
+    {
+      "code": "2.1.12",
+      "debit": "0.00",
+      "credit": "110000.00",
+      "presentation_amount": "110000.00",
+      "case_number": 28
+    },
+    {
+      "code": "4.3.04",
+      "debit": "0.00",
+      "credit": "18000.00",
+      "presentation_amount": "18000.00",
+      "case_number": 29
+    },
+    {
+      "code": "1.1.12.01",
+      "debit": "445000.00",
+      "credit": "0.00",
+      "presentation_amount": "445000.00",
+      "case_number": 30
+    },
+    {
+      "code": "1.1.12.02",
+      "debit": "150000.00",
+      "credit": "0.00",
+      "presentation_amount": "150000.00",
+      "case_number": 31
+    },
+    {
+      "code": "1.1.12.03",
+      "debit": "560000.00",
+      "credit": "0.00",
+      "presentation_amount": "560000.00",
+      "case_number": 32
+    },
+    {
+      "code": "1.2.13",
+      "debit": "250000.00",
+      "credit": "0.00",
+      "presentation_amount": "250000.00",
+      "case_number": 33
+    },
+    {
+      "code": "5.4.03",
+      "debit": "1286000.00",
+      "credit": "0.00",
+      "presentation_amount": "1286000.00",
+      "case_number": 34
+    },
+    {
+      "code": "6.1.12",
+      "debit": "86000.00",
+      "credit": "0.00",
+      "presentation_amount": "86000.00",
+      "case_number": 35
+    },
+    {
+      "code": "1.2.14",
+      "debit": "2850000.00",
+      "credit": "0.00",
+      "presentation_amount": "2850000.00",
+      "case_number": 36
+    },
+    {
+      "code": "1.2.03",
+      "debit": "230000.00",
+      "credit": "0.00",
+      "presentation_amount": "230000.00",
+      "case_number": 37
+    },
+    {
+      "code": "6.1.13",
+      "debit": "48000.00",
+      "credit": "0.00",
+      "presentation_amount": "48000.00",
+      "case_number": 38
+    },
+    {
+      "code": "6.7.01",
+      "debit": "25000.00",
+      "credit": "0.00",
+      "presentation_amount": "25000.00",
+      "case_number": 39
+    },
+    {
+      "code": "2.1.13",
+      "debit": "0.00",
+      "credit": "200000.00",
+      "presentation_amount": "200000.00",
+      "case_number": 40
+    },
+    {
+      "code": "2.2.01",
+      "debit": "0.00",
+      "credit": "1250000.00",
+      "presentation_amount": "1250000.00",
+      "case_number": 41
+    },
+    {
+      "code": "6.2.06",
+      "debit": "172000.00",
+      "credit": "0.00",
+      "presentation_amount": "172000.00",
+      "case_number": 42
+    },
+    {
+      "code": "6.1.14",
+      "debit": "64000.00",
+      "credit": "0.00",
+      "presentation_amount": "64000.00",
+      "case_number": 43
+    },
+    {
+      "code": "6.1.04",
+      "debit": "118000.00",
+      "credit": "0.00",
+      "presentation_amount": "118000.00",
+      "case_number": 44
+    },
+    {
+      "code": "6.1.01",
+      "debit": "520000.00",
+      "credit": "0.00",
+      "presentation_amount": "520000.00",
+      "case_number": 45
+    },
+    {
+      "code": "6.2.07",
+      "debit": "430000.00",
+      "credit": "0.00",
+      "presentation_amount": "430000.00",
+      "case_number": 46
+    },
+    {
+      "code": "1.2.01",
+      "debit": "650000.00",
+      "credit": "0.00",
+      "presentation_amount": "650000.00",
+      "case_number": 47
+    },
+    {
+      "code": "3.4.01.01",
+      "debit": "0.00",
+      "credit": "1976250.00",
+      "presentation_amount": "1976250.00",
+      "case_number": 48
+    },
+    {
+      "code": "1.1.13",
+      "debit": "120000.00",
+      "credit": "0.00",
+      "presentation_amount": "120000.00",
+      "case_number": 49
+    },
+    {
+      "code": "4.4.01",
+      "debit": "0.00",
+      "credit": "8750000.00",
+      "presentation_amount": "8750000.00",
+      "case_number": 50
+    }
+  ]
+}

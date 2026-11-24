@@ -1,0 +1,27 @@
+{
+  "source": "Anexo E del PRD v3.0 - valores impresos en el PDF. NO son entradas.",
+  "note": "Se usan unicamente como fixtures de verificacion en las pruebas.",
+  "values": {
+    "ventas_netas": "8575000",
+    "costo_ventas": "5573000",
+    "utilidad_bruta": "3002000",
+    "gastos_operativos": "2219000",
+    "uaii": "783000",
+    "uai": "611000",
+    "isr": "152750",
+    "utilidad_neta": "458250",
+    "upa": "2.29",
+    "activos_corrientes": "2805250",
+    "activos_fijos_netos": "3730000",
+    "activos_totales": "6985250",
+    "pasivos_corrientes": "1559000",
+    "pasivos_totales": "3609000",
+    "patrimonio": "3376250",
+    "flujo_operacion": "734250",
+    "flujo_inversion": "-330000",
+    "flujo_financiamiento": "-277000",
+    "cambio_caja": "127250",
+    "caja_final": "437250",
+    "fcl": "227250"
+  }
+}

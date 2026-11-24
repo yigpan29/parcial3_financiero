@@ -1,0 +1,16 @@
+{
+  "name": "altamira-financiero-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pruebas de extremo a extremo del sistema de análisis financiero Altamira",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "install:browser": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}

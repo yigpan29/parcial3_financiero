@@ -1,0 +1,410 @@
+"""Puente entre PostgreSQL y el motor financiero.
+
+El backend es la unica fuente de verdad: la interfaz nunca calcula resultados
+definitivos por su cuenta.
+"""
+
+from __future__ import annotations
+
+import re
+from decimal import Decimal
+from typing import Dict, List, Optional, Tuple
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from . import models
+from .engine.dataset import (
+    CASHFLOW_BY_TAG,
+    NOMINAL_BUCKETS,
+    Account as EngineAccount,
+    Balance as EngineBalance,
+    CashflowMovement as EngineMovement,
+    Dataset,
+    Period as EnginePeriod,
+    ProductSale as EngineProduct,
+)
+
+CODE_RE = re.compile(r"^[1-6](\.\d{1,2})*$")
+CANONICAL_RE = re.compile(r"^[1-6](\.\d{1,2})(\.\d{2})*$")
+
+
+# --------------------------------------------------------------------------
+# Lectura
+# --------------------------------------------------------------------------
+
+def all_accounts(session: Session) -> List[models.Account]:
+    return list(session.scalars(select(models.Account).order_by(models.Account.code)))
+
+
+def accounts_by_code(session: Session) -> Dict[str, models.Account]:
+    return {a.code: a for a in all_accounts(session)}
+
+
+def to_engine_account(account: models.Account, parent_code: Optional[str]) -> EngineAccount:
+    return EngineAccount(
+        id=account.id,
+        code=account.code,
+        name=account.name,
+        alias=account.alias,
+        is_group=account.is_group,
+        nature=account.nature,
+        is_contra=account.is_contra,
+        report_bucket=account.report_bucket,
+        cashflow_bucket=account.cashflow_bucket,
+        tags=tuple(account.tag_list),
+        parent_code=parent_code,
+        active=account.active,
+        mapping_confirmed=account.mapping_confirmed,
+        origin=account.origin,
+        case_number=account.case_number,
+    )
+
+
+def engine_accounts(session: Session) -> List[EngineAccount]:
+    rows = all_accounts(session)
+    by_id = {a.id: a.code for a in rows}
+    return [to_engine_account(a, by_id.get(a.parent_id) if a.parent_id else None) for a in rows]
+
+
+def base_scenario(session: Session) -> models.Scenario:
+    scenario = session.scalars(
+        select(models.Scenario).where(models.Scenario.is_base.is_(True))).first()
+    if scenario is None:
+        raise LookupError("No existe el escenario base")
+    return scenario
+
+
+def get_scenario(session: Session, scenario_id: Optional[int]) -> models.Scenario:
+    if scenario_id is None:
+        return base_scenario(session)
+    scenario = session.get(models.Scenario, scenario_id)
+    if scenario is None:
+        raise LookupError(f"El escenario {scenario_id} no existe")
+    return scenario
+
+
+def get_period(session: Session, scenario_id: int, year: int) -> models.Period:
+    period = session.scalars(
+        select(models.Period).where(
+            models.Period.scenario_id == scenario_id, models.Period.year == year)
+    ).first()
+    if period is None:
+        raise LookupError(f"El periodo {year} no existe en el escenario {scenario_id}")
+    return period
+
+
+def load_dataset(session: Session, scenario_id: int) -> Dataset:
+    """Construye el Dataset del motor para un escenario completo."""
+    accounts = engine_accounts(session)
+    code_by_id = {a.id: a.code for a in all_accounts(session)}
+
+    periods: List[EnginePeriod] = []
+    rows = session.scalars(
+        select(models.Period).where(models.Period.scenario_id == scenario_id)
+        .order_by(models.Period.year)
+    )
+    for period in rows:
+        balances = {}
+        for balance in period.balances:
+            code = code_by_id.get(balance.account_id)
+            if code is None:
+                continue
+            balances[code] = EngineBalance(
+                code=code, debit=Decimal(balance.debit), credit=Decimal(balance.credit))
+        periods.append(EnginePeriod(
+            id=period.id,
+            year=period.year,
+            input_type=period.input_type,
+            label=period.label,
+            tax_rate=Decimal(period.tax_rate),
+            shares=int(period.shares),
+            par_value=None if period.par_value is None else Decimal(period.par_value),
+            commercial_days=int(period.commercial_days),
+            credit_sales_fraction=Decimal(period.credit_sales_fraction),
+            dividends_declared_param=(
+                None if period.dividends_declared is None
+                else Decimal(period.dividends_declared)),
+            market_price=None if period.market_price is None else Decimal(period.market_price),
+            no_asset_disposals=period.no_asset_disposals,
+            balances=balances,
+            products=[
+                EngineProduct(product=p.product, quantity=Decimal(p.quantity),
+                              unit_price=Decimal(p.unit_price))
+                for p in period.products
+            ],
+            industry={b.ratio_key: Decimal(b.value) for b in period.benchmarks},
+            movements=[
+                EngineMovement(
+                    account_code=code_by_id.get(m.account_id, ""),
+                    section=m.section,
+                    movement_type=m.movement_type,
+                    amount=Decimal(m.amount),
+                    non_cash=m.non_cash,
+                    note=m.note,
+                )
+                for m in period.movements
+            ],
+        ))
+    return Dataset(accounts, periods)
+
+
+# --------------------------------------------------------------------------
+# Catalogo: codigos, sugerencias y creacion validada (RF-01A, RF-02)
+# --------------------------------------------------------------------------
+
+def canonical_code(raw: str) -> str:
+    code = (raw or "").strip()
+    while code.endswith("."):
+        code = code[:-1]
+    return code
+
+
+def validate_code(code: str) -> List[dict]:
+    errors = []
+    if not code:
+        errors.append({"field": "code", "message": "El codigo es obligatorio."})
+        return errors
+    if not CODE_RE.match(code):
+        errors.append({
+            "field": "code",
+            "message": ("Codigo invalido. Use raiz 1 a 6 y segmentos numericos separados "
+                        "por punto, por ejemplo 1.1.05.04."),
+        })
+    return errors
+
+
+def classify_code(session: Session, code: str) -> dict:
+    """Deduce jerarquia, padre, naturaleza y rubro a partir del catalogo."""
+    by_code = accounts_by_code(session)
+    by_id = {a.id: a for a in by_code.values()}
+    segments = code.split(".")
+    parent_code = ".".join(segments[:-1]) if len(segments) > 1 else None
+    parent = by_code.get(parent_code) if parent_code else None
+    root = by_code.get(segments[0])
+
+    # Rubro heredado del ancestro mas cercano que lo tenga definido.
+    inherited = None
+    probe = parent
+    while probe is not None:
+        if probe.report_bucket:
+            inherited = probe.report_bucket
+            break
+        probe = by_id.get(probe.parent_id) if probe.parent_id else None
+
+    # Rubro de los hermanos imputables, solo si todos coinciden: nunca se adopta
+    # el rubro de un hermano cualquiera. Las etiquetas y el tratamiento de flujo
+    # son propios de cada cuenta y no se heredan (anexo B.2): se preguntan.
+    sibling_bucket = None
+    if parent is not None:
+        buckets = {
+            candidate.report_bucket for candidate in by_code.values()
+            if candidate.parent_id == parent.id and not candidate.is_group
+            and candidate.report_bucket
+        }
+        if len(buckets) == 1:
+            sibling_bucket = next(iter(buckets))
+    return {
+        "code": code,
+        "level": len(segments),
+        "parent_code": parent_code,
+        "parent_name": parent.display_name if parent else None,
+        "parent_exists": parent is not None,
+        "parent_is_group": bool(parent and parent.is_group),
+        "root_code": segments[0],
+        "root_name": root.display_name if root else None,
+        "nature": "deudora" if segments[0] in ("1", "5", "6") else "acreedora",
+        "report_bucket": sibling_bucket or inherited,
+        "cashflow_bucket": None,
+        "suggested_tags": [],
+        "canonical_ok": bool(CANONICAL_RE.match(code)),
+        "exists": code in by_code,
+        "existing_name": by_code[code].display_name if code in by_code else None,
+    }
+
+
+def _code_of(session: Session, account_id: int) -> Optional[str]:
+    account = session.get(models.Account, account_id)
+    return account.code if account else None
+
+
+def suggest_next_code(session: Session, prefix: str) -> dict:
+    """Siguiente codigo hijo disponible del grupo indicado (decision 2)."""
+    prefix = canonical_code(prefix)
+    by_code = accounts_by_code(session)
+    group = by_code.get(prefix)
+    if group is None:
+        return {"prefix": prefix, "found": False,
+                "message": f"El grupo {prefix} no existe en el catalogo."}
+
+    children = [a for a in by_code.values() if a.parent_id == group.id]
+    subgroups = [
+        {"code": a.code, "name": a.display_name, "is_group": a.is_group}
+        for a in sorted(children, key=lambda a: a.code) if a.is_group
+    ]
+    width = 2 if prefix.count(".") >= 1 else 1
+    highest = 0
+    for child in children:
+        last = child.code.rsplit(".", 1)[-1]
+        if last.isdigit():
+            width = max(width, len(last))
+            highest = max(highest, int(last))
+    suggestion = f"{prefix}.{str(highest + 1).zfill(width)}"
+    return {
+        "prefix": prefix,
+        "found": True,
+        "group_name": group.display_name,
+        "group_is_group": group.is_group,
+        "root_name": by_code.get(prefix.split(".")[0]).display_name if prefix.split(".")[0] in by_code else None,
+        "nature": "deudora" if prefix.split(".")[0] in ("1", "5", "6") else "acreedora",
+        "children": len(children),
+        "subgroups": subgroups,
+        "suggested_code": suggestion,
+        "message": (
+            f"Siguiente codigo disponible en {prefix} ({group.display_name})."
+            if group.is_group else
+            f"{prefix} es una cuenta imputable; crear un hijo exige migrar sus saldos "
+            "a una subcuenta de forma explicita."
+        ),
+    }
+
+
+def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], dict]:
+    """Valida en backend la creacion de una cuenta (RF-02)."""
+    errors: List[dict] = []
+    code = canonical_code(payload.get("code", ""))
+    errors += validate_code(code)
+    name = (payload.get("name") or "").strip()
+    if not name:
+        errors.append({"field": "name", "message": "El nombre es obligatorio."})
+
+    if errors:
+        return errors, {}
+
+    classification = classify_code(session, code)
+    by_code = accounts_by_code(session)
+
+    if code in by_code:
+        existing = by_code[code]
+        errors.append({
+            "field": "code",
+            "message": (f"El codigo {code} ya existe ({existing.display_name}). "
+                        "Seleccione esa cuenta en el buscador en lugar de crear otra."),
+            "existing_account": {"code": existing.code, "name": existing.display_name},
+        })
+        return errors, classification
+
+    if classification["parent_code"] is None:
+        errors.append({
+            "field": "code",
+            "message": ("Una cuenta imputable requiere al menos dos niveles; las raices "
+                        "1 a 6 son grupos del catalogo."),
+        })
+    elif not classification["parent_exists"]:
+        errors.append({
+            "field": "code",
+            "message": (f"El grupo padre {classification['parent_code']} no existe. "
+                        "Pendiente 1 del PRD: no se crean grupos padre automaticamente."),
+        })
+    elif not classification["parent_is_group"]:
+        errors.append({
+            "field": "code",
+            "message": (f"{classification['parent_code']} es una cuenta imputable. Para "
+                        "convertirla en grupo debe migrar sus saldos a una subcuenta."),
+        })
+
+    is_group = bool(payload.get("is_group"))
+    bucket = payload.get("report_bucket") or classification["report_bucket"]
+    if not is_group and not bucket:
+        errors.append({
+            "field": "report_bucket",
+            "message": ("No se pudo deducir el rubro financiero desde el catalogo: "
+                        "indiquelo para poder calcular los reportes."),
+        })
+
+    root = code.split(".")[0]
+    expected_nature = "deudora" if root in ("1", "5", "6") else "acreedora"
+    nature = payload.get("nature") or expected_nature
+    if nature not in ("deudora", "acreedora"):
+        errors.append({"field": "nature", "message": "Naturaleza invalida."})
+
+    bucket_roots = {
+        "1": {"activo_corriente", "activo_fijo", "otros_activos"},
+        "2": {"pasivo_corriente", "pasivo_largo"},
+        "3": {"patrimonio", "cierre_patrimonio"},
+        "4": {"ingreso_operativo", "contra_ingreso", "ingreso_no_operativo"},
+        "5": {"costo_ventas"},
+        "6": {"gasto_operativo", "gasto_no_operativo", "isr"},
+    }
+    if bucket and bucket not in bucket_roots.get(root, set()):
+        errors.append({
+            "field": "report_bucket",
+            "message": (f"El rubro {bucket} no es compatible con la raiz {root} "
+                        f"({classification['root_name']})."),
+        })
+
+    # Tratamiento de flujo: lo que indique el usuario, si no lo que impliquen las
+    # etiquetas elegidas (anexo B.2) y, para cuentas nominales, integra la utilidad
+    # neta. Una cuenta de balance sin clasificacion de flujo queda con el mapeo
+    # incompleto y el panel de validacion lo marca si recibe saldo.
+    tags = list(payload.get("tags") or [])
+    cashflow = payload.get("cashflow_bucket") or None
+    if not cashflow:
+        for tag in tags:
+            if tag in CASHFLOW_BY_TAG:
+                cashflow = CASHFLOW_BY_TAG[tag]
+                break
+    if not cashflow and bucket in NOMINAL_BUCKETS:
+        cashflow = "utilidad_neta"
+
+    classification["resolved"] = {
+        "nature": nature,
+        "report_bucket": bucket,
+        "cashflow_bucket": cashflow,
+        "is_group": is_group,
+        "tags": tags,
+        "mapping_confirmed": is_group or bool(bucket and cashflow),
+    }
+    return errors, classification
+
+
+def create_account(session: Session, payload: dict, classification: dict) -> models.Account:
+    resolved = classification["resolved"]
+    by_code = accounts_by_code(session)
+    parent = by_code.get(classification["parent_code"]) if classification["parent_code"] else None
+    tags = resolved.get("tags") or payload.get("tags") or []
+
+    account = models.Account(
+        code=canonical_code(payload["code"]),
+        name=payload["name"].strip(),
+        alias=(payload.get("alias") or None),
+        parent_id=parent.id if parent else None,
+        is_group=resolved["is_group"],
+        nature=resolved["nature"],
+        is_contra=bool(payload.get("is_contra")),
+        report_bucket=resolved["report_bucket"],
+        cashflow_bucket=resolved["cashflow_bucket"],
+        active=True,
+        mapping_confirmed=resolved["mapping_confirmed"],
+        origin="personalizada",
+    )
+    session.add(account)
+    session.flush()
+    for tag in sorted(set(tags)):
+        session.add(models.AccountTag(account_id=account.id, tag=tag))
+    models.record_audit(session, "accounts", account.id, "crear",
+                        new_value=f"{account.code} {account.name}",
+                        context="creacion manual desde captura de datos")
+    session.flush()
+    return account
+
+
+def account_has_history(session: Session, account: models.Account) -> bool:
+    used = session.scalars(
+        select(models.Balance.id).where(models.Balance.account_id == account.id).limit(1)).first()
+    if used:
+        return True
+    moved = session.scalars(
+        select(models.CashflowMovement.id)
+        .where(models.CashflowMovement.account_id == account.id).limit(1)).first()
+    return bool(moved)

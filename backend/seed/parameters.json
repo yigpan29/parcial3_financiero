@@ -1,0 +1,61 @@
+{
+  "source": "Anexo C del PRD v3.0",
+  "periods": [
+    {
+      "year": 2023,
+      "input_type": "balance_cerrado",
+      "label": "Balance general 2023",
+      "tax_rate": "0.25",
+      "shares": 200000,
+      "par_value": "5.00",
+      "commercial_days": 360,
+      "credit_sales_fraction": "1",
+      "dividends_declared": null,
+      "market_price": null,
+      "no_asset_disposals": false,
+      "comment": "Solo balance: comparativo para el flujo de efectivo 2024."
+    },
+    {
+      "year": 2024,
+      "input_type": "estados_cerrados",
+      "label": "Ejercicio 2024",
+      "tax_rate": "0.25",
+      "shares": 200000,
+      "par_value": "5.00",
+      "commercial_days": 360,
+      "credit_sales_fraction": "1",
+      "dividends_declared": "183000.00",
+      "market_price": null,
+      "no_asset_disposals": false,
+      "comment": null
+    },
+    {
+      "year": 2025,
+      "input_type": "balanza_precierre",
+      "label": "Ejercicio 2025",
+      "tax_rate": "0.25",
+      "shares": 200000,
+      "par_value": "5.00",
+      "commercial_days": 360,
+      "credit_sales_fraction": "1",
+      "dividends_declared": "83000.00",
+      "market_price": null,
+      "no_asset_disposals": true,
+      "comment": null
+    }
+  ],
+  "products_sales": [
+    {
+      "year": 2025,
+      "product": "Garrafones de 5 galones",
+      "quantity": "1160000",
+      "unit_price": "4.50"
+    },
+    {
+      "year": 2025,
+      "product": "Cubetas industriales",
+      "quantity": "480000",
+      "unit_price": "9.00"
+    }
+  ]
+}

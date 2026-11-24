@@ -1,0 +1,646 @@
+"""Escenarios, periodos, captura de saldos y parametros."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Dict, List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from .. import models, store
+from ..db import get_session
+from ..engine.dataset import BUCKET_LABELS, INPUT_TYPE_LABELS
+from ..engine.validation import compute_validation, parse_amount, validate_balance_row
+from ..schemas import (
+    AddAccountsIn,
+    BalancesIn,
+    BenchmarksIn,
+    CloneIn,
+    MovementIn,
+    ParametersIn,
+    PeriodIn,
+    ProductsIn,
+    ScenarioIn,
+)
+from ..serialize import clean
+from .catalog import account_dict
+
+router = APIRouter(prefix="/api", tags=["datos"])
+
+
+def _money(value) -> str:
+    """Texto canonico de dos decimales para la bitacora de auditoria."""
+    return format(Decimal(value).quantize(Decimal("0.01")), "f")
+
+
+# --------------------------------------------------------------------------
+# Escenarios
+# --------------------------------------------------------------------------
+
+def scenario_dict(scenario: models.Scenario) -> dict:
+    return {
+        "id": scenario.id,
+        "name": scenario.name,
+        "is_base": scenario.is_base,
+        "source_id": scenario.source_id,
+        "created_at": scenario.created_at,
+        "periods": [period_dict(p) for p in sorted(scenario.periods, key=lambda p: p.year)],
+    }
+
+
+def period_dict(period: models.Period) -> dict:
+    return {
+        "id": period.id,
+        "scenario_id": period.scenario_id,
+        "year": period.year,
+        "input_type": period.input_type,
+        "input_type_label": INPUT_TYPE_LABELS.get(period.input_type, period.input_type),
+        "label": period.label,
+        "tax_rate": period.tax_rate,
+        "shares": period.shares,
+        "par_value": period.par_value,
+        "commercial_days": period.commercial_days,
+        "credit_sales_fraction": period.credit_sales_fraction,
+        "dividends_declared": period.dividends_declared,
+        "market_price": period.market_price,
+        "no_asset_disposals": period.no_asset_disposals,
+        "validated": period.validated,
+        "rows": len(period.balances),
+    }
+
+
+@router.get("/scenarios")
+def list_scenarios(session: Session = Depends(get_session)):
+    rows = session.scalars(select(models.Scenario).order_by(models.Scenario.id)).all()
+    return clean({"scenarios": [scenario_dict(s) for s in rows]})
+
+
+@router.post("/scenarios", status_code=201)
+def create_scenario(payload: ScenarioIn, session: Session = Depends(get_session)):
+    if session.scalars(select(models.Scenario).where(models.Scenario.name == payload.name)).first():
+        raise HTTPException(422, "Ya existe un escenario con ese nombre")
+    scenario = models.Scenario(name=payload.name.strip(), is_base=False)
+    session.add(scenario)
+    session.flush()
+    models.record_audit(session, "scenarios", scenario.id, "crear", new_value=scenario.name)
+    return clean({"scenario": scenario_dict(scenario)})
+
+
+@router.post("/scenarios/{scenario_id}/clone", status_code=201)
+def clone_scenario(scenario_id: int, payload: CloneIn, session: Session = Depends(get_session)):
+    """Duplica un escenario completo; el original queda intacto (RF-10)."""
+    source = session.get(models.Scenario, scenario_id)
+    if source is None:
+        raise HTTPException(404, "El escenario de origen no existe")
+    if session.scalars(select(models.Scenario).where(models.Scenario.name == payload.name)).first():
+        raise HTTPException(422, "Ya existe un escenario con ese nombre")
+
+    clone = models.Scenario(name=payload.name.strip(), source_id=source.id, is_base=False)
+    session.add(clone)
+    session.flush()
+
+    for period in source.periods:
+        copy = models.Period(
+            scenario_id=clone.id, year=period.year, input_type=period.input_type,
+            label=period.label, tax_rate=period.tax_rate, shares=period.shares,
+            par_value=period.par_value, commercial_days=period.commercial_days,
+            credit_sales_fraction=period.credit_sales_fraction,
+            dividends_declared=period.dividends_declared, market_price=period.market_price,
+            no_asset_disposals=period.no_asset_disposals, validated=False,
+        )
+        session.add(copy)
+        session.flush()
+        for balance in period.balances:
+            session.add(models.Balance(period_id=copy.id, account_id=balance.account_id,
+                                       debit=balance.debit, credit=balance.credit))
+        for product in period.products:
+            session.add(models.ProductSale(period_id=copy.id, product=product.product,
+                                           quantity=product.quantity,
+                                           unit_price=product.unit_price))
+        for benchmark in period.benchmarks:
+            session.add(models.IndustryBenchmark(period_id=copy.id,
+                                                 ratio_key=benchmark.ratio_key,
+                                                 value=benchmark.value, unit=benchmark.unit))
+        for movement in period.movements:
+            session.add(models.CashflowMovement(
+                period_id=copy.id, account_id=movement.account_id, section=movement.section,
+                movement_type=movement.movement_type, amount=movement.amount,
+                non_cash=movement.non_cash, note=movement.note))
+    session.flush()
+    models.record_audit(session, "scenarios", clone.id, "clonar",
+                        old_value=source.name, new_value=clone.name)
+    session.refresh(clone)
+    return clean({"scenario": scenario_dict(clone)})
+
+
+@router.delete("/scenarios/{scenario_id}")
+def delete_scenario(scenario_id: int, session: Session = Depends(get_session)):
+    scenario = session.get(models.Scenario, scenario_id)
+    if scenario is None:
+        raise HTTPException(404, "El escenario no existe")
+    if scenario.is_base:
+        raise HTTPException(422, "El escenario base del caso no se elimina")
+    name = scenario.name
+    session.delete(scenario)
+    models.record_audit(session, "scenarios", scenario_id, "eliminar", old_value=name)
+    return clean({"accion": "eliminado", "scenario_id": scenario_id})
+
+
+# --------------------------------------------------------------------------
+# Periodos
+# --------------------------------------------------------------------------
+
+@router.post("/scenarios/{scenario_id}/periods", status_code=201)
+def create_period(scenario_id: int, payload: PeriodIn, session: Session = Depends(get_session)):
+    scenario = session.get(models.Scenario, scenario_id)
+    if scenario is None:
+        raise HTTPException(404, "El escenario no existe")
+    if any(p.year == payload.year for p in scenario.periods):
+        raise HTTPException(422, f"El periodo {payload.year} ya existe en el escenario")
+    if payload.input_type not in INPUT_TYPE_LABELS:
+        raise HTTPException(422, "Tipo de periodo invalido")
+
+    source = None
+    if payload.copy_parameters_from is not None:
+        source = session.get(models.Period, payload.copy_parameters_from)
+        if source is None:
+            raise HTTPException(404, "El periodo de referencia de parametros no existe")
+
+    period = models.Period(
+        scenario_id=scenario.id, year=payload.year, input_type=payload.input_type,
+        label=payload.label or f"Ejercicio {payload.year}",
+        tax_rate=source.tax_rate if source else Decimal("0.25"),
+        shares=source.shares if source else 0,
+        par_value=source.par_value if source else None,
+        commercial_days=source.commercial_days if source else 360,
+        credit_sales_fraction=source.credit_sales_fraction if source else Decimal("1"),
+        no_asset_disposals=False,
+    )
+    session.add(period)
+    session.flush()
+
+    copied = 0
+    if payload.copy_accounts_from is not None:
+        origin = session.get(models.Period, payload.copy_accounts_from)
+        if origin is None:
+            raise HTTPException(404, "El periodo de origen de cuentas no existe")
+        for balance in origin.balances:
+            session.add(models.Balance(period_id=period.id, account_id=balance.account_id))
+            copied += 1
+
+    retained = None
+    if payload.load_retained_from is not None:
+        origin = session.get(models.Period, payload.load_retained_from)
+        if origin is None:
+            raise HTTPException(404, "El periodo de origen de retenidas no existe")
+        dataset = store.load_dataset(session, origin.scenario_id)
+        from ..engine import retained_final
+
+        retained = retained_final(dataset, origin.year)
+        accounts = store.accounts_by_code(session)
+        target = next(
+            (a for a in accounts.values()
+             if any(t.tag == "retenidas" for t in a.tags) and not a.is_group), None)
+        if target is not None:
+            existing = next((b for b in period.balances if b.account_id == target.id), None)
+            if existing is None:
+                session.add(models.Balance(period_id=period.id, account_id=target.id,
+                                           credit=retained))
+            else:
+                existing.credit = retained
+                existing.debit = Decimal("0")
+    session.flush()
+    models.record_audit(session, "periods", period.id, "crear", new_value=str(payload.year),
+                        context=f"cuentas copiadas: {copied}")
+    return clean({"period": period_dict(period), "cuentas_copiadas": copied,
+                  "retenidas_iniciales": retained})
+
+
+@router.get("/periods/{period_id}")
+def get_period(period_id: int, session: Session = Depends(get_session)):
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+    return clean({"period": period_dict(period)})
+
+
+@router.put("/periods/{period_id}/parameters")
+def put_parameters(period_id: int, payload: ParametersIn,
+                   session: Session = Depends(get_session)):
+    """Parametros del periodo. El ISR no figura: siempre es calculado."""
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+
+    data = payload.model_dump(exclude_unset=True)
+    decimal_fields = ("tax_rate", "par_value", "credit_sales_fraction",
+                      "dividends_declared", "market_price")
+    for field, value in data.items():
+        if value is None and field not in ("par_value", "market_price", "dividends_declared"):
+            continue
+        if field in decimal_fields:
+            try:
+                value = None if value is None else parse_amount(value)
+            except ValueError:
+                raise HTTPException(422, f"El valor de {field} debe ser numerico")
+            if field == "tax_rate" and value is not None and not (
+                    Decimal("0") <= value <= Decimal("1")):
+                raise HTTPException(422, "La tasa de ISR se expresa como fraccion entre 0 y 1")
+            if field == "credit_sales_fraction" and value is not None and not (
+                    Decimal("0") <= value <= Decimal("1")):
+                raise HTTPException(422, "La fraccion de ventas a credito va entre 0 y 1")
+            if field in ("par_value", "market_price") and value is not None and value < 0:
+                raise HTTPException(422, f"{field} no admite valores negativos")
+        if field == "input_type" and value not in INPUT_TYPE_LABELS:
+            raise HTTPException(422, "Tipo de periodo invalido")
+        if field == "shares" and value is not None and value < 0:
+            raise HTTPException(422, "El numero de acciones no admite valores negativos")
+        old = getattr(period, field)
+        setattr(period, field, value)
+        models.record_audit(session, "periods", period.id, "parametro", field=field,
+                            old_value=old, new_value=value)
+    period.validated = False
+    session.flush()
+    return clean({"period": period_dict(period),
+                  "validation": _validation_for(session, period)})
+
+
+# --------------------------------------------------------------------------
+# Captura de saldos
+# --------------------------------------------------------------------------
+
+def _engine_accounts_by_code(session: Session) -> Dict[str, object]:
+    rows = store.all_accounts(session)
+    by_id = {a.id: a.code for a in rows}
+    return {
+        a.code: store.to_engine_account(a, by_id.get(a.parent_id) if a.parent_id else None)
+        for a in rows
+    }
+
+
+def _validation_for(session: Session, period: models.Period) -> dict:
+    dataset = store.load_dataset(session, period.scenario_id)
+    years = sorted(dataset.periods)
+    base = max((y for y in years if y < period.year), default=None)
+    return compute_validation(dataset, period.year, base)
+
+
+@router.get("/periods/{period_id}/balances")
+def get_balances(period_id: int, session: Session = Depends(get_session),
+                 include_validation: bool = Query(True)):
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+
+    accounts = store.all_accounts(session)
+    by_id = {a.id: a for a in accounts}
+    parent_by_id = {a.id: a.code for a in accounts}
+
+    rows = []
+    total_debit = Decimal("0")
+    total_credit = Decimal("0")
+    for balance in period.balances:
+        account = by_id[balance.account_id]
+        total_debit += Decimal(balance.debit)
+        total_credit += Decimal(balance.credit)
+        rows.append({
+            **account_dict(account, parent_by_id.get(account.parent_id)),
+            "balance_id": balance.id,
+            "debit": balance.debit,
+            "credit": balance.credit,
+            "net": Decimal(balance.debit) - Decimal(balance.credit),
+            "readonly": account.report_bucket == "isr",
+            "readonly_reason": ("El ISR es calculado automaticamente y no es editable."
+                                if account.report_bucket == "isr" else None),
+        })
+    rows.sort(key=lambda r: [int(s) if s.isdigit() else s for s in r["code"].split(".")])
+
+    payload = {
+        "period": period_dict(period),
+        "rows": rows,
+        "totals": {
+            "debe": total_debit,
+            "haber": total_credit,
+            "diferencia": total_debit - total_credit,
+            "cuentas": len(rows),
+        },
+        "buckets": BUCKET_LABELS,
+    }
+    if include_validation:
+        payload["validation"] = _validation_for(session, period)
+    return clean(payload)
+
+
+@router.put("/periods/{period_id}/balances")
+def put_balances(period_id: int, payload: BalancesIn, session: Session = Depends(get_session)):
+    """Guarda un lote de saldos de forma atomica.
+
+    Si alguna fila es invalida no se guarda nada y se devuelven los errores con
+    su fila, campo y mensaje (T19).
+    """
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+
+    engine_accounts = _engine_accounts_by_code(session)
+    db_accounts = store.accounts_by_code(session)
+
+    errors: List[dict] = []
+    warnings: List[dict] = []
+    prepared = []
+    seen = set()
+
+    for index, row in enumerate(payload.rows):
+        code = store.canonical_code(row.code)
+        reference = {"row": row.row if row.row is not None else index + 1, "code": code}
+        if code in seen:
+            errors.append({**reference, "field": "code",
+                           "message": "La cuenta aparece dos veces en el mismo lote."})
+            continue
+        seen.add(code)
+
+        account = db_accounts.get(code)
+        if account is not None and account.report_bucket == "isr":
+            errors.append({**reference, "field": "debit",
+                           "message": ("El ISR es calculado automaticamente al "
+                                       f"{(Decimal(period.tax_rate) * 100).normalize()}% y no "
+                                       "admite edicion.")})
+            continue
+
+        row_errors, row_warnings, debit, credit = validate_balance_row(
+            engine_accounts.get(code), row.debit, row.credit,
+            input_type=period.input_type, code=code,
+        )
+        for item in row_errors:
+            errors.append({**reference, **item})
+        for item in row_warnings:
+            warnings.append({**reference, **item})
+        if not row_errors:
+            prepared.append((account, debit, credit, reference))
+
+    if errors:
+        raise HTTPException(422, clean({
+            "errors": errors, "warnings": warnings, "guardado": False,
+            "message": "No se guardo ninguna fila del lote: corrija los errores senalados.",
+        }))
+
+    if payload.dry_run:
+        return clean({
+            "guardado": False, "dry_run": True, "errors": [], "warnings": warnings,
+            "filas": len(prepared),
+        })
+
+    existing = {b.account_id: b for b in period.balances}
+    applied = []
+    for account, debit, credit, reference in prepared:
+        balance = existing.get(account.id)
+        if balance is None:
+            balance = models.Balance(period_id=period.id, account_id=account.id,
+                                     debit=debit, credit=credit)
+            session.add(balance)
+            models.record_audit(session, "balances", f"{period.id}:{account.id}", "crear",
+                                new_value=f"{_money(debit)}/{_money(credit)}",
+                                context=payload.context)
+        else:
+            if Decimal(balance.debit) != debit:
+                models.record_audit(session, "balances", f"{period.id}:{account.id}", "editar",
+                                    field="debit", old_value=_money(balance.debit),
+                                    new_value=_money(debit), context=payload.context)
+            if Decimal(balance.credit) != credit:
+                models.record_audit(session, "balances", f"{period.id}:{account.id}", "editar",
+                                    field="credit", old_value=_money(balance.credit),
+                                    new_value=_money(credit), context=payload.context)
+            balance.debit = debit
+            balance.credit = credit
+        applied.append({**reference, "debit": debit, "credit": credit})
+
+    period.validated = False
+    session.flush()
+    return clean({
+        "guardado": True,
+        "errors": [],
+        "warnings": warnings,
+        "filas": applied,
+        "validation": _validation_for(session, period),
+    })
+
+
+@router.post("/periods/{period_id}/accounts")
+def add_accounts_to_period(period_id: int, payload: AddAccountsIn,
+                           session: Session = Depends(get_session)):
+    """Agrega filas al periodo desde el catalogo, sin saldos ficticios (RF-01A)."""
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+
+    db_accounts = store.accounts_by_code(session)
+    existing = {b.account_id for b in period.balances}
+    errors: List[dict] = []
+    added: List[dict] = []
+
+    for raw in payload.codes:
+        code = store.canonical_code(raw)
+        account = db_accounts.get(code)
+        if account is None:
+            errors.append({"code": code, "message": "La cuenta no existe en el catalogo."})
+            continue
+        if account.is_group:
+            errors.append({"code": code,
+                           "message": f"{code} es un encabezado de grupo y no es imputable."})
+            continue
+        if account.id in existing:
+            errors.append({"code": code,
+                           "message": "La cuenta ya esta agregada a este periodo."})
+            continue
+        session.add(models.Balance(period_id=period.id, account_id=account.id))
+        existing.add(account.id)
+        added.append({"code": code, "name": account.display_name})
+        models.record_audit(session, "balances", f"{period.id}:{account.id}", "agregar_fila",
+                            new_value=code, context="seleccion desde el catalogo")
+
+    if errors and not added:
+        raise HTTPException(422, clean({"errors": errors, "agregadas": []}))
+    session.flush()
+    return clean({"agregadas": added, "errors": errors})
+
+
+@router.delete("/periods/{period_id}/balances/{code}")
+def remove_row(period_id: int, code: str, session: Session = Depends(get_session)):
+    """Quita una fila del periodo. La confirmacion se hace en la interfaz."""
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+    account = store.accounts_by_code(session).get(store.canonical_code(code))
+    if account is None:
+        raise HTTPException(404, "La cuenta no existe")
+    balance = next((b for b in period.balances if b.account_id == account.id), None)
+    if balance is None:
+        raise HTTPException(404, "La cuenta no esta en el periodo")
+    if account.report_bucket == "isr":
+        raise HTTPException(422, "La fila del ISR es calculada y no se elimina manualmente")
+
+    models.record_audit(session, "balances", f"{period.id}:{account.id}", "quitar_fila",
+                        old_value=f"{balance.debit}/{balance.credit}", new_value=None)
+    session.delete(balance)
+    period.validated = False
+    session.flush()
+    return clean({"accion": "eliminada", "code": account.code,
+                  "validation": _validation_for(session, period)})
+
+
+# --------------------------------------------------------------------------
+# Productos, industria y movimientos complementarios
+# --------------------------------------------------------------------------
+
+@router.get("/periods/{period_id}/products")
+def get_products(period_id: int, session: Session = Depends(get_session)):
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+    return clean({"items": [
+        {"id": p.id, "product": p.product, "quantity": p.quantity,
+         "unit_price": p.unit_price, "amount": Decimal(p.quantity) * Decimal(p.unit_price)}
+        for p in sorted(period.products, key=lambda p: p.product)
+    ]})
+
+
+@router.put("/periods/{period_id}/products")
+def put_products(period_id: int, payload: ProductsIn, session: Session = Depends(get_session)):
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+    prepared = []
+    for index, item in enumerate(payload.items):
+        if not item.product.strip():
+            raise HTTPException(422, f"Fila {index + 1}: el nombre del producto es obligatorio")
+        try:
+            quantity = parse_amount(item.quantity)
+            price = parse_amount(item.unit_price)
+        except ValueError as exc:
+            raise HTTPException(422, f"Fila {index + 1}: {exc}")
+        if quantity < 0 or price < 0:
+            raise HTTPException(422, f"Fila {index + 1}: no se admiten valores negativos")
+        prepared.append((item.product.strip(), quantity, price))
+
+    session.execute(delete(models.ProductSale).where(models.ProductSale.period_id == period.id))
+    for product, quantity, price in prepared:
+        session.add(models.ProductSale(period_id=period.id, product=product,
+                                       quantity=quantity, unit_price=price))
+    models.record_audit(session, "products_sales", period.id, "reemplazar",
+                        new_value=str(len(prepared)))
+    session.flush()
+    return get_products(period_id, session)
+
+
+@router.get("/periods/{period_id}/industry")
+def get_industry(period_id: int, session: Session = Depends(get_session)):
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+    return clean({"items": [
+        {"id": b.id, "ratio_key": b.ratio_key, "value": b.value, "unit": b.unit}
+        for b in sorted(period.benchmarks, key=lambda b: b.ratio_key)
+    ]})
+
+
+@router.put("/periods/{period_id}/industry")
+def put_industry(period_id: int, payload: BenchmarksIn, session: Session = Depends(get_session)):
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+    from ..engine import RATIO_DEFS
+
+    valid_keys = {definition[0] for definition in RATIO_DEFS}
+    prepared = []
+    for item in payload.items:
+        if item.ratio_key not in valid_keys:
+            raise HTTPException(422, f"Razon desconocida: {item.ratio_key}")
+        try:
+            value = parse_amount(item.value)
+        except ValueError as exc:
+            raise HTTPException(422, f"{item.ratio_key}: {exc}")
+        prepared.append((item.ratio_key, value, item.unit or "veces"))
+
+    session.execute(
+        delete(models.IndustryBenchmark).where(models.IndustryBenchmark.period_id == period.id))
+    for key, value, unit in prepared:
+        session.add(models.IndustryBenchmark(period_id=period.id, ratio_key=key,
+                                              value=value, unit=unit))
+    models.record_audit(session, "industry_benchmarks", period.id, "reemplazar",
+                        new_value=str(len(prepared)))
+    session.flush()
+    return get_industry(period_id, session)
+
+
+@router.get("/periods/{period_id}/movements")
+def get_movements(period_id: int, session: Session = Depends(get_session)):
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+    return clean({"items": [
+        {"id": m.id, "account_code": m.account.code, "account_name": m.account.display_name,
+         "section": m.section, "movement_type": m.movement_type, "amount": m.amount,
+         "non_cash": m.non_cash, "note": m.note}
+        for m in sorted(period.movements, key=lambda m: m.id)
+    ]})
+
+
+@router.post("/periods/{period_id}/movements", status_code=201)
+def add_movement(period_id: int, payload: MovementIn, session: Session = Depends(get_session)):
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+    account = store.accounts_by_code(session).get(store.canonical_code(payload.account_code))
+    if account is None:
+        raise HTTPException(404, "La cuenta del movimiento no existe")
+    if account.is_group:
+        raise HTTPException(422, "Un grupo no admite movimientos")
+    if payload.section not in ("operacion", "inversion", "financiamiento"):
+        raise HTTPException(422, "Seccion invalida")
+    try:
+        amount = parse_amount(payload.amount)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+    movement = models.CashflowMovement(
+        period_id=period.id, account_id=account.id, section=payload.section,
+        movement_type=payload.movement_type.strip() or "movimiento", amount=amount,
+        non_cash=payload.non_cash, note=payload.note,
+    )
+    session.add(movement)
+    session.flush()
+    models.record_audit(session, "cashflow_movements", movement.id, "crear",
+                        new_value=f"{account.code} {payload.section} {amount}")
+    return get_movements(period_id, session)
+
+
+@router.delete("/periods/{period_id}/movements/{movement_id}")
+def delete_movement(period_id: int, movement_id: int, session: Session = Depends(get_session)):
+    movement = session.get(models.CashflowMovement, movement_id)
+    if movement is None or movement.period_id != period_id:
+        raise HTTPException(404, "El movimiento no existe")
+    session.delete(movement)
+    models.record_audit(session, "cashflow_movements", movement_id, "eliminar")
+    session.flush()
+    return get_movements(period_id, session)
+
+
+@router.post("/periods/{period_id}/validate")
+def mark_validated(period_id: int, session: Session = Depends(get_session)):
+    """Marca el periodo como validado solo si todas las conciliaciones estan bien."""
+    period = session.get(models.Period, period_id)
+    if period is None:
+        raise HTTPException(404, "El periodo no existe")
+    validation = _validation_for(session, period)
+    if validation["provisional"]:
+        raise HTTPException(422, clean({
+            "message": ("No se puede marcar como validado: hay conciliaciones fallidas. "
+                        "Los datos quedan guardados como borrador provisional."),
+            "validation": validation,
+        }))
+    period.validated = True
+    models.record_audit(session, "periods", period.id, "validar", new_value="validado")
+    session.flush()
+    return clean({"period": period_dict(period), "validation": validation})

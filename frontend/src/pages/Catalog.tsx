@@ -1,0 +1,310 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AccountInfo, ApiError, api } from '../api';
+import { Alert, Badge, PageHead, Spinner } from '../components/common';
+import { useApp } from '../state';
+
+export function Catalog() {
+  const { meta, targetPeriod, reload } = useApp();
+  const [query, setQuery] = useState('');
+  const [root, setRoot] = useState('');
+  const [onlyPending, setOnlyPending] = useState(false);
+  const [accounts, setAccounts] = useState<AccountInfo[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<AccountInfo | null>(null);
+  const [draft, setDraft] = useState<Record<string, unknown>>({});
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const payload = await api.accounts({
+        query, root, include_inactive: true, limit: 2000,
+        period_id: targetPeriod?.id,
+      });
+      setAccounts(payload.accounts);
+      setTotal(payload.total);
+      setError(null);
+    } catch (exception) {
+      setError(exception instanceof ApiError ? exception.message : String(exception));
+    } finally {
+      setLoading(false);
+    }
+  }, [query, root, targetPeriod]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 200);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  const visible = onlyPending
+    ? accounts.filter((account) => !account.is_group && !account.mapping_confirmed)
+    : accounts;
+
+  const select = (account: AccountInfo) => {
+    setSelected(account);
+    setDraft({
+      alias: account.alias ?? '',
+      report_bucket: account.report_bucket ?? '',
+      cashflow_bucket: account.cashflow_bucket ?? '',
+      tags: account.tags,
+      active: account.active,
+      mapping_confirmed: account.mapping_confirmed,
+      is_contra: account.is_contra,
+    });
+  };
+
+  const save = async () => {
+    if (!selected) return;
+    try {
+      await api.patchAccount(selected.id, {
+        alias: (draft.alias as string) || null,
+        report_bucket: (draft.report_bucket as string) || null,
+        cashflow_bucket: (draft.cashflow_bucket as string) || null,
+        tags: draft.tags as string[],
+        active: draft.active as boolean,
+        mapping_confirmed: draft.mapping_confirmed as boolean,
+        is_contra: draft.is_contra as boolean,
+      });
+      setMessage(`Cuenta ${selected.code} actualizada.`);
+      setSelected(null);
+      await Promise.all([load(), reload()]);
+    } catch (exception) {
+      setError(exception instanceof ApiError ? exception.message : String(exception));
+    }
+  };
+
+  const pending = accounts.filter(
+    (account) => !account.is_group && !account.mapping_confirmed).length;
+
+  return (
+    <>
+      <PageHead
+        title="Catálogo de cuentas"
+        description={
+          'Catálogo jerárquico extensible. Incluye todas las cuentas de las hojas Reales y '
+          + 'Nominales del Excel original, las extensiones industriales del caso y las '
+          + 'cuentas personalizadas. El catálogo es independiente de los períodos: tener '
+          + 'una cuenta aquí no implica un saldo.'
+        }
+      />
+
+      {message ? (
+        <Alert level="ok" title="Guardado">
+          {message} <button className="ghost small" onClick={() => setMessage(null)}>Ocultar</button>
+        </Alert>
+      ) : null}
+      {error ? <Alert level="error" title="Error">{error}</Alert> : null}
+
+      <div className="card">
+        <div className="row" style={{ marginBottom: 10 }}>
+          <input
+            placeholder="Buscar por código o nombre"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            style={{ minWidth: 300 }}
+          />
+          <select value={root} onChange={(event) => setRoot(event.target.value)}>
+            <option value="">Todos los grupos</option>
+            <option value="1">1 · Activos</option>
+            <option value="2">2 · Pasivos</option>
+            <option value="3">3 · Capital</option>
+            <option value="4">4 · Ingresos</option>
+            <option value="5">5 · Costos</option>
+            <option value="6">6 · Gastos</option>
+          </select>
+          <label>
+            <input
+              type="checkbox"
+              checked={onlyPending}
+              onChange={(event) => setOnlyPending(event.target.checked)}
+            />{' '}
+            Solo mapeo pendiente ({pending})
+          </label>
+          <span className="muted" style={{ fontSize: 12 }}>
+            {loading ? 'Cargando…' : `${visible.length} de ${total} cuentas`}
+          </span>
+        </div>
+
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style={{ width: 100 }}>Código</th>
+                <th>Nombre</th>
+                <th style={{ width: 90 }}>Tipo</th>
+                <th style={{ width: 95 }}>Naturaleza</th>
+                <th style={{ width: 150 }}>Rubro</th>
+                <th style={{ width: 150 }}>Flujo</th>
+                <th style={{ width: 160 }}>Etiquetas</th>
+                <th style={{ width: 120 }}>Origen</th>
+                <th style={{ width: 120 }}>Estado</th>
+                <th style={{ width: 70 }} />
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((account) => (
+                <tr key={account.code} className={account.is_group ? 'grupo' : ''}>
+                  <td className="code" style={{ paddingLeft: 10 + (account.level - 1) * 10 }}>
+                    {account.code}
+                  </td>
+                  <td>
+                    {account.display_name}
+                    {account.alias && account.alias !== account.name
+                      ? <div className="muted" style={{ fontSize: 11 }}>
+                          Excel: {account.name}
+                        </div>
+                      : null}
+                  </td>
+                  <td style={{ fontSize: 12 }}>{account.is_group ? 'Grupo' : 'Imputable'}</td>
+                  <td style={{ fontSize: 12 }}>
+                    {account.nature}{account.is_contra ? ' · contra' : ''}
+                  </td>
+                  <td style={{ fontSize: 12 }}>
+                    {account.report_bucket_label ?? account.report_bucket ?? '—'}
+                  </td>
+                  <td style={{ fontSize: 12 }}>
+                    {meta?.cashflow_buckets[account.cashflow_bucket ?? ''] ?? '—'}
+                  </td>
+                  <td className="formula">{account.tags.join(', ') || '—'}</td>
+                  <td style={{ fontSize: 12 }}>
+                    {account.origin === 'excel_original' ? 'Excel original'
+                      : account.origin === 'extension_altamira' ? 'Extensión Altamira'
+                      : 'Personalizada'}
+                  </td>
+                  <td>
+                    {!account.active ? <Badge status="no_aplica">Inactiva</Badge>
+                      : account.is_group ? <Badge status="no_aplica">No imputable</Badge>
+                      : account.mapping_confirmed ? <Badge status="ok">Mapeo listo</Badge>
+                      : <Badge status="aviso">Mapeo pendiente</Badge>}
+                    {account.in_period
+                      ? <div className="muted" style={{ fontSize: 11 }}>en el período</div>
+                      : null}
+                  </td>
+                  <td>
+                    {account.is_group ? null : (
+                      <button className="ghost small" onClick={() => select(account)}>
+                        Editar
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {!visible.length && !loading
+                ? <tr><td colSpan={10} className="muted">Sin resultados.</td></tr>
+                : null}
+            </tbody>
+          </table>
+        </div>
+        <p className="footnote">
+          Los encabezados de grupo se muestran para navegación pero no admiten saldos.
+          Una cuenta con historial no se elimina: se desactiva conservando sus relaciones.
+        </p>
+      </div>
+
+      {selected ? (
+        <div className="picker">
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <h2>{selected.code} · {selected.display_name}</h2>
+            <button className="ghost" onClick={() => setSelected(null)}>Cerrar</button>
+          </div>
+          <p className="hint">
+            Complete el mapeo para que la cuenta participe correctamente en los cálculos.
+            El nombre original del Excel no se modifica: use el alias.
+          </p>
+          <div className="grid-3">
+            <label>
+              Alias visible del caso
+              <input
+                className="w-100"
+                value={String(draft.alias ?? '')}
+                onChange={(event) => setDraft({ ...draft, alias: event.target.value })}
+              />
+            </label>
+            <label>
+              Rubro financiero
+              <select
+                className="w-100"
+                value={String(draft.report_bucket ?? '')}
+                onChange={(event) => setDraft({ ...draft, report_bucket: event.target.value })}
+              >
+                <option value="">— sin rubro —</option>
+                {Object.entries(meta?.report_buckets ?? {}).map(([key, label]) => (
+                  <option key={key} value={key}>{label}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Tratamiento de flujo de efectivo
+              <select
+                className="w-100"
+                value={String(draft.cashflow_bucket ?? '')}
+                onChange={(event) => setDraft({ ...draft, cashflow_bucket: event.target.value })}
+              >
+                <option value="">— sin clasificar —</option>
+                {Object.entries(meta?.cashflow_buckets ?? {}).map(([key, label]) => (
+                  <option key={key} value={key}>{label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="row" style={{ alignItems: 'flex-start', marginTop: 10 }}>
+            <label style={{ minWidth: 260 }}>
+              Etiquetas financieras
+              <select
+                multiple
+                size={6}
+                className="w-100"
+                value={draft.tags as string[]}
+                onChange={(event) => setDraft({
+                  ...draft,
+                  tags: [...event.target.selectedOptions].map((option) => option.value),
+                })}
+              >
+                {(meta?.tags ?? []).map((tag) => (
+                  <option key={tag} value={tag}>{tag}</option>
+                ))}
+              </select>
+            </label>
+            <div>
+              <label style={{ display: 'block' }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.is_contra)}
+                  onChange={(event) => setDraft({ ...draft, is_contra: event.target.checked })}
+                />{' '}
+                Es contracuenta (resta dentro de su rubro)
+              </label>
+              <label style={{ display: 'block' }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.mapping_confirmed)}
+                  onChange={(event) => setDraft(
+                    { ...draft, mapping_confirmed: event.target.checked })}
+                />{' '}
+                Mapeo confirmado
+              </label>
+              <label style={{ display: 'block' }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.active)}
+                  onChange={(event) => setDraft({ ...draft, active: event.target.checked })}
+                />{' '}
+                Activa
+              </label>
+            </div>
+          </div>
+          <div className="row" style={{ marginTop: 12 }}>
+            <button className="primary" onClick={save}>Guardar cambios</button>
+            <span className="muted" style={{ fontSize: 12 }}>
+              Se registra en la bitácora de auditoría y recalcula los módulos afectados.
+            </span>
+          </div>
+        </div>
+      ) : null}
+
+      {loading && !accounts.length ? <Spinner /> : null}
+    </>
+  );
+}

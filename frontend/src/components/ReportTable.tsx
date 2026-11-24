@@ -1,0 +1,200 @@
+import { useMemo, useRef, useState } from 'react';
+import { ReportLine, RowError } from '../api';
+import { formatMoney, isNumericInput, normalizeInput, toNumber } from '../format';
+
+interface Props {
+  lines: ReportLine[];
+  year: number;
+  baseLines?: ReportLine[] | null;
+  baseYear?: number | null;
+  editable?: boolean;
+  onEdit?: (accountCode: string, value: string) => Promise<RowError[]>;
+  amountLabel?: string;
+}
+
+export function ReportTable({
+  lines, year, baseLines, baseYear, editable = false, onEdit, amountLabel,
+}: Props) {
+  const [selected, setSelected] = useState<ReportLine | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [savedKey, setSavedKey] = useState<string | null>(null);
+  const inputs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const baseByKey = useMemo(() => {
+    const map = new Map<string, ReportLine>();
+    (baseLines ?? []).forEach((line) => map.set(line.key, line));
+    return map;
+  }, [baseLines]);
+
+  const editableKeys = useMemo(
+    () => lines.filter((line) => line.editable && line.account_code).map((line) => line.key),
+    [lines],
+  );
+
+  const commit = async (line: ReportLine, raw: string) => {
+    if (!onEdit || !line.account_code) return;
+    const key = line.key;
+    if (!isNumericInput(raw)) {
+      setErrors((current) => ({
+        ...current, [key]: 'El valor debe ser numérico. Se conserva lo escrito.',
+      }));
+      return;
+    }
+    const value = normalizeInput(raw);
+    if ((toNumber(value) ?? 0) === (toNumber(line.amount) ?? 0)) {
+      setErrors((current) => { const next = { ...current }; delete next[key]; return next; });
+      setDrafts((current) => { const next = { ...current }; delete next[key]; return next; });
+      return;
+    }
+    const rowErrors = await onEdit(line.account_code, value);
+    if (rowErrors.length) {
+      setErrors((current) => ({
+        ...current, [key]: rowErrors.map((error) => error.message).join(' · '),
+      }));
+      return;
+    }
+    setErrors((current) => { const next = { ...current }; delete next[key]; return next; });
+    setDrafts((current) => { const next = { ...current }; delete next[key]; return next; });
+    setSavedKey(key);
+  };
+
+  const moveTo = (fromKey: string, delta: number) => {
+    const index = editableKeys.indexOf(fromKey);
+    const next = editableKeys[index + delta];
+    if (!next) return;
+    inputs.current[next]?.focus();
+    inputs.current[next]?.select();
+  };
+
+  return (
+    <div>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Concepto</th>
+              {baseLines ? <th className="num" style={{ width: 160 }}>{baseYear}</th> : null}
+              <th className="num" style={{ width: 170 }}>{amountLabel ?? year}</th>
+              <th style={{ width: 54 }} />
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((line) => {
+              const base = baseByKey.get(line.key);
+              const isEditable = editable && line.editable && Boolean(line.account_code);
+              const draft = drafts[line.key];
+              const error = errors[line.key];
+              return (
+                <tr
+                  key={line.key}
+                  data-testid={`line-${line.key}`}
+                  data-kind={line.kind}
+                  className={line.kind === 'grupo' ? 'grupo'
+                    : line.kind === 'total' ? 'total'
+                    : line.kind === 'subtotal' ? 'subtotal' : ''}
+                >
+                  <td style={{ paddingLeft: 10 + line.level * 16 }}>
+                    {line.label}
+                    {line.note
+                      ? <div className="muted" style={{ fontSize: 11 }}>{line.note}</div>
+                      : null}
+                    {error ? <div className="cell-msg">{error}</div> : null}
+                  </td>
+                  {baseLines ? (
+                    <td className="num calc-cell">
+                      {base && base.amount !== null
+                        ? formatMoney(base.amount)
+                        : line.kind === 'grupo' ? '' : <span className="nd">N/D</span>}
+                    </td>
+                  ) : null}
+                  {isEditable ? (
+                    <td
+                      data-testid="line-amount"
+                      className={`num input-cell ${error ? 'cell-error' : ''} ${
+                        savedKey === line.key ? 'cell-saved' : ''}`}
+                    >
+                      <input
+                        className="cell-input"
+                        ref={(element) => { inputs.current[line.key] = element; }}
+                        aria-label={`Importe de ${line.label}`}
+                        value={draft ?? formatMoney(line.amount, '0.00')}
+                        onChange={(event) => setDrafts((current) => ({
+                          ...current, [line.key]: event.target.value,
+                        }))}
+                        onBlur={() => {
+                          if (drafts[line.key] !== undefined) {
+                            void commit(line, drafts[line.key]);
+                          }
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            void commit(line, drafts[line.key] ?? String(line.amount ?? '0'));
+                            moveTo(line.key, 1);
+                          }
+                          if (event.key === 'Escape') {
+                            setDrafts((current) => {
+                              const next = { ...current };
+                              delete next[line.key];
+                              return next;
+                            });
+                          }
+                          if (event.key === 'ArrowDown') { event.preventDefault(); moveTo(line.key, 1); }
+                          if (event.key === 'ArrowUp') { event.preventDefault(); moveTo(line.key, -1); }
+                        }}
+                      />
+                    </td>
+                  ) : (
+                    <td
+                      data-testid="line-amount"
+                      className={`num ${line.kind === 'grupo' ? '' : 'calc-cell'}`}
+                    >
+                      {line.amount === null
+                        ? (line.kind === 'grupo' ? '' : <span className="nd">N/D</span>)
+                        : formatMoney(line.amount)}
+                    </td>
+                  )}
+                  <td>
+                    {line.kind !== 'grupo' ? (
+                      <button
+                        className="ghost small"
+                        title="Ver fórmula y origen de los datos"
+                        onClick={() => setSelected(line)}
+                      >
+                        ƒ
+                      </button>
+                    ) : null}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {selected ? (
+        <div className="trace" style={{ marginTop: 10 }} data-testid="trace">
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <strong>{selected.label}</strong>
+            <button className="ghost small" onClick={() => setSelected(null)}>Cerrar</button>
+          </div>
+          <div>Importe: {selected.amount === null ? 'N/D' : formatMoney(selected.amount)}</div>
+          {selected.formula
+            ? <div className="formula">Fórmula: {selected.formula}</div> : null}
+          {selected.substitution
+            ? <div className="formula">Sustitución: {selected.substitution}</div> : null}
+          {selected.sources.length
+            ? <div className="formula">Cuentas fuente: {selected.sources.join(', ')}</div>
+            : null}
+          {selected.note ? <div className="muted">{selected.note}</div> : null}
+          <div className="muted" style={{ fontSize: 11 }}>
+            {selected.editable
+              ? 'Celda de entrada: se guarda en el registro de captura del período.'
+              : 'Resultado derivado: solo lectura.'}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
