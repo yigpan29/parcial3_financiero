@@ -88,7 +88,12 @@ export function CashFlow() {
                 {flow.working_capital.map((row: Record<string, string>) => (
                   <tr key={row.code}>
                     <td className="code">{row.code}</td>
-                    <td>{row.name}</td>
+                    <td>
+                      {row.name}
+                      {row.secondary_name
+                        ? <div className="alt-name">{row.secondary_name}</div>
+                        : null}
+                    </td>
                     <td className="num">{formatMoney(row.variacion)}</td>
                     <td className="num">{formatMoney(row.efecto)}</td>
                   </tr>

@@ -1,0 +1,2151 @@
+{
+  "descripcion": "Mapeo propuesto del Excel original; adaptar enumeraciones al motor. No incluye extensiones Altamira. Grupos no admiten saldo. Flujo indirecto: utilidad_neta no es flujo adicional; ajustes no monetarios no duplican gasto. Confirmación es propuesta técnica, no aprobación contable del usuario.",
+  "cuentas": [
+    {
+      "codigo": "1",
+      "nombre": "ACTIVOS",
+      "tipo": "grupo",
+      "padre": null,
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2",
+      "nombre": "PASIVOS",
+      "tipo": "grupo",
+      "padre": null,
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1",
+      "nombre": "Activos Corriente",
+      "tipo": "grupo",
+      "padre": "1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1",
+      "nombre": "Pasivos corrientes",
+      "tipo": "grupo",
+      "padre": "2",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.01",
+      "nombre": "Caja y equivalentes de efectivo",
+      "tipo": "grupo",
+      "padre": "1.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.01",
+      "nombre": "Proveedores de tecnología y servicios",
+      "tipo": "imputable",
+      "padre": "2.1",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "proveedores"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.01.01",
+      "nombre": "Caja general",
+      "tipo": "imputable",
+      "padre": "1.1.01",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.02",
+      "nombre": "Cuentas por pagar",
+      "tipo": "grupo",
+      "padre": "2.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.01.02",
+      "nombre": "Caja chica",
+      "tipo": "imputable",
+      "padre": "1.1.01",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.02.01",
+      "nombre": "CxP a contratistas y desarrolladores",
+      "tipo": "imputable",
+      "padre": "2.1.02",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "proveedores"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.02",
+      "nombre": "Bancos",
+      "tipo": "grupo",
+      "padre": "1.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.03",
+      "nombre": "Retenciones y tributos por pagar",
+      "tipo": "imputable",
+      "padre": "2.1",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.02.01",
+      "nombre": "Banco - cuenta corriente operativa",
+      "tipo": "imputable",
+      "padre": "1.1.02",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.04",
+      "nombre": "Cuotas obrero-patronales por pagar a la CSS",
+      "tipo": "grupo",
+      "padre": "2.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.02.02",
+      "nombre": "Banco - cuenta para proyectos",
+      "tipo": "imputable",
+      "padre": "1.1.02",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.04.01",
+      "nombre": "Seguro social por pagar",
+      "tipo": "imputable",
+      "padre": "2.1.04",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.02.03",
+      "nombre": "Cuenta bancaria de nómina",
+      "tipo": "imputable",
+      "padre": "1.1.02",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.04.02",
+      "nombre": "Seguro educativo por pagar",
+      "tipo": "imputable",
+      "padre": "2.1.04",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.02.04",
+      "nombre": "Cuenta bancaria de inversiones",
+      "tipo": "imputable",
+      "padre": "1.1.02",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.04.03",
+      "nombre": "Riesgos profesionales por pagar",
+      "tipo": "imputable",
+      "padre": "2.1.04",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.03",
+      "nombre": "Cuentas por cobrar a clientes",
+      "tipo": "imputable",
+      "padre": "1.1",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "cxc"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.04.04",
+      "nombre": "Impuesto sobre la renta retenido por pagar",
+      "tipo": "imputable",
+      "padre": "2.1.04",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.04",
+      "nombre": "Cuentas por cobrar",
+      "tipo": "grupo",
+      "padre": "1.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.05",
+      "nombre": "Sueldos y salarios por pagar",
+      "tipo": "grupo",
+      "padre": "2.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.04.01",
+      "nombre": "CxC por desarrollo de software",
+      "tipo": "imputable",
+      "padre": "1.1.04",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "cxc"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.05.01",
+      "nombre": "Vacaciones por pagar",
+      "tipo": "imputable",
+      "padre": "2.1.05",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.04.02",
+      "nombre": "CxC por servicios de soporte y mantenimiento",
+      "tipo": "imputable",
+      "padre": "1.1.04",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "cxc"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.05.02",
+      "nombre": "Décimo tercer mes por pagar",
+      "tipo": "imputable",
+      "padre": "2.1.05",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.04.03",
+      "nombre": "Retenciones y saldos a favor por cobrar",
+      "tipo": "imputable",
+      "padre": "1.1.04",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.06",
+      "nombre": "Tesoro Nacional - ITBMS por pagar",
+      "tipo": "grupo",
+      "padre": "2.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.05",
+      "nombre": "Inventarios y suministros tecnológicos",
+      "tipo": "grupo",
+      "padre": "1.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.06.01",
+      "nombre": "Tesoro Nacional - ITBMS 7%",
+      "tipo": "imputable",
+      "padre": "2.1.06",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.05.01",
+      "nombre": "Inventario de equipos informáticos",
+      "tipo": "imputable",
+      "padre": "1.1.05",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "inventario"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.07",
+      "nombre": "Anticipos recibidos de clientes",
+      "tipo": "imputable",
+      "padre": "2.1",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.05.02",
+      "nombre": "Inventario de repuestos y periféricos",
+      "tipo": "imputable",
+      "padre": "1.1.05",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "inventario"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.05.03",
+      "nombre": "Inventario de licencias y medios de software",
+      "tipo": "imputable",
+      "padre": "1.1.05",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "inventario"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.2",
+      "nombre": "Pasivos no corrientes",
+      "tipo": "grupo",
+      "padre": "2",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.06",
+      "nombre": "Anticipos a proveedores",
+      "tipo": "imputable",
+      "padre": "1.1",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "anticipos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.2.01",
+      "nombre": "Préstamos bancarios a largo plazo",
+      "tipo": "imputable",
+      "padre": "2.2",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_largo",
+      "cashflow_bucket": "financiamiento",
+      "etiquetas": [
+        "deuda"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.07",
+      "nombre": "Gastos pagados por anticipado",
+      "tipo": "imputable",
+      "padre": "1.1",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "anticipos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.2.02",
+      "nombre": "Obligaciones por arrendamientos financieros",
+      "tipo": "imputable",
+      "padre": "2.2",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_largo",
+      "cashflow_bucket": "financiamiento",
+      "etiquetas": [
+        "deuda"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Separar movimientos no monetarios."
+    },
+    {
+      "codigo": "1.1.08",
+      "nombre": "Seguros pagados por anticipado",
+      "tipo": "imputable",
+      "padre": "1.1",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "anticipos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.2.03",
+      "nombre": "Provisiones laborales y legales",
+      "tipo": "imputable",
+      "padre": "2.2",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_largo",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.09",
+      "nombre": "Servicios en la nube pagados por anticipado",
+      "tipo": "imputable",
+      "padre": "1.1",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "anticipos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "3",
+      "nombre": "Capital (Patrimonio)",
+      "tipo": "grupo",
+      "padre": null,
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.2",
+      "nombre": "Activos no corriente",
+      "tipo": "grupo",
+      "padre": "1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "3.1",
+      "nombre": "Capital social",
+      "tipo": "grupo",
+      "padre": "3",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.2.01",
+      "nombre": "Terrenos",
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "3.2",
+      "nombre": "Aportes adicionales de socios",
+      "tipo": "imputable",
+      "padre": "3",
+      "naturaleza": "acreedora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "financiamiento",
+      "etiquetas": [
+        "capital_adicional"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.2.02",
+      "nombre": "Edificios y mejoras",
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "3.3",
+      "nombre": "Reservas legales",
+      "tipo": "imputable",
+      "padre": "3",
+      "naturaleza": "acreedora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "reserva_legal"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Transferencia interna de patrimonio, no flujo."
+    },
+    {
+      "codigo": "1.2.03",
+      "nombre": "Mobiliario y equipo de oficina",
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "3.4",
+      "nombre": "Resultados acumulados",
+      "tipo": "grupo",
+      "padre": "3",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.2.04",
+      "nombre": "Equipos tecnológicos",
+      "tipo": "grupo",
+      "padre": "1.2",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "3.4.01",
+      "nombre": "Utilidades o pérdidas acumuladas",
+      "tipo": "grupo",
+      "padre": "3.4",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.2.04.01",
+      "nombre": "Computadoras y estaciones de trabajo",
+      "tipo": "imputable",
+      "padre": "1.2.04",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "3.4.01.01",
+      "nombre": "Utilidades acumuladas",
+      "tipo": "imputable",
+      "padre": "3.4.01",
+      "naturaleza": "acreedora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "retenidas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.2.04.02",
+      "nombre": "Servidores y equipos de red",
+      "tipo": "imputable",
+      "padre": "1.2.04",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "3.4.01.02",
+      "nombre": "Pérdidas acumuladas",
+      "tipo": "imputable",
+      "padre": "3.4.01",
+      "naturaleza": "deudora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "retenidas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.2.05",
+      "nombre": "Vehículos",
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "3.1.05",
+      "nombre": "Resultado del ejercicio",
+      "tipo": "grupo",
+      "padre": "3.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.2.06",
+      "nombre": "Equipos de comunicación",
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "3.1.05.01",
+      "nombre": "Utilidad del ejercicio",
+      "tipo": "imputable",
+      "padre": "3.1.05",
+      "naturaleza": "acreedora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "resultado_ejercicio"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "No duplicar resultado calculado en cierre."
+    },
+    {
+      "codigo": "1.2.07",
+      "nombre": "Propiedad y equipo en arrendamiento financiero",
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Separar adquisiciones no monetarias y bajas si existen."
+    },
+    {
+      "codigo": "3.1.05.02",
+      "nombre": "Pérdida del ejercicio",
+      "tipo": "imputable",
+      "padre": "3.1.05",
+      "naturaleza": "deudora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "resultado_ejercicio"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "No duplicar resultado calculado en cierre."
+    },
+    {
+      "codigo": "1.2.08",
+      "nombre": "Activos por derecho de uso",
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Separar adquisiciones no monetarias y bajas si existen."
+    },
+    {
+      "codigo": "1.2.09",
+      "nombre": "Proyectos de software en desarrollo",
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "intangibles_brutos"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Solo desembolsos capitalizables; separar movimientos no monetarios."
+    },
+    {
+      "codigo": "1.2.10",
+      "nombre": "Licencias de software de largo plazo",
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "intangibles_brutos"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Solo desembolsos capitalizables; separar movimientos no monetarios."
+    },
+    {
+      "codigo": "1.2.11",
+      "nombre": "Depreciación y amortización acumulada",
+      "tipo": "grupo",
+      "padre": "1.2",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.2.11.01",
+      "nombre": "Depreciación acumulada de mobiliario y oficina",
+      "tipo": "imputable",
+      "padre": "1.2.11",
+      "naturaleza": "acreedora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "depreciacion_acumulada"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.2.11.02",
+      "nombre": "Depreciación acumulada de equipos tecnológicos",
+      "tipo": "imputable",
+      "padre": "1.2.11",
+      "naturaleza": "acreedora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "depreciacion_acumulada"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.2.11.03",
+      "nombre": "Depreciación acumulada de servidores y redes",
+      "tipo": "imputable",
+      "padre": "1.2.11",
+      "naturaleza": "acreedora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "depreciacion_acumulada"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.2.11.04",
+      "nombre": "Amortización acumulada de licencias y software",
+      "tipo": "imputable",
+      "padre": "1.2.11",
+      "naturaleza": "acreedora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "amortizacion_acumulada"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.3",
+      "nombre": "Activo diferido",
+      "tipo": "grupo",
+      "padre": "1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.3.01",
+      "nombre": "Gastos preoperativos",
+      "tipo": "imputable",
+      "padre": "1.3",
+      "naturaleza": "deudora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Verificar reconocimiento como activo y naturaleza del desembolso; no inferir flujo solo del saldo."
+    },
+    {
+      "codigo": "1.3.02",
+      "nombre": "Seguros de largo plazo pagados por anticipado",
+      "tipo": "imputable",
+      "padre": "1.3",
+      "naturaleza": "deudora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Verificar reconocimiento como activo y naturaleza del desembolso; no inferir flujo solo del saldo."
+    },
+    {
+      "codigo": "1.3.03",
+      "nombre": "Costos de implementación y puesta en marcha",
+      "tipo": "imputable",
+      "padre": "1.3",
+      "naturaleza": "deudora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Verificar reconocimiento como activo y naturaleza del desembolso; no inferir flujo solo del saldo."
+    },
+    {
+      "codigo": "4",
+      "nombre": "Ingresos",
+      "tipo": "grupo",
+      "padre": null,
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5",
+      "nombre": "Costos",
+      "tipo": "grupo",
+      "padre": null,
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.1",
+      "nombre": "Ingresos por desarrollo y gestión de software",
+      "tipo": "grupo",
+      "padre": "4",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.1",
+      "nombre": "Costos directos de desarrollo de software",
+      "tipo": "grupo",
+      "padre": "5",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.1.01",
+      "nombre": "Ingresos por desarrollo de software a la medida",
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.1.01",
+      "nombre": "Remuneraciones de desarrolladores",
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.1.02",
+      "nombre": "Ingresos por implementación de sistemas",
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.1.02",
+      "nombre": "Remuneraciones de analistas de sistemas",
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.1.03",
+      "nombre": "Ingresos por proyectos de integración de software",
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.1.03",
+      "nombre": "Remuneraciones de diseñadores UX/UI",
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.1.04",
+      "nombre": "Ingresos por desarrollo de aplicaciones móviles",
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.1.04",
+      "nombre": "Servicios de programación contratados",
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.1.05",
+      "nombre": "Ingresos por desarrollo de aplicaciones web",
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.1.05",
+      "nombre": "Licencias de desarrollo utilizadas en proyectos",
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.1.06",
+      "nombre": "Ingresos por migración y transformación de sistemas",
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.1.06",
+      "nombre": "Servicios de nube imputables a proyectos",
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.1.07",
+      "nombre": "Ingresos por proyectos de analítica de datos",
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.1.07",
+      "nombre": "Herramientas tecnológicas imputables a proyectos",
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.2",
+      "nombre": "Ingresos por servicios recurrentes de TI",
+      "tipo": "grupo",
+      "padre": "4",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.2",
+      "nombre": "Costos directos de implementación",
+      "tipo": "grupo",
+      "padre": "5",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.2.01",
+      "nombre": "Ingresos por soporte y mantenimiento de software",
+      "tipo": "imputable",
+      "padre": "4.2",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.2.01",
+      "nombre": "Mano de obra directa de implementación",
+      "tipo": "grupo",
+      "padre": "5.2",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.2.02",
+      "nombre": "Ingresos por administración de infraestructura tecnológica",
+      "tipo": "imputable",
+      "padre": "4.2",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.2.01.01",
+      "nombre": "Ingenieros de implementación",
+      "tipo": "imputable",
+      "padre": "5.2.01",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.2.03",
+      "nombre": "Ingresos por servicios de ciberseguridad",
+      "tipo": "imputable",
+      "padre": "4.2",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.2.01.02",
+      "nombre": "Técnicos de soporte de proyectos",
+      "tipo": "imputable",
+      "padre": "5.2.01",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.2.04",
+      "nombre": "Ingresos por servicios de computación en la nube",
+      "tipo": "imputable",
+      "padre": "4.2",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.2.02",
+      "nombre": "Horas extras del personal de proyectos",
+      "tipo": "imputable",
+      "padre": "5.2",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.2.03",
+      "nombre": "Cargas sociales de mano de obra directa",
+      "tipo": "imputable",
+      "padre": "5.2",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.3",
+      "nombre": "Otros ingresos",
+      "tipo": "grupo",
+      "padre": "4",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.3.01",
+      "nombre": "Ingresos por licenciamiento y suscripciones",
+      "tipo": "imputable",
+      "padre": "4.3",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.3",
+      "nombre": "Costos indirectos de tecnología",
+      "tipo": "grupo",
+      "padre": "5",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.3.02",
+      "nombre": "Ingresos por capacitación tecnológica",
+      "tipo": "imputable",
+      "padre": "4.3",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.3.01",
+      "nombre": "Infraestructura cloud y hosting",
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.3.03",
+      "nombre": "Recuperación de costos",
+      "tipo": "imputable",
+      "padre": "4.3",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_no_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Confirmar si recuperación corresponde a actividad ordinaria o reversión de costo."
+    },
+    {
+      "codigo": "5.3.02",
+      "nombre": "Licencias y herramientas de software",
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.3.04",
+      "nombre": "Ingresos financieros",
+      "tipo": "imputable",
+      "padre": "4.3",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_no_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ingreso_financiero"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.3.03",
+      "nombre": "Mantenimiento de equipos y servidores",
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.3.04",
+      "nombre": "Depreciación de equipos tecnológicos de producción",
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "ajuste_no_monetario",
+      "etiquetas": [
+        "depreciacion"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.3.05",
+      "nombre": "Energía eléctrica del centro de operaciones",
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.3.06",
+      "nombre": "Conectividad e internet de operación",
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.3.07",
+      "nombre": "Seguridad física y lógica de infraestructura",
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.3.08",
+      "nombre": "Seguros de infraestructura tecnológica",
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.3.09",
+      "nombre": "Consumibles y periféricos de operación",
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.3.10",
+      "nombre": "Servicios de respaldo y continuidad operativa",
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6",
+      "nombre": "Gastos",
+      "tipo": "grupo",
+      "padre": null,
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.1",
+      "nombre": "Gastos administrativos",
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.1.01",
+      "nombre": "Sueldos administrativos",
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "sueldos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.1.02",
+      "nombre": "Honorarios profesionales administrativos",
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "honorarios"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.1.03",
+      "nombre": "Alquiler de oficinas",
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "arrendamientos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.1.04",
+      "nombre": "Servicios públicos y telecomunicaciones administrativas",
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "servicios"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.1.05",
+      "nombre": "Papelería y útiles de oficina",
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.1.06",
+      "nombre": "Software administrativo y contable",
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.1.07",
+      "nombre": "Depreciación y amortización de activos administrativos",
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "ajuste_no_monetario",
+      "etiquetas": [
+        "depreciacion_amortizacion"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Separar depreciación y amortización si se requieren individualmente."
+    },
+    {
+      "codigo": "6.1.08",
+      "nombre": "Mantenimiento de oficinas",
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.2",
+      "nombre": "Gastos de ventas y comercialización",
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.2.01",
+      "nombre": "Publicidad y mercadeo digital",
+      "tipo": "imputable",
+      "padre": "6.2",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.2.02",
+      "nombre": "Gastos de propuestas y licitaciones tecnológicas",
+      "tipo": "imputable",
+      "padre": "6.2",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.2.03",
+      "nombre": "Demostraciones y pruebas de concepto",
+      "tipo": "imputable",
+      "padre": "6.2",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.2.04",
+      "nombre": "Viáticos comerciales",
+      "tipo": "imputable",
+      "padre": "6.2",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.3",
+      "nombre": "Gastos financieros",
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.3.01",
+      "nombre": "Intereses por préstamos bancarios",
+      "tipo": "imputable",
+      "padre": "6.3",
+      "naturaleza": "deudora",
+      "rubro": "gasto_no_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "intereses"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.3.02",
+      "nombre": "Comisiones y gastos bancarios",
+      "tipo": "imputable",
+      "padre": "6.3",
+      "naturaleza": "deudora",
+      "rubro": "gasto_no_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.3.03",
+      "nombre": "Gastos por arrendamientos financieros",
+      "tipo": "imputable",
+      "padre": "6.3",
+      "naturaleza": "deudora",
+      "rubro": "gasto_no_operativo",
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Separar interés, principal y depreciación; no sumar todo como arrendamiento fijo."
+    },
+    {
+      "codigo": "6.4",
+      "nombre": "Gastos fiscales y legales",
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.4.01",
+      "nombre": "Multas y recargos fiscales",
+      "tipo": "imputable",
+      "padre": "6.4",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.4.02",
+      "nombre": "Asesoría legal, fiscal y corporativa",
+      "tipo": "imputable",
+      "padre": "6.4",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.4.03",
+      "nombre": "Tasas y derechos legales",
+      "tipo": "imputable",
+      "padre": "6.4",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.5",
+      "nombre": "Servicios básicos",
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.5.01",
+      "nombre": "Agua",
+      "tipo": "imputable",
+      "padre": "6.5",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.5.02",
+      "nombre": "Energía eléctrica",
+      "tipo": "imputable",
+      "padre": "6.5",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.5.03",
+      "nombre": "Telefonía e internet",
+      "tipo": "imputable",
+      "padre": "6.5",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.6",
+      "nombre": "Gastos asociados al ITBMS",
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.6.01",
+      "nombre": "ITBMS no acreditable por adquisición de bienes",
+      "tipo": "imputable",
+      "padre": "6.6",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.6.02",
+      "nombre": "ITBMS no acreditable por prestación de servicios",
+      "tipo": "imputable",
+      "padre": "6.6",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.6.03",
+      "nombre": "ITBMS no acreditable en importaciones",
+      "tipo": "imputable",
+      "padre": "6.6",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.6.04",
+      "nombre": "Ajustes y regularizaciones de ITBMS",
+      "tipo": "imputable",
+      "padre": "6.6",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    }
+  ]
+}

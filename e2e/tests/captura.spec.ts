@@ -38,7 +38,8 @@ test('una edición válida se guarda sola, descuadra con alerta y persiste al re
     // Al recargar, la aplicación vuelve al caso base: se reelige el escenario.
     await page.reload();
     await useScenario(page, sandbox.name);
-    await expect(cell(page, 'Debe', 'Caja y bancos')).toHaveValue('300,000.00');
+    await expect(cell(page, 'Debe', 'Caja y bancos'))
+      .toHaveValue('300,000.00');
     await expect(kpi(page, 'kpi-diferencia')).toHaveText('(37,750.00)');
 
     // El descuadre se propaga a los demás módulos como resultado provisional.
@@ -132,13 +133,13 @@ test('T23 y T25 · agregar una cuenta del catálogo, sin duplicar ni inventar sa
   async ({ page }) => {
     await page.getByRole('button', { name: '+ Agregar cuenta' }).click();
     const buscador = page.locator('.picker');
-    await buscador.getByPlaceholder('Buscar en el catálogo completo').fill('1.1.01.01');
+    await buscador.getByPlaceholder('Buscar por código, nombre original o nombre de Altamira').fill('1.1.01.01');
 
     const resultado = buscador.locator('.result-row', { hasText: '1.1.01.01' });
     await expect(resultado).toContainText('Caja general');
-    // Es una cuenta del Excel original que el caso no usa: su mapeo está sin
-    // confirmar y el buscador lo advierte antes de agregarla.
-    await expect(resultado).toContainText('Mapeo pendiente');
+    // Es una cuenta del Excel original que el caso no usa, pero el mapeo v3 ya
+    // define su rubro y su tratamiento de flujo: no se vuelve a pedir.
+    await expect(resultado).toContainText('Disponible');
     await resultado.getByRole('checkbox').check();
     await buscador.getByRole('button', { name: /Agregar 1 al período/ }).click();
 
@@ -147,7 +148,7 @@ test('T23 y T25 · agregar una cuenta del catálogo, sin duplicar ni inventar sa
     await expect(kpi(page, 'kpi-diferencia')).toHaveText('0.00');
 
     // T25: la misma cuenta ya no se puede volver a agregar.
-    await buscador.getByPlaceholder('Buscar en el catálogo completo').fill('1.1.01.01');
+    await buscador.getByPlaceholder('Buscar por código, nombre original o nombre de Altamira').fill('1.1.01.01');
     const repetida = buscador.locator('.result-row', { hasText: '1.1.01.01' });
     await expect(repetida).toContainText('Ya agregada');
     await expect(repetida.getByRole('checkbox')).toBeDisabled();

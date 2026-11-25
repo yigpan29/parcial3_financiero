@@ -37,17 +37,22 @@ class Account(Base):
     alias: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     parent_id: Mapped[Optional[int]] = mapped_column(ForeignKey("accounts.id"), nullable=True)
     is_group: Mapped[bool] = mapped_column(Boolean, default=False)
+    allows_children: Mapped[bool] = mapped_column(Boolean, default=False)
+    balance_scope: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     nature: Mapped[str] = mapped_column(Text)
     is_contra: Mapped[bool] = mapped_column(Boolean, default=False)
     report_bucket: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     cashflow_bucket: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     mapping_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
+    needs_review: Mapped[bool] = mapped_column(Boolean, default=False)
+    note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     origin: Mapped[str] = mapped_column(Text, default="personalizada")
     source_code: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     source_sheet: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     source_row: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     case_number: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    previous_code: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -62,7 +67,38 @@ class Account(Base):
 
     @property
     def display_name(self) -> str:
-        return self.alias or self.name
+        """Nombre principal: el del catalogo original del Excel.
+
+        El nombre que usa el caso Altamira se expone aparte en
+        ``secondary_name`` y se presenta como segunda linea. Ambos identifican
+        la misma cuenta contable y nunca generan registros independientes.
+        """
+        return self.name
+
+    @property
+    def secondary_name(self) -> Optional[str]:
+        """Nombre del caso Altamira, solo si difiere del principal."""
+        if self.alias and self.alias != self.name:
+            return self.alias
+        return None
+
+    @property
+    def kind(self) -> str:
+        """grupo (agrupador puro) | general (admite saldo y subcuentas) |
+        especifica (admite saldo, sin subcuentas)."""
+        if self.is_group:
+            return "grupo"
+        return "general" if self.allows_children else "especifica"
+
+    @property
+    def allows_balance(self) -> bool:
+        """Un agrupador puro no recibe saldos; las demas cuentas si."""
+        return not self.is_group
+
+    @property
+    def search_text(self) -> str:
+        """Texto de busqueda: codigo, nombre original y nombre de Altamira."""
+        return f"{self.code} {self.name} {self.alias or ''}".lower()
 
 
 class AccountTag(Base):

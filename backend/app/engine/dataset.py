@@ -84,6 +84,27 @@ BUCKET_LABELS = {
     "isr": "Impuesto sobre la renta",
 }
 
+# Niveles de uso de una cuenta (seccion 2 del encargo): el caso Altamira
+# presenta muchas cuentas de forma general, por lo que el ultimo nivel de
+# codificacion no es obligatorio.
+KIND_LABELS = {
+    "grupo": "Grupo agrupador",
+    "general": "Cuenta general",
+    "especifica": "Cuenta específica",
+}
+
+KIND_HELP = {
+    "grupo": "Solo agrupa otras cuentas: no recibe saldos.",
+    "general": "Admite saldo directo y conserva sus subcuentas disponibles.",
+    "especifica": "Admite saldo directo y no tiene subcuentas.",
+}
+
+BALANCE_SCOPE_LABELS = {
+    "propio": "El saldo general no incluye las subcuentas",
+    "incluye_subcuentas": "El saldo general ya incluye las subcuentas",
+    "indeterminado": "Alcance del saldo general sin determinar",
+}
+
 INPUT_TYPE_LABELS = {
     "balanza_precierre": "Balanza antes del cierre",
     "estados_cerrados": "Estados financieros cerrados",
@@ -108,10 +129,33 @@ class Account:
     origin: str = "excel_original"
     case_number: Optional[int] = None
     id: Optional[int] = None
+    allows_children: bool = False
+    balance_scope: Optional[str] = None
+    needs_review: bool = False
+    note: Optional[str] = None
+    previous_code: Optional[str] = None
 
     @property
     def display_name(self) -> str:
-        return self.alias or self.name
+        """Nombre principal: el del catalogo original del Excel."""
+        return self.name
+
+    @property
+    def secondary_name(self) -> Optional[str]:
+        """Nombre que usa el caso Altamira, solo si difiere del principal."""
+        if self.alias and self.alias != self.name:
+            return self.alias
+        return None
+
+    @property
+    def kind(self) -> str:
+        if self.is_group:
+            return "grupo"
+        return "general" if self.allows_children else "especifica"
+
+    @property
+    def allows_balance(self) -> bool:
+        return not self.is_group
 
     @property
     def debit_side(self) -> bool:
@@ -191,6 +235,10 @@ class Dataset:
     def __init__(self, accounts: Iterable[Account], periods: Iterable[Period]):
         self.accounts: Dict[str, Account] = {a.code: a for a in accounts}
         self.periods: Dict[int, Period] = {p.year: p for p in periods}
+        self._children: Dict[str, List[Account]] = {}
+        for account in self.accounts.values():
+            if account.parent_code:
+                self._children.setdefault(account.parent_code, []).append(account)
 
     # ---------------- acceso a cuentas ----------------
 
@@ -198,10 +246,76 @@ class Dataset:
         return self.accounts.get(code)
 
     def imputable(self) -> List[Account]:
-        return [a for a in self.accounts.values() if not a.is_group]
+        """Cuentas que admiten saldo: generales y especificas, no agrupadores."""
+        return [a for a in self.accounts.values() if a.allows_balance]
 
     def children_of(self, code: str) -> List[Account]:
-        return [a for a in self.accounts.values() if a.parent_code == code]
+        return list(self._children.get(code, ()))
+
+    def descendants_of(self, code: str) -> List[Account]:
+        out: List[Account] = []
+        pending = [code]
+        while pending:
+            current = pending.pop()
+            for child in self.children_of(current):
+                out.append(child)
+                pending.append(child.code)
+        out.sort(key=lambda a: _sort_key(a.code))
+        return out
+
+    # ---------------- cuentas generales y especificas ----------------
+
+    def overlaps(self, year: int) -> List[dict]:
+        """Cuentas generales con saldo directo cuyas subcuentas tambien lo tienen.
+
+        Describe, sin modificar ningun importe, los casos en los que un saldo
+        general y sus subcuentas podrian estar contabilizados dos veces. El
+        alcance declarado de la cuenta general decide el tratamiento:
+
+          propio              el saldo propio no incluye a las subcuentas: los
+                              dos conjuntos se suman, cada uno una sola vez
+          incluye_subcuentas  el saldo general ya contiene a las subcuentas: se
+                              excluyen de la agregacion para no duplicarlas
+          indeterminado       no se puede determinar: se avisa y se pide
+                              aclaracion, sin eliminar ni modificar importes
+        """
+        period = self.periods.get(year)
+        if period is None:
+            return []
+        out = []
+        for code, account in self.accounts.items():
+            if not account.allows_children or not account.allows_balance:
+                continue
+            if code not in period.balances:
+                continue
+            with_balance = [
+                d for d in self.descendants_of(code) if d.code in period.balances
+            ]
+            if not with_balance:
+                continue
+            own = self.presentation(year, code)
+            children_total = sum(
+                (self.presentation(year, d.code) for d in with_balance), ZERO)
+            out.append({
+                "code": code,
+                "name": account.display_name,
+                "secondary_name": account.secondary_name,
+                "scope": account.balance_scope or "indeterminado",
+                "saldo_general": own,
+                "saldo_subcuentas": children_total,
+                "subcuentas": [d.code for d in with_balance],
+            })
+        out.sort(key=lambda row: _sort_key(row["code"]))
+        return out
+
+    def duplicated_codes(self, year: int) -> set:
+        """Codigos excluidos de la agregacion por estar ya incluidos en el
+        saldo de su cuenta general (alcance ``incluye_subcuentas``)."""
+        excluded = set()
+        for row in self.overlaps(year):
+            if row["scope"] == "incluye_subcuentas":
+                excluded.update(row["subcuentas"])
+        return excluded
 
     # ---------------- acceso a saldos ----------------
 
@@ -209,12 +323,17 @@ class Dataset:
         return self.periods.get(year)
 
     def rows(self, year: int) -> List[tuple]:
-        """Pares (cuenta, saldo) del periodo, ordenados por codigo."""
+        """Pares (cuenta, saldo) del periodo, en orden numerico y jerarquico.
+
+        Se omiten los saldos que ya estan incluidos en el de su cuenta general
+        (alcance ``incluye_subcuentas``) para no contabilizarlos dos veces.
+        """
         period = self.periods[year]
+        excluded = self.duplicated_codes(year)
         out = []
         for code, balance in period.balances.items():
             account = self.accounts.get(code)
-            if account is None:
+            if account is None or code in excluded:
                 continue
             out.append((account, balance))
         out.sort(key=lambda pair: _sort_key(pair[0].code))

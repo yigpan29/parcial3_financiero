@@ -27,12 +27,18 @@ class AccountIn(BaseModel):
     name: str
     alias: Optional[str] = None
     is_group: bool = False
+    # Cuenta general: admite saldo directo y, a la vez, subcuentas.
+    allows_children: bool = False
+    balance_scope: Optional[str] = None
     nature: Optional[str] = None
     is_contra: bool = False
     report_bucket: Optional[str] = None
     cashflow_bucket: Optional[str] = None
     tags: List[str] = Field(default_factory=list)
     add_to_period_id: Optional[int] = None
+    # Convierte la cuenta padre especifica en cuenta general, de forma
+    # explicita: conserva su saldo directo y pasa a admitir subcuentas.
+    convert_parent_to_general: bool = False
 
 
 class AccountPatch(BaseModel):
@@ -43,8 +49,11 @@ class AccountPatch(BaseModel):
     tags: Optional[List[str]] = None
     active: Optional[bool] = None
     mapping_confirmed: Optional[bool] = None
+    needs_review: Optional[bool] = None
     is_contra: Optional[bool] = None
     nature: Optional[str] = None
+    allows_children: Optional[bool] = None
+    balance_scope: Optional[str] = None
 
 
 class AddAccountsIn(BaseModel):

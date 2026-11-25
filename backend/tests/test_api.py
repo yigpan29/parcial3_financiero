@@ -67,7 +67,8 @@ def period_of(scenario: dict, year: int) -> dict:
 def test_carga_inicial_completa(client, base_scenario):
     health = client.get("/api/health").json()
     assert health["status"] == "ok"
-    assert health["cuentas"] >= 190          # catalogo original + extension
+    # 154 cuentas del Excel original + 35 cuentas nuevas del caso (mapeo v3).
+    assert health["cuentas"] >= 189
     assert health["periodos"] >= 3
 
     period = period_of(base_scenario, 2025)
@@ -117,6 +118,11 @@ def test_sugerencia_de_codigo_por_prefijo(client):
     assert payload["nature"] == "deudora"
     assert payload["suggested_code"].startswith("6.")
     assert any(group["code"] == "6.1" for group in payload["subgroups"])
+    # El grupo 6 llega hasta 6.10: la sugerencia sigue el orden numerico, no el
+    # alfabetico del texto (6.10 va despues de 6.6, no antes de 6.2).
+    assert payload["suggested_code"] == "6.11"
+    # Los huecos de la numeracion se ofrecen aparte y nunca se reutilizan solos.
+    assert "6.7" in payload["codigos_libres"]
 
     missing = client.get("/api/accounts/suggest", params={"prefix": "9"}).json()
     assert missing["found"] is False
@@ -175,7 +181,7 @@ def test_crear_cuenta_valida_y_disponible_en_otros_periodos(client, sandbox):
     ({"code": "1.1.03", "name": "Duplicada"}, "ya existe"),
     ({"code": "1.9.99", "name": "Padre inexistente"}, "no existe"),
     ({"code": "7.1.01", "name": "Raiz invalida"}, "Codigo invalido"),
-    ({"code": "1.1.03.99", "name": "Padre imputable"}, "cuenta imputable"),
+    ({"code": "1.1.03.99", "name": "Padre especifico"}, "cuenta especifica"),
     ({"code": "6.1.20", "name": "Rubro incompatible", "report_bucket": "activo_corriente"},
      "no es compatible"),
 ])
@@ -208,7 +214,7 @@ def test_agregar_cuentas_del_catalogo(client, sandbox):
 
     group = client.post(f"/api/periods/{period['id']}/accounts", json={"codes": ["1.1"]})
     assert group.status_code == 422
-    assert "grupo" in group.text.lower()
+    assert "no admite saldos" in group.text.lower()
 
 
 # ---------------------------------------------------------------- T19
@@ -218,7 +224,7 @@ def test_lote_con_una_fila_invalida_no_guarda_nada(client, sandbox):
     original = {row["code"]: row["debit"] for row in before["rows"]}
 
     response = client.put(f"/api/periods/{period['id']}/balances", json={"rows": [
-        {"code": "1.1.10", "debit": "400000", "credit": "0", "row": 1},
+        {"code": "1.1.01.03", "debit": "400000", "credit": "0", "row": 1},
         {"code": "1.2.01", "debit": "no es numero", "credit": "0", "row": 2},
         {"code": "1.2.02", "debit": "1800000", "credit": "0", "row": 3},
     ]})
@@ -234,9 +240,9 @@ def test_lote_con_una_fila_invalida_no_guarda_nada(client, sandbox):
 def test_rechazos_de_captura(client, sandbox):
     period = period_of(sandbox, 2025)
     cases = [
-        ([{"code": "1.1.10", "debit": "-500", "credit": "0"}], "negativos"),
-        ([{"code": "1.1.10", "debit": "100", "credit": "100"}], "Debe y Haber positivos"),
-        ([{"code": "1.1", "debit": "100", "credit": "0"}], "encabezado de grupo"),
+        ([{"code": "1.1.01.03", "debit": "-500", "credit": "0"}], "negativos"),
+        ([{"code": "1.1.01.03", "debit": "100", "credit": "100"}], "Debe y Haber positivos"),
+        ([{"code": "1.1", "debit": "100", "credit": "0"}], "no admite saldos"),
         ([{"code": "9.9.99", "debit": "100", "credit": "0"}], "no existe"),
     ]
     for rows, expected in cases:
@@ -311,16 +317,16 @@ def test_edicion_desde_el_estado_financiero_actualiza_la_captura(client, sandbox
     period = period_of(sandbox, 2025)
     # Editar la partida de Caja y bancos como se hace desde el balance.
     client.put(f"/api/periods/{period['id']}/balances",
-               json={"rows": [{"code": "1.1.10", "debit": "350000", "credit": "0"}],
+               json={"rows": [{"code": "1.1.01.03", "debit": "350000", "credit": "0"}],
                      "context": "edicion directa desde un estado financiero"})
 
     rows = client.get(f"/api/periods/{period['id']}/balances").json()["rows"]
-    assert Decimal(next(r for r in rows if r["code"] == "1.1.10")["debit"]) == Decimal("350000")
+    assert Decimal(next(r for r in rows if r["code"] == "1.1.01.03")["debit"]) == Decimal("350000")
 
     analysis = client.get(f"/api/analysis/{sandbox['id']}",
                           params={"target": 2025, "base": 2024}).json()
     caja = next(line for line in analysis["balance"]["lines"]
-                if line["account_code"] == "1.1.10")
+                if line["account_code"] == "1.1.01.03")
     assert Decimal(caja["amount"]) == Decimal("350000")
 
     audit = client.get("/api/audit", params={"limit": 20}).json()["items"]

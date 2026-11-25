@@ -14,7 +14,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from . import models
-from .seedload import seed_payload
+from .seedload import code_sort_key, seed_payload
 
 BASE_SCENARIO_NAME = "Caso base Altamira"
 
@@ -28,8 +28,34 @@ class SeedError(RuntimeError):
 # --------------------------------------------------------------------------
 
 def _seed_accounts() -> List[dict]:
+    """Filas del catalogo de los seeds, en orden numerico y jerarquico."""
     payload = seed_payload()
-    return payload["catalog_original"]["accounts"] + payload["catalog_altamira"]["accounts"]
+    return sorted(
+        payload["catalog_original"]["accounts"] + payload["catalog_altamira"]["accounts"],
+        key=lambda row: code_sort_key(row["code"]),
+    )
+
+
+def _apply_seed_fields(account: models.Account, row: dict) -> None:
+    account.name = row["name"]
+    account.alias = row.get("alias")
+    account.is_group = row["is_group"]
+    account.allows_children = row.get("allows_children", row["is_group"])
+    account.balance_scope = row.get("balance_scope")
+    account.nature = row["nature"]
+    account.is_contra = row.get("is_contra", False)
+    account.report_bucket = row.get("report_bucket")
+    account.cashflow_bucket = row.get("cashflow_bucket")
+    account.active = row.get("active", True)
+    account.mapping_confirmed = row.get("mapping_confirmed", False)
+    account.needs_review = row.get("needs_review", False)
+    account.note = row.get("note")
+    account.origin = row.get("origin", "excel_original")
+    account.source_code = row.get("source_code")
+    account.source_sheet = row.get("source_sheet")
+    account.source_row = row.get("source_row")
+    account.case_number = row.get("case_number")
+    account.previous_code = row.get("previous_code")
 
 
 def upsert_catalog(session: Session, *, restore: bool = False) -> dict:
@@ -51,20 +77,7 @@ def upsert_catalog(session: Session, *, restore: bool = False) -> dict:
             continue
         else:
             restored += 1
-        account.name = row["name"]
-        account.alias = row.get("alias")
-        account.is_group = row["is_group"]
-        account.nature = row["nature"]
-        account.is_contra = row.get("is_contra", False)
-        account.report_bucket = row.get("report_bucket")
-        account.cashflow_bucket = row.get("cashflow_bucket")
-        account.active = row.get("active", True)
-        account.mapping_confirmed = row.get("mapping_confirmed", False)
-        account.origin = row.get("origin", "excel_original")
-        account.source_code = row.get("source_code")
-        account.source_sheet = row.get("source_sheet")
-        account.source_row = row.get("source_row")
-        account.case_number = row.get("case_number")
+        _apply_seed_fields(account, row)
     session.flush()
 
     # Segunda pasada: jerarquia y etiquetas.
@@ -136,9 +149,10 @@ def load_case_data(session: Session, scenario: models.Scenario) -> dict:
                 if account is None:
                     raise SeedError(
                         f"La cuenta {balance_row['code']} del periodo {year} no esta en el catalogo")
-                if account.is_group:
+                if not account.allows_balance:
                     raise SeedError(
-                        f"La cuenta {balance_row['code']} es un grupo y no admite saldos")
+                        f"La cuenta {balance_row['code']} solo agrupa otras cuentas y no "
+                        "admite saldos")
                 debit = Decimal(balance_row["debit"])
                 credit = Decimal(balance_row["credit"])
                 if debit < 0 or credit < 0:
@@ -221,8 +235,71 @@ def validate_load(session: Session, scenario: models.Scenario, report: dict) -> 
     if orphan:
         problems.append("Cuentas sin padre asignado: " + ", ".join(orphan))
 
+    problems += catalog_problems(session)
+
     if problems:
         raise SeedError("Carga invalida: " + "; ".join(problems))
+
+
+def catalog_problems(session: Session) -> list:
+    """Validaciones de codificacion y jerarquia del catalogo (seccion 6).
+
+    Codigos unicos, padres existentes, jerarquia coherente con la codificacion,
+    las 50 cuentas del caso vinculadas y ningun alias convertido en cuenta
+    independiente.
+    """
+    problems: List[str] = []
+    accounts = list(session.scalars(select(models.Account)))
+    by_id = {a.id: a for a in accounts}
+
+    codes = [a.code for a in accounts]
+    duplicated = sorted({c for c in codes if codes.count(c) > 1})
+    if duplicated:
+        problems.append("Codigos duplicados: " + ", ".join(duplicated))
+
+    known = set(codes)
+    for account in accounts:
+        segments = account.code.split(".")
+        expected_parent = ".".join(segments[:-1]) if len(segments) > 1 else None
+        parent = by_id.get(account.parent_id) if account.parent_id else None
+        if expected_parent and expected_parent not in known:
+            problems.append(
+                f"La cuenta {account.code} no tiene cuenta padre {expected_parent}")
+        elif expected_parent and (parent is None or parent.code != expected_parent):
+            problems.append(
+                f"La cuenta {account.code} cuelga de {parent.code if parent else 'nada'} "
+                f"y su codificacion exige {expected_parent}")
+        if parent is not None and not parent.allows_children:
+            problems.append(
+                f"{parent.code} no admite subcuentas y {account.code} depende de el")
+
+    cases = sorted(a.case_number for a in accounts if a.case_number is not None)
+    if cases != list(range(1, 51)):
+        missing = sorted(set(range(1, 51)) - set(cases))
+        repeated = sorted({c for c in cases if cases.count(c) > 1})
+        detail = []
+        if missing:
+            detail.append("faltan " + ", ".join(str(c) for c in missing))
+        if repeated:
+            detail.append("repetidas " + ", ".join(str(c) for c in repeated))
+        problems.append(
+            f"Las 50 cuentas del caso Altamira no estan vinculadas ({'; '.join(detail)})")
+
+    # Un alias del caso nunca debe existir tambien como cuenta aparte con el
+    # mismo nombre: ambos nombres representan la misma cuenta contable.
+    names = {}
+    for account in accounts:
+        names.setdefault(account.name.strip().lower(), []).append(account.code)
+    for account in accounts:
+        if not account.alias or account.alias == account.name:
+            continue
+        twins = [c for c in names.get(account.alias.strip().lower(), [])
+                 if c != account.code]
+        if twins:
+            problems.append(
+                f"El nombre de Altamira de {account.code} ({account.alias}) existe tambien "
+                f"como cuenta independiente: {', '.join(twins)}")
+    return problems
 
 
 def seed_database(session: Session) -> dict:

@@ -14,7 +14,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .db import engine, wait_for_database
-from .seedstore import SeedError, seed_database
+from .recode import RecodeError, realign_catalog, recode
+from .seedstore import SeedError, catalog_problems, seed_database
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
 
@@ -60,9 +61,20 @@ def main() -> int:
 
     with Session(bind=engine()) as session:
         try:
+            # 1. Recodificacion del catalogo por identidad de cuenta. Una sola
+            #    vez, en la misma transaccion: no duplica ni sobrescribe datos.
+            recoded = recode(session)
+            # 2. Realineacion del catalogo del seed (nombres, tipo de cuenta,
+            #    jerarquia y mapeo financiero). No toca saldos ni cuentas del
+            #    usuario.
+            realigned = realign_catalog(session)
+            # 3. Carga inicial idempotente del caso base.
             report = seed_database(session)
+            problems = catalog_problems(session)
+            if problems:
+                raise SeedError("Catalogo invalido: " + "; ".join(problems))
             session.commit()
-        except SeedError as exc:
+        except (SeedError, RecodeError) as exc:
             session.rollback()
             print(f"[init] ERROR de carga: {exc}", file=sys.stderr, flush=True)
             return 2
@@ -71,6 +83,23 @@ def main() -> int:
             print(f"[init] ERROR inesperado: {exc}", file=sys.stderr, flush=True)
             return 3
 
+    print(f"[init] recodificacion: {recoded['accion']}", flush=True)
+    for ronda in recoded["rondas"]:
+        print(f"[init]   ronda {ronda['version']}: {ronda['accion']}", flush=True)
+        if ronda["accion"] != "aplicada":
+            continue
+        print(f"[init]     {len(ronda['merge'])} fusiones, {len(ronda['rename'])} "
+              f"renumeraciones, {len(ronda['split'])} separaciones, "
+              f"{len(ronda['drop_group'])} grupos retirados", flush=True)
+        print(f"[init]     {ronda['saldos_trasladados']} saldos y "
+              f"{ronda['movimientos_trasladados']} movimientos reasignados sin "
+              "cambiar importes", flush=True)
+        for skipped in ronda["omitidas"]:
+            print(f"[init]     omitida {skipped.get('from') or skipped.get('code')}: "
+                  f"{skipped['motivo']}", flush=True)
+    print(f"[init] catalogo realineado ({realigned['accion']}): "
+          f"{realigned['creadas']} cuentas nuevas, {realigned['actualizadas']} actualizadas, "
+          f"{realigned['total']} en total", flush=True)
     print(f"[init] {report['accion']}: {report['mensaje']}", flush=True)
     catalog = report["catalogo"]
     print(f"[init] catalogo: {catalog['creadas']} cuentas creadas de "

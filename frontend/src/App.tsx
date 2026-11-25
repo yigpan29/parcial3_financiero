@@ -50,6 +50,16 @@ export default function App() {
   const route = useRoute();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [navOpen, setNavOpen] = useState<boolean>(() => {
+    try { return window.localStorage.getItem('navOpen') !== '0'; } catch { return true; }
+  });
+
+  const toggleNav = () => {
+    setNavOpen((open) => {
+      try { window.localStorage.setItem('navOpen', open ? '0' : '1'); } catch { /* sin almacenamiento */ }
+      return !open;
+    });
+  };
 
   const resetCase = async () => {
     const ok = window.confirm(
@@ -95,13 +105,22 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className={`app${navOpen ? '' : ' nav-collapsed'}`}>
       <div className="brand">
         <strong>Industrias Plásticas Altamira</strong>
         <span>Análisis financiero · parcial 3</span>
       </div>
 
       <header className="topbar">
+        <button
+          className="nav-toggle"
+          onClick={toggleNav}
+          aria-expanded={navOpen}
+          aria-controls="menu-lateral"
+          title={navOpen ? 'Ocultar menú lateral' : 'Mostrar menú lateral'}
+        >
+          {navOpen ? '« Ocultar menú' : '☰ Menú'}
+        </button>
         <div className="field">
           <label htmlFor="escenario">Escenario</label>
           <select
@@ -150,7 +169,7 @@ export default function App() {
         </button>
       </header>
 
-      <nav className="nav">
+      <nav className="nav" id="menu-lateral">
         <div className="nav-group">Módulos</div>
         {MAIN_NAV.map((item) => (
           <a

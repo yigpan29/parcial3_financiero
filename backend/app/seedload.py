@@ -29,8 +29,14 @@ def seed_payload() -> dict:
         "parameters": _read("parameters.json"),
         "industry": _read("industry.json"),
         "balances": [_read(name) for name in BALANCE_FILES],
+        "migracion": _read("migracion_altamira.json"),
     }
     return payload
+
+
+def migration_plan() -> dict:
+    """Plan de recodificacion del mapeo v3 (seccion migracion_altamira)."""
+    return _read("migracion_altamira.json")
 
 
 def fixtures_2024() -> Dict[str, Decimal]:
@@ -38,9 +44,22 @@ def fixtures_2024() -> Dict[str, Decimal]:
     return {key: Decimal(value) for key, value in data.items()}
 
 
+def code_sort_key(code: str):
+    """Orden numerico y jerarquico por segmento: '6.10' va despues de '6.5'."""
+    return [(0, int(part)) if part.isdigit() else (1, part) for part in code.split(".")]
+
+
 def seed_accounts() -> List[Account]:
+    """Catalogo completo, ordenado numerica y jerarquicamente.
+
+    Los seeds estan separados por origen (Excel original y cuentas nuevas del
+    caso); el catalogo se devuelve siempre como una sola jerarquia ordenada.
+    """
     payload = seed_payload()
-    rows = payload["catalog_original"]["accounts"] + payload["catalog_altamira"]["accounts"]
+    rows = sorted(
+        payload["catalog_original"]["accounts"] + payload["catalog_altamira"]["accounts"],
+        key=lambda row: code_sort_key(row["code"]),
+    )
     accounts = []
     for row in rows:
         accounts.append(Account(
@@ -58,6 +77,11 @@ def seed_accounts() -> List[Account]:
             mapping_confirmed=row.get("mapping_confirmed", False),
             origin=row.get("origin", "excel_original"),
             case_number=row.get("case_number"),
+            allows_children=row.get("allows_children", row["is_group"]),
+            balance_scope=row.get("balance_scope"),
+            needs_review=row.get("needs_review", False),
+            note=row.get("note"),
+            previous_code=row.get("previous_code"),
         ))
     return accounts
 

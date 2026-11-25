@@ -233,7 +233,12 @@ export function Extras() {
                   (row: Record<string, string>) => (
                     <tr key={row.code}>
                       <td className="code">{row.code}</td>
-                      <td>{row.name}</td>
+                      <td>
+                        {row.name}
+                        {row.secondary_name
+                          ? <div className="alt-name">{row.secondary_name}</div>
+                          : null}
+                      </td>
                       <td className={`num ${Number(row.efecto) < 0 ? 'neg' : ''}`}>
                         {formatMoney(row.efecto)}
                       </td>

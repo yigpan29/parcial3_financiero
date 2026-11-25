@@ -7,7 +7,7 @@ guardan con alerta, pero impiden marcar el periodo como validado.
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 from .balance import compute_balance, dividends_declared, retained_final
 from .cashflow import compute_cashflow
@@ -35,11 +35,16 @@ def _check(key, label, status, message, detail=None, formula="") -> dict:
 
 def trial_balance_check(data: Dataset, year: int) -> dict:
     period = data.periods[year]
-    debit = sum((D(b.debit) for b in period.balances.values()), ZERO)
-    credit = sum((D(b.credit) for b in period.balances.values()), ZERO)
+    # Los saldos ya incluidos en el de su cuenta general no se suman otra vez.
+    excluded = data.duplicated_codes(year)
+    rows = [b for code, b in period.balances.items() if code not in excluded]
+    debit = sum((D(b.debit) for b in rows), ZERO)
+    credit = sum((D(b.credit) for b in rows), ZERO)
     difference = debit - credit
     detail = {"debe": debit, "haber": credit, "diferencia": difference,
-              "cuentas": len(period.balances)}
+              "cuentas": len(rows)}
+    if excluded:
+        detail["excluidas_por_duplicidad"] = sorted(excluded, key=sort_key)
     if not period.is_trial_balance:
         return _check(
             "balanza", "Balanza: Debe = Haber", NA,
@@ -52,6 +57,52 @@ def trial_balance_check(data: Dataset, year: int) -> dict:
     return _check("balanza", "Balanza: Debe = Haber", ERROR,
                   "La balanza esta descuadrada. Los reportes son provisionales.",
                   detail, "suma Debe - suma Haber")
+
+
+def overlap_check(data: Dataset, year: int) -> dict:
+    """Doble contabilizacion entre una cuenta general y sus subcuentas (seccion 2).
+
+    Una cuenta general puede admitir saldos directos y conservar sus
+    subcuentas: tener subcuentas no la vuelve invalida. Lo que no se admite es
+    sumar dos veces el mismo importe. Cuando el saldo general ya incluye a las
+    subcuentas, estas quedan fuera de la agregacion. Cuando no se puede
+    determinar, se avisa y se pide aclaracion; nunca se elimina ni se modifica
+    un importe en silencio.
+    """
+    rows = data.overlaps(year)
+    if not rows:
+        return _check(
+            "duplicidad", "Saldos generales sin duplicar sus subcuentas", OK,
+            "Ninguna cuenta general tiene subcuentas con saldo en el periodo.", {},
+            "saldo de la cuenta general vs. saldos de sus subcuentas",
+        )
+
+    excluded = [r for r in rows if r["scope"] == "incluye_subcuentas"]
+    undetermined = [r for r in rows if r["scope"] == "indeterminado"]
+    detail = {"cuentas": rows}
+    if undetermined:
+        return _check(
+            "duplicidad", "Saldos generales sin duplicar sus subcuentas", WARN,
+            ("No se puede determinar si el saldo general ya incluye los importes de "
+             "sus subcuentas. Indique el alcance del saldo de "
+             + ", ".join(r["code"] for r in undetermined)
+             + " para evitar una doble contabilizacion. No se modifico ningun importe."),
+            detail, "saldo de la cuenta general vs. saldos de sus subcuentas",
+        )
+    if excluded:
+        return _check(
+            "duplicidad", "Saldos generales sin duplicar sus subcuentas", WARN,
+            ("El saldo general de " + ", ".join(r["code"] for r in excluded)
+             + " ya incluye sus subcuentas: no se vuelven a sumar en los reportes."),
+            detail, "saldo de la cuenta general vs. saldos de sus subcuentas",
+        )
+    return _check(
+        "duplicidad", "Saldos generales sin duplicar sus subcuentas", OK,
+        ("Hay cuentas generales con saldo propio y subcuentas con saldo; el saldo "
+         "general no incluye a las subcuentas, de modo que cada importe se suma "
+         "una sola vez."),
+        detail, "saldo de la cuenta general vs. saldos de sus subcuentas",
+    )
 
 
 def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None) -> dict:
@@ -149,17 +200,23 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
             "suma(unidades x precio) - ventas brutas contables",
         ))
 
+    # ---- cuentas generales y especificas: posible doble contabilizacion ----
+    checks.append(overlap_check(data, year))
+
     # ---- mapeo incompleto con saldo ----
     incomplete = []
     for code in sorted(period.balances, key=sort_key):
         account = data.accounts.get(code)
-        if account is None or account.is_group:
+        if account is None or not account.allows_balance:
             continue
         if account.mapping_confirmed and account.report_bucket:
             continue
         incomplete.append({"code": code, "name": account.display_name,
+                           "secondary_name": account.secondary_name,
                            "rubro": account.report_bucket,
-                           "cashflow": account.cashflow_bucket})
+                           "cashflow": account.cashflow_bucket,
+                           "requiere_revision": account.needs_review,
+                           "nota": account.note})
     checks.append(_check(
         "mapeo", "Cuentas con saldo y mapeo confirmado",
         OK if not incomplete else ERROR,
@@ -175,7 +232,7 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
     for code in sorted(period.balances, key=sort_key):
         account = data.accounts.get(code)
         balance_row = period.balances[code]
-        if account is None or account.is_group:
+        if account is None or not account.allows_balance:
             continue
         net = D(balance_row.debit) - D(balance_row.credit)
         if net == 0:
@@ -194,6 +251,19 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
         {"cuentas": contrary},
         "signo del saldo neto vs. naturaleza registrada",
     ))
+
+    # ---- saldos sobre cuentas que solo agrupan ----
+    on_groups = [
+        {"code": code, "name": data.accounts[code].display_name}
+        for code in sorted(period.balances, key=sort_key)
+        if code in data.accounts and not data.accounts[code].allows_balance
+    ]
+    if on_groups:
+        checks.append(_check(
+            "agrupadores", "Saldos sobre cuentas agrupadoras", ERROR,
+            "Hay saldos registrados en cuentas que solo agrupan y no admiten importes.",
+            {"cuentas": on_groups}, "una cuenta de tipo grupo no recibe saldos",
+        ))
 
     has_error = any(c["status"] == ERROR for c in checks)
     has_warning = any(c["status"] == WARN for c in checks)
@@ -247,17 +317,25 @@ def validate_balance_row(
     *,
     input_type: str,
     code: str = "",
+    descendants_with_balance: Sequence[str] = (),
+    ancestors_with_balance: Sequence[str] = (),
 ) -> tuple:
-    """Devuelve (errores, avisos, debe, haber) para una fila de captura."""
+    """Devuelve (errores, avisos, debe, haber) para una fila de captura.
+
+    Una cuenta general admite saldo directo aunque tenga subcuentas: tener
+    subcuentas no la vuelve invalida. Solo se avisa cuando la cuenta general y
+    sus subcuentas podrian estar contabilizando el mismo importe dos veces.
+    """
     errors: List[dict] = []
     warnings: List[dict] = []
 
     if account is None:
         return ([{"field": "code", "message": f"La cuenta {code} no existe en el catalogo."}],
                 warnings, ZERO, ZERO)
-    if account.is_group:
+    if not account.allows_balance:
         return ([{"field": "code",
-                  "message": f"{account.code} es un encabezado de grupo y no admite saldos."}],
+                  "message": (f"{account.code} solo agrupa otras cuentas y no admite saldos. "
+                              "Registre el importe en una de sus subcuentas.")}],
                 warnings, ZERO, ZERO)
     if not account.active:
         warnings.append({"field": "code",
@@ -301,7 +379,34 @@ def validate_balance_row(
             warnings.append({
                 "field": "code",
                 "message": ("La cuenta tiene rubro o tratamiento financiero sin confirmar: "
-                            "no podra validarse el periodo hasta completarlo."),
+                            "no podra validarse el periodo hasta completarlo."
+                            + (f" {account.note}" if account.note else "")),
+            })
+
+        # Cuenta general con saldo propio y subcuentas que tambien tienen saldo.
+        if (debit_value or credit_value) and descendants_with_balance:
+            scope = account.balance_scope or "indeterminado"
+            if scope == "incluye_subcuentas":
+                warnings.append({
+                    "field": "code",
+                    "message": (f"El saldo de {account.code} ya incluye sus subcuentas "
+                                f"({', '.join(descendants_with_balance)}): no se vuelven a "
+                                "sumar en los reportes."),
+                })
+            elif scope == "indeterminado":
+                warnings.append({
+                    "field": "code",
+                    "message": (f"{account.code} tiene saldo propio y subcuentas con saldo "
+                                f"({', '.join(descendants_with_balance)}). Indique si el "
+                                "saldo general ya incluye esos importes para evitar una "
+                                "doble contabilizacion; no se modifico ningun importe."),
+                })
+        if (debit_value or credit_value) and ancestors_with_balance:
+            warnings.append({
+                "field": "code",
+                "message": (f"La cuenta general {', '.join(ancestors_with_balance)} tambien "
+                            "tiene saldo en el periodo. Revise que el importe no quede "
+                            "contabilizado dos veces."),
             })
 
     return errors, warnings, debit_value, credit_value

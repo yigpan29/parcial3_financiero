@@ -57,7 +57,8 @@ def _combine(target_lines, base_lines, denominator_target, denominator_base, den
         seen.add(key)
         if line["kind"] == "grupo":
             rows.append({
-                "key": key, "label": line["label"], "kind": "grupo", "level": line["level"],
+                "key": key, "label": line["label"], "secondary_label": None,
+                "kind": "grupo", "level": line["level"],
                 "account_code": None,
             })
             return
@@ -71,6 +72,7 @@ def _combine(target_lines, base_lines, denominator_target, denominator_base, den
         rows.append({
             "key": key,
             "label": line["label"],
+            "secondary_label": line.get("secondary_label"),
             "kind": line["kind"],
             "level": line["level"],
             "account_code": line.get("account_code"),
@@ -98,6 +100,7 @@ def _combine(target_lines, base_lines, denominator_target, denominator_base, den
         rows.append({
             "key": key,
             "label": base_line["label"],
+            "secondary_label": base_line.get("secondary_label"),
             "kind": base_line["kind"],
             "level": base_line["level"],
             "account_code": base_line.get("account_code"),

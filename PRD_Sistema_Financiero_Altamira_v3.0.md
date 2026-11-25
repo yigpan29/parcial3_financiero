@@ -57,9 +57,54 @@ Fuente: archivo `20260817 - Módulo 0_Cuentas y Codificación(1).xlsx`, hojas Re
 | 5 | Costos | Deudora | Resultados |
 | 6 | Gastos | Deudora | Resultados |
 
-Subgrupos del catálogo: 1.1 corriente, 1.2 no corriente, 1.3 diferido; 2.1 corriente y 2.2 no corriente; 3.1 capital social, 3.2 aportes adicionales, 3.3 reservas, 3.4 resultados acumulados; 4.1–4.3 ingresos; 5.1–5.3 costos; 6.1–6.6 gastos.
+Subgrupos del catálogo: 1.1 corriente, 1.2 no corriente, 1.3 diferido; 2.1 corriente y 2.2 no corriente; 3.1 capital social, 3.2 aportes adicionales, 3.3 reservas, 3.4 resultados acumulados; 4.1–4.4 ingresos; 5.1–5.4 costos; 6.1–6.6 y 6.10 gastos. La codificación vigente del catálogo es la del mapeo v3 (`backend/seed/mapeo_catalogo_actualizado_v3.json`): respeta las 154 cuentas del Excel original con su código, agrega 35 cuentas del caso y ordena todo numérica y jerárquicamente por cada segmento, de modo que 6.10 va después de 6.6 y no entre 6.1 y 6.2. El grupo 5.4 se llama Costos industriales y los bonos por pagar usan 2.2.04.
 
 El catálogo original está orientado a software. Mantener sus códigos y crear grupos o cuentas industriales donde corresponda, sin reutilizar un código existente para un concepto distinto. Usar exclusivamente los mapeos del anexo B para el caso inicial. Los códigos de extensión son propuestas, no códigos oficiales del Excel.
+
+### RF-01B — Cuentas generales y específicas (mapeo v3)
+
+El caso Altamira presenta muchas de sus cuentas de manera general, sin especificar su
+composición, de modo que **no es obligatorio utilizar el último nivel de codificación**.
+El sistema admite saldos tanto en cuentas generales como en cuentas específicas, siempre
+que tengan un tratamiento financiero definido. Se distinguen tres tipos:
+
+- **Grupo agrupador:** solo agrupa, no recibe saldos (`1.1`, `1.1.01`, `1.2.11`, `2.2`,
+  `4.4`, `5.2.01`, `5.4`, `6.10`).
+- **Cuenta general:** admite saldo directo y conserva sus subcuentas disponibles. Tener
+  subcuentas **no** la vuelve inválida. Son `2.1.03` Retenciones y tributos por pagar y
+  `3.2` Aportes adicionales de socios.
+- **Cuenta específica:** admite saldo directo y no tiene subcuentas, como `1.1.03`
+  Cuentas por cobrar a clientes o `1.1.01.03` Caja y bancos.
+
+El caso usa los dos niveles: `1.1.03` recibe el saldo general de cuentas por cobrar
+comerciales sin desglosarlo, mientras que caja y bancos, la depreciación acumulada y la
+mano de obra directa se registran en las subcuentas específicas `1.1.01.03`, `1.2.11.05` y
+`5.4.03`. La depreciación acumulada y la amortización acumulada (`1.2.11.04`) son cuentas
+hermanas con rubros independientes.
+
+Las cuentas generales se incorporan a los cálculos según su propia configuración
+financiera; no se asume que todas sus subcuentas compartan ese tratamiento.
+
+**Doble contabilización.** Cada cuenta general declara el alcance de su saldo propio:
+`propio` (no incluye a las subcuentas: ambos importes se suman una sola vez),
+`incluye_subcuentas` (el saldo general ya las contiene, así que quedan fuera de la
+agregación) o `indeterminado`. Cuando no se puede determinar, el panel de validación lo
+advierte y pide aclaración, **sin eliminar ni modificar importes en silencio**. El
+tratamiento aplica en la captura y en toda la agregación de los módulos.
+
+**Los dos nombres.** El nombre principal es el del catálogo original del Excel. Cuando el
+nombre usado en Altamira es distinto, se muestra debajo con tipografía secundaria, más
+pequeña y de menor énfasis. Si coinciden, se muestra solo uno. Ambos nombres son la misma
+cuenta contable y no generan registros financieros independientes; la búsqueda acepta el
+código, el nombre original y el nombre de Altamira. La presentación se aplica en el
+catálogo, la captura, el balance general, el estado de resultados y las demás tablas donde
+aparezcan cuentas individuales.
+
+**Aceptación:** registrar el saldo general de cuentas por cobrar comerciales directamente
+en `1.1.03`; comprobar que `1.2.11.05` y `1.2.11.04` suman cada uno una
+sola vez; ver el aviso de posible duplicidad cuando el alcance no está declarado y
+confirmar que ningún importe cambió; buscar `1.2.05` por «Vehículos» y por «Equipo de
+transporte» y obtener una única cuenta.
 
 ### RF-01A — Agregar cuentas desde catálogo o crear una nueva (obligatorio)
 
@@ -68,25 +113,25 @@ Desde Captura de datos, el botón **+ Agregar cuenta** ofrece dos opciones:
 1. **Seleccionar del catálogo:** abrir un buscador con todas las cuentas imputables de las hojas Reales y Nominales del Excel original, además de las cuentas personalizadas ya registradas. Buscar por código o nombre, filtrar por grupo y seleccionar una o varias cuentas. Mostrar código, nombre y clasificación; indicar cuáles ya están agregadas al período. Al confirmar, incorporar filas a la tabla editable, sin duplicar cuentas ni asignar saldos ficticios. El usuario ingresa Debe/Haber o saldo según el período.
 2. **Crear cuenta nueva:** ingresar manualmente código y nombre. Detectar automáticamente la jerarquía, padre, naturaleza habitual y rubro a partir del catálogo. Mostrar una vista previa y solicitar únicamente los datos adicionales indispensables si no se pueden deducir (por ejemplo contracuenta, tratamiento de flujo o etiqueta financiera). Validar en frontend y backend según RF-02. Guardar en el catálogo persistente y agregar inmediatamente la fila al período seleccionado; quedará disponible para otros períodos y escenarios.
 
-El catálogo es independiente de las cuentas incorporadas a cada período: cargar una cuenta del Excel al catálogo no implica agregarla automáticamente a la balanza ni generar un saldo. Los encabezados de grupo se muestran para navegación pero no se pueden seleccionar como cuentas imputables. Mantener origen (Excel original, extensión Altamira o personalizada) y código normalizado; no modificar el Excel fuente. No exigir subir el Excel nuevamente: Docker carga el catálogo completo desde los datos seed derivados de las hojas Reales y Nominales; Movimiento sirve de referencia para naturaleza y Registro ITBMS no es un catálogo adicional.
+El catálogo es independiente de las cuentas incorporadas a cada período: cargar una cuenta del Excel al catálogo no implica agregarla automáticamente a la balanza ni generar un saldo. Los encabezados de grupo se muestran para navegación pero no se pueden seleccionar como cuentas con saldo; las cuentas generales sí aparecen en el buscador, porque admiten saldo directo aunque tengan subcuentas (RF-01B). Mantener origen (Excel original, extensión Altamira o personalizada) y código normalizado; no modificar el Excel fuente. No exigir subir el Excel nuevamente: Docker carga el catálogo completo desde los datos seed derivados de las hojas Reales y Nominales; Movimiento sirve de referencia para naturaleza y Registro ITBMS no es un catálogo adicional.
 
 **Aceptación:** con una base nueva, buscar una cuenta del Excel que no esté en el período, seleccionarla y editar su saldo; impedir incorporarla dos veces al mismo período; crear una cuenta con código y nombre válidos, verificar su clasificación, guardarla y encontrarla luego en el buscador de otro período. Si el código ya existe, ofrecer seleccionar esa cuenta en vez de crear otra. Rechazar códigos inválidos y padres inexistentes sin crear registros parciales. Las nuevas filas participan automáticamente en los cálculos pertinentes y sobreviven al reinicio de Docker.
 
 ### RF-02 — Crear y validar cuentas
 
-Sugerencia confirmada: al introducir una raíz o prefijo de grupo existente (por ejemplo `6`, Gastos), mostrar su clasificación y sugerir el siguiente código hijo disponible del grupo seleccionado. Buscar el mayor segmento numérico de sus hijos directos y sumar uno; conservar el formato del catálogo. Si no hay hijos, comenzar en 1 (o 01 según nivel). Permitir edición manual; validar nuevamente en servidor y rechazar colisiones concurrentes. Si el prefijo es una raíz con subgrupos, mostrar los subgrupos para elegir el destino de una cuenta imputable; no convertir automáticamente una cuenta en grupo. La creación de padres inexistentes sigue pendiente.
+Sugerencia confirmada: al introducir una raíz o prefijo de grupo existente (por ejemplo `6`, Gastos), mostrar su clasificación y sugerir el siguiente código hijo disponible del grupo seleccionado. Buscar el mayor segmento numérico de sus hijos directos y sumar uno; conservar el formato del catálogo. El orden es numérico, no alfabético: en el grupo 6 el último hijo es 6.10 y la sugerencia es 6.11. Si no hay hijos, comenzar en 1 (o 01 según nivel). Los códigos que quedaron libres por la recodificación se ofrecen aparte, como huecos del grupo, y nunca se reutilizan de forma automática: pertenecieron a otra cuenta. Permitir edición manual; validar nuevamente en servidor y rechazar colisiones concurrentes. Si el prefijo es una raíz con subgrupos, mostrar los subgrupos para elegir el destino. La creación de padres inexistentes sigue pendiente.
 
 Campos: código, nombre, padre, tipo (grupo o imputable), naturaleza, contracuenta, rubro financiero, tratamiento de flujo de efectivo, etiquetas de indicadores, activo/inactivo. El código determina raíz y jerarquía; el mapeo específico determina su tratamiento financiero. No inferir todos los indicadores únicamente del prefijo.
 
 Reglas:
 - Formato canónico propuesto: raíz 1–6, segundo segmento de uno o dos dígitos, segmentos posteriores de dos dígitos; al menos dos niveles para cuentas imputables. Ejemplo `1.1.05.04`. Normalizar espacios exteriores; rechazar segmentos vacíos o caracteres inválidos. Los ejemplos abreviados de la hoja Registro ITBMS no deben importarse como otro catálogo; si se admiten, resolver equivalencias explícitas sin colisiones.
-- Unicidad de código normalizado; el padre debe existir y ser grupo; impedir ciclos y cuentas bajo raíces incorrectas.
-- No permitir saldos en grupos; si una cuenta imputable existente necesita convertirse en grupo, exigir migración explícita de sus saldos a una subcuenta.
+- Unicidad de código normalizado; el padre debe existir y admitir subcuentas, sea un grupo agrupador o una cuenta general; impedir ciclos y cuentas bajo raíces incorrectas.
+- No permitir saldos en grupos agrupadores. Una cuenta general sí admite saldo directo con subcuentas (RF-01B). Para que una cuenta específica acepte subcuentas hay que convertirla en cuenta general de forma explícita, lo que conserva su saldo directo: no se crean subcuentas innecesarias solo para poder capturar un importe, ni se convierte la cuenta padre en silencio.
 - Naturaleza derivada por defecto, con excepciones registradas: depreciación y amortización acumuladas, estimación de incobrables y devoluciones de ventas; dividendos decretados reducen patrimonio y no son gastos.
 - Clasificación consistente con el grupo: activo corriente/no corriente, activo fijo/otros activos, pasivo corriente/no corriente, patrimonio, ingresos, costos, gastos operativos/no operativos e ISR. Las cuentas de activo no corriente requieren distinguir activos fijos, intangibles e inversiones.
 - Etiquetas financieras obligatorias cuando corresponda: caja, valores negociables, CxC, inventario, intereses, arrendamientos, depreciación, amortización, dividendos, impuestos, etc. No duplicar un importe por tener varias etiquetas.
 - Avisar saldo contrario a naturaleza; permitir solo excepciones justificadas. Rechazar importe negativo en Debe/Haber, texto no numérico y ambos lados positivos para un mismo saldo neto de balanza.
-- No borrar cuentas con historial; desactivar y conservar relaciones. No modificar código de una cuenta usada sin migración auditada.
+- No borrar cuentas con historial; desactivar y conservar relaciones. No modificar código de una cuenta usada sin migración auditada. La recodificación del catálogo se hace por identidad contable de la cuenta del caso, nunca por reemplazo global de códigos: varios códigos anteriores se reutilizan con otro significado. Los importes no se modifican, solo la cuenta a la que apuntan, y cada movimiento queda en la bitácora de auditoría.
 
 **Aceptación:** crear una cuenta de inventario válida y comprobar que cambia inventario, activos, razones y flujo aplicables; rechazar código duplicado, padre inexistente, raíz incorrecta y clasificación incompatible. La validación se realiza también en backend.
 
@@ -525,6 +570,61 @@ codigo,nombre,hoja,fila_excel,codigo_fuente,tipo
 ```
 
 ## 15. Anexo B — Mapeo definitivo del caso Altamira y datos de entrada
+
+> **Enmienda (mapeo v3).** Los códigos de este anexo fueron la propuesta inicial. La
+> codificación vigente es la del mapeo v3, en
+> `backend/seed/mapeo_catalogo_actualizado_v3.json`, y es la que usan los seeds, la base de
+> datos y los reportes. **Los importes y los nombres del caso no cambian**: solo cambia el
+> código que los referencia, y los resultados financieros son idénticos antes y después
+> (sección 7 del encargo de recodificación y `tests/test_catalogo_v3.py`).
+>
+> 23 de las 50 cuentas del caso cambiaron de código. Seis códigos anteriores se reutilizan
+> con otro significado (`1.1.10`, `1.2.12`, `1.2.13`, `2.1.10`, `2.1.12` y `6.2.06`), por lo
+> que la migración se hace por identidad contable y **nunca por reemplazo global de
+> códigos**.
+>
+> | # | Cuenta del caso | Código del anexo B | Código vigente | Operación |
+> |---|---|---|---|---|
+> | 1 | Activos intangibles (software y licencias) | `1.2.12` | `1.2.10` | fusión |
+> | 2 | Amortización acumulada de intangibles | `1.2.11.05` | `1.2.11.04` | fusión |
+> | 3 | Arrendamientos | `6.1.09` | `6.1.03` | fusión |
+> | 5 | Caja y bancos | `1.1.10` | `1.1.01` | fusión |
+> | 7 | Capital pagado en exceso del valor nominal | `3.2` | `3.2.01` | separación |
+> | 11 | Cuentas por pagar a proveedores | `2.1.08` | `2.1.02.02` | renumeración |
+> | 12 | Depreciación acumulada | `1.2.11.06` | `1.2.11` | fusión |
+> | 15 | Dividendos por pagar | `2.1.09` | `2.1.02.03` | renumeración |
+> | 16 | Documentos por pagar (préstamo bancario a corto plazo) | `2.1.10` | `2.1.09.01` | renumeración |
+> | 19 | Estimación para cuentas incobrables | `1.1.11` | `1.1.10` | renumeración |
+> | 23 | Gastos acumulados por pagar | `2.1.11` | `2.1.10` | renumeración |
+> | 28 | Impuesto sobre la renta por pagar | `2.1.12` | `2.1.03.01` | renumeración |
+> | 30 | Inventario de materia prima | `1.1.12.01` | `1.1.11.01` | renumeración |
+> | 31 | Inventario de productos en proceso | `1.1.12.02` | `1.1.11.02` | renumeración |
+> | 32 | Inventario de productos terminados | `1.1.12.03` | `1.1.11.03` | renumeración |
+> | 33 | Inversiones a largo plazo | `1.2.13` | `1.2.12` | renumeración |
+> | 34 | Mano de obra directa | `5.4.03` | `5.2.01` | fusión |
+> | 36 | Maquinaria y equipo | `1.2.14` | `1.2.13` | renumeración |
+> | 39 | Pérdidas extraordinarias | `6.7.01` | `6.10.01` | renumeración |
+> | 40 | Porción corriente de la deuda a largo plazo | `2.1.13` | `2.1.12` | renumeración |
+> | 42 | Publicidad y mercadeo | `6.2.06` | `6.2.01` | fusión |
+> | 46 | Sueldos y comisiones de ventas | `6.2.07` | `6.2.06` | renumeración |
+> | 49 | Valores negociables | `1.1.13` | `1.1.12` | renumeración |
+>
+> Los grupos de extensión también se ajustaron: `1.1.12` Inventarios industriales pasa a
+> `1.1.11`, `4.4` se llama Ventas de productos, `5.4` mantiene Costos industriales y `6.7`
+> Otros gastos no operativos pasa a `6.10` Pérdidas extraordinarias. Los bonos por pagar
+> usan `2.2.04`.
+>
+> **Revisión posterior.** Tres cuentas del caso pasaron de su nodo mixto a una subcuenta
+> específica, cada una en el siguiente código libre de su grupo:
+>
+> | # | Cuenta del caso | Código anterior | Código vigente |
+> |---|---|---|---|
+> | 5 | Caja y bancos | `1.1.01` | `1.1.01.03` |
+> | 12 | Depreciación acumulada | `1.2.11` | `1.2.11.05` |
+> | 34 | Mano de obra directa | `5.2.01` | `5.4.03` |
+>
+> Sus padres (`1.1.01`, `1.2.11` y `5.2.01`) vuelven a ser agrupadores puros, como en el
+> Excel original. Las cuentas generales que quedan (RF-01B) son `2.1.03` y `3.2`.
 
 Los códigos de Altamira no aparecen en el PDF: son una propuesta explícita para implementar, compatible con el catálogo original. Reutilizar códigos existentes únicamente en los casos de equivalencia semántica que figuran aquí; conservar el nombre original en el catálogo y el nombre del caso como alias visible. Crear los grupos siguientes antes de las cuentas. No sobreescribir nombres del Excel.
 

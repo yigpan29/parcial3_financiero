@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountInfo, ApiError, api } from '../api';
 import { Alert, Badge, PageHead, Spinner } from '../components/common';
 import { useApp } from '../state';
@@ -15,6 +15,14 @@ export function Catalog() {
   const [draft, setDraft] = useState<Record<string, unknown>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const editorRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (!selected) return;
+    const dialog = editorRef.current;
+    dialog?.showModal();
+    return () => { dialog?.close(); };
+  }, [selected]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -39,10 +47,12 @@ export function Catalog() {
   }, [load]);
 
   const visible = onlyPending
-    ? accounts.filter((account) => !account.is_group && !account.mapping_confirmed)
+    ? accounts.filter((account) => account.allows_balance
+      && (!account.mapping_confirmed || account.needs_review))
     : accounts;
 
   const select = (account: AccountInfo) => {
+    setError(null);
     setSelected(account);
     setDraft({
       alias: account.alias ?? '',
@@ -51,7 +61,10 @@ export function Catalog() {
       tags: account.tags,
       active: account.active,
       mapping_confirmed: account.mapping_confirmed,
+      needs_review: account.needs_review,
       is_contra: account.is_contra,
+      allows_children: account.allows_children,
+      balance_scope: account.balance_scope ?? '',
     });
   };
 
@@ -65,7 +78,10 @@ export function Catalog() {
         tags: draft.tags as string[],
         active: draft.active as boolean,
         mapping_confirmed: draft.mapping_confirmed as boolean,
+        needs_review: draft.needs_review as boolean,
         is_contra: draft.is_contra as boolean,
+        allows_children: draft.allows_children as boolean,
+        balance_scope: (draft.balance_scope as string) || null,
       });
       setMessage(`Cuenta ${selected.code} actualizada.`);
       setSelected(null);
@@ -76,7 +92,8 @@ export function Catalog() {
   };
 
   const pending = accounts.filter(
-    (account) => !account.is_group && !account.mapping_confirmed).length;
+    (account) => account.allows_balance
+      && (!account.mapping_confirmed || account.needs_review)).length;
 
   return (
     <>
@@ -95,12 +112,12 @@ export function Catalog() {
           {message} <button className="ghost small" onClick={() => setMessage(null)}>Ocultar</button>
         </Alert>
       ) : null}
-      {error ? <Alert level="error" title="Error">{error}</Alert> : null}
+      {error && !selected ? <Alert level="error" title="Error">{error}</Alert> : null}
 
       <div className="card">
         <div className="row" style={{ marginBottom: 10 }}>
           <input
-            placeholder="Buscar por código o nombre"
+            placeholder="Buscar por código, nombre original o nombre de Altamira"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             style={{ minWidth: 300 }}
@@ -150,14 +167,15 @@ export function Catalog() {
                     {account.code}
                   </td>
                   <td>
-                    {account.display_name}
-                    {account.alias && account.alias !== account.name
-                      ? <div className="muted" style={{ fontSize: 11 }}>
-                          Excel: {account.name}
-                        </div>
+                    {account.name}
+                    {/* Nombre usado en Altamira: misma cuenta, segunda línea. */}
+                    {account.secondary_name
+                      ? <div className="alt-name">{account.secondary_name}</div>
                       : null}
                   </td>
-                  <td style={{ fontSize: 12 }}>{account.is_group ? 'Grupo' : 'Imputable'}</td>
+                  <td style={{ fontSize: 12 }} title={account.kind_help ?? ''}>
+                    {account.kind_label ?? (account.is_group ? 'Grupo' : 'Imputable')}
+                  </td>
                   <td style={{ fontSize: 12 }}>
                     {account.nature}{account.is_contra ? ' · contra' : ''}
                   </td>
@@ -175,9 +193,13 @@ export function Catalog() {
                   </td>
                   <td>
                     {!account.active ? <Badge status="no_aplica">Inactiva</Badge>
-                      : account.is_group ? <Badge status="no_aplica">No imputable</Badge>
+                      : !account.allows_balance ? <Badge status="no_aplica">Solo agrupa</Badge>
+                      : account.needs_review ? <Badge status="aviso">Revisión pendiente</Badge>
                       : account.mapping_confirmed ? <Badge status="ok">Mapeo listo</Badge>
                       : <Badge status="aviso">Mapeo pendiente</Badge>}
+                    {account.note
+                      ? <div className="muted" style={{ fontSize: 11 }}>{account.note}</div>
+                      : null}
                     {account.in_period
                       ? <div className="muted" style={{ fontSize: 11 }}>en el período</div>
                       : null}
@@ -198,25 +220,39 @@ export function Catalog() {
           </table>
         </div>
         <p className="footnote">
-          Los encabezados de grupo se muestran para navegación pero no admiten saldos.
+          Un grupo agrupador solo navega y no admite saldos. Una cuenta general admite saldo
+          directo y conserva sus subcuentas disponibles: tener subcuentas no la invalida, de
+          modo que no hace falta llegar al último nivel de codificación para capturar.
           Una cuenta con historial no se elimina: se desactiva conservando sus relaciones.
+          El nombre de la primera línea es el del Excel original y, debajo, el que usa
+          Altamira; ambos son la misma cuenta y se pueden buscar.
         </p>
       </div>
 
       {selected ? (
-        <div className="picker">
+        <dialog
+          ref={editorRef}
+          className="catalog-editor"
+          aria-labelledby="catalog-editor-title"
+          aria-modal="true"
+          onCancel={() => setSelected(null)}
+        >
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <h2>{selected.code} · {selected.display_name}</h2>
+            <h2 id="catalog-editor-title">{selected.code} · {selected.name}</h2>
             <button className="ghost" onClick={() => setSelected(null)}>Cerrar</button>
           </div>
+          {error ? <Alert level="error" title="Error">{error}</Alert> : null}
           <p className="hint">
             Complete el mapeo para que la cuenta participe correctamente en los cálculos.
-            El nombre original del Excel no se modifica: use el alias.
+            El nombre original del Excel no se modifica: el nombre de Altamira se muestra
+            como segunda línea y también sirve para buscar.
+            {selected.note ? ` ${selected.note}` : ''}
           </p>
           <div className="grid-3">
             <label>
-              Alias visible del caso
+              Nombre usado en Altamira (segunda línea)
               <input
+                autoFocus
                 className="w-100"
                 value={String(draft.alias ?? '')}
                 onChange={(event) => setDraft({ ...draft, alias: event.target.value })}
@@ -288,11 +324,48 @@ export function Catalog() {
               <label style={{ display: 'block' }}>
                 <input
                   type="checkbox"
+                  checked={Boolean(draft.needs_review)}
+                  onChange={(event) => setDraft({ ...draft, needs_review: event.target.checked })}
+                />{' '}
+                Requiere revisión del tratamiento financiero
+              </label>
+              <label style={{ display: 'block' }}>
+                <input
+                  type="checkbox"
                   checked={Boolean(draft.active)}
                   onChange={(event) => setDraft({ ...draft, active: event.target.checked })}
                 />{' '}
                 Activa
               </label>
+              {selected.is_group ? null : (
+                <>
+                  <label style={{ display: 'block' }}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(draft.allows_children)}
+                      onChange={(event) => setDraft(
+                        { ...draft, allows_children: event.target.checked })}
+                    />{' '}
+                    Cuenta general: admite saldo directo y subcuentas
+                  </label>
+                  {draft.allows_children ? (
+                    <label style={{ display: 'block', marginTop: 6 }}>
+                      Alcance del saldo general
+                      <select
+                        className="w-100"
+                        value={String(draft.balance_scope ?? '')}
+                        onChange={(event) => setDraft(
+                          { ...draft, balance_scope: event.target.value })}
+                      >
+                        <option value="">— sin indicar —</option>
+                        {Object.entries(meta?.balance_scopes ?? {}).map(([key, label]) => (
+                          <option key={key} value={key}>{label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                </>
+              )}
             </div>
           </div>
           <div className="row" style={{ marginTop: 12 }}>
@@ -301,7 +374,7 @@ export function Catalog() {
               Se registra en la bitácora de auditoría y recalcula los módulos afectados.
             </span>
           </div>
-        </div>
+        </dialog>
       ) : null}
 
       {loading && !accounts.length ? <Spinner /> : null}

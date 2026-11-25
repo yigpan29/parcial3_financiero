@@ -96,6 +96,10 @@ export function ReportTable({
                 >
                   <td style={{ paddingLeft: 10 + line.level * 16 }}>
                     {line.label}
+                    {/* Nombre usado en Altamira: misma cuenta, segunda línea. */}
+                    {line.secondary_label
+                      ? <div className="alt-name">{line.secondary_label}</div>
+                      : null}
                     {line.note
                       ? <div className="muted" style={{ fontSize: 11 }}>{line.note}</div>
                       : null}

@@ -40,6 +40,10 @@ function RowsTable(
             >
               <td style={{ paddingLeft: 10 + row.level * 16 }}>
                 {row.label}
+                {/* Nombre usado en Altamira: misma cuenta, segunda línea. */}
+                {row.secondary_label
+                  ? <div className="alt-name">{row.secondary_label}</div>
+                  : null}
                 {row.solo_en ? (
                   <span className="badge aviso" style={{ marginLeft: 6 }}>
                     solo en {row.solo_en === 'base' ? baseYear : targetYear}

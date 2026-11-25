@@ -117,7 +117,7 @@ test('T16, T17 y T18 · los siete indicadores complementarios', async ({ page })
   // 5. Utilidad neta frente al flujo de operación
   const puente = page.locator('.card', { hasText: 'Utilidad neta frente al flujo' });
   await expect(puente.locator('tr', { hasText: '2025' })).toContainText('(14,000.00)');
-  await expect(puente.getByText('Cuentas por cobrar comerciales')).toBeVisible();
+  await expect(puente.getByText('Cuentas por cobrar a clientes')).toBeVisible();
 
   // 6. T18: la suma de los efectos iguala el cambio del ROE.
   const dupont = page.locator('.card', { hasText: 'Du Pont descompuesto' });

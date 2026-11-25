@@ -46,11 +46,22 @@ def block(title: str, columns: List[dict], rows: List[dict],
     return {"title": title, "columns": columns, "rows": rows, "notes": notes or []}
 
 
+def _label(row: dict) -> str:
+    """Nombre original y, entre parentesis, el nombre que usa Altamira.
+
+    En los exportables no hay tipografia secundaria: el nombre del caso se
+    acompana entre parentesis para que la cuenta siga siendo reconocible.
+    """
+    label = ("    " * row.get("level", 0)) + row["label"]
+    secondary = row.get("secondary_label")
+    return f"{label} ({secondary})" if secondary else label
+
+
 def _line_rows(lines) -> List[dict]:
     rows = []
     for line in lines:
         rows.append({
-            "label": ("    " * line.get("level", 0)) + line["label"],
+            "label": _label(line),
             "amount": line["amount"],
             "formula": line.get("formula") or "",
             "substitution": line.get("substitution") or "",
@@ -67,7 +78,7 @@ def _comparative_rows(rows) -> List[dict]:
             out.append({"label": row["label"], "_kind": "grupo"})
             continue
         out.append({
-            "label": ("    " * row.get("level", 0)) + row["label"],
+            "label": _label(row),
             "base": row.get("amount_base"),
             "target": row.get("amount_target"),
             "variacion_absoluta": row.get("variacion_absoluta"),
@@ -391,7 +402,8 @@ def build_report(result: dict, module: str, balances: Optional[dict] = None) -> 
         for row in balances["rows"]:
             rows.append({
                 "code": row["code"],
-                "name": row["display_name"],
+                "name": (f"{row['display_name']} ({row['secondary_name']})"
+                         if row.get("secondary_name") else row["display_name"]),
                 "bucket": row.get("report_bucket_label") or row.get("report_bucket") or "",
                 "debit": row["debit"],
                 "credit": row["credit"],

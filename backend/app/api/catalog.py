@@ -10,7 +10,12 @@ from sqlalchemy.orm import Session
 
 from .. import models, store
 from ..db import get_session
-from ..engine.dataset import BUCKET_LABELS
+from ..engine.dataset import (
+    BALANCE_SCOPE_LABELS,
+    BUCKET_LABELS,
+    KIND_HELP,
+    KIND_LABELS,
+)
 from ..schemas import AccountIn, AccountPatch
 from ..serialize import clean
 
@@ -27,11 +32,22 @@ def account_dict(account: models.Account, parent_code: Optional[str] = None,
     return {
         "id": account.id,
         "code": account.code,
+        # name: nombre original del Excel (primera linea).
+        # secondary_name: nombre que usa el caso Altamira (segunda linea, solo
+        # si difiere). Los dos identifican la misma cuenta contable.
         "name": account.name,
         "alias": account.alias,
         "display_name": account.display_name,
+        "secondary_name": account.secondary_name,
         "parent_code": parent_code,
         "is_group": account.is_group,
+        "allows_children": account.allows_children,
+        "allows_balance": account.allows_balance,
+        "kind": account.kind,
+        "kind_label": KIND_LABELS.get(account.kind),
+        "kind_help": KIND_HELP.get(account.kind),
+        "balance_scope": account.balance_scope,
+        "balance_scope_label": BALANCE_SCOPE_LABELS.get(account.balance_scope or ""),
         "nature": account.nature,
         "is_contra": account.is_contra,
         "report_bucket": account.report_bucket,
@@ -40,10 +56,13 @@ def account_dict(account: models.Account, parent_code: Optional[str] = None,
         "tags": account.tag_list,
         "active": account.active,
         "mapping_confirmed": account.mapping_confirmed,
+        "needs_review": account.needs_review,
+        "note": account.note,
         "origin": account.origin,
         "source_code": account.source_code,
         "source_sheet": account.source_sheet,
         "case_number": account.case_number,
+        "previous_code": account.previous_code,
         "root": account.code.split(".")[0],
         "root_label": ROOT_LABELS.get(account.code.split(".")[0]),
         "level": account.code.count(".") + 1,
@@ -54,9 +73,10 @@ def account_dict(account: models.Account, parent_code: Optional[str] = None,
 @router.get("/accounts")
 def list_accounts(
     session: Session = Depends(get_session),
-    query: str = Query("", description="Texto a buscar en codigo o nombre"),
+    query: str = Query(
+        "", description="Texto a buscar en el codigo, el nombre original o el nombre de Altamira"),
     root: str = Query("", description="Raiz 1 a 6"),
-    only_imputable: bool = Query(False),
+    only_imputable: bool = Query(False, description="Solo cuentas que admiten saldos"),
     include_inactive: bool = Query(False),
     period_id: Optional[int] = Query(None, description="Marca las cuentas ya agregadas"),
     limit: int = Query(500, le=5000),
@@ -74,16 +94,16 @@ def list_accounts(
     needle = query.strip().lower()
     result = []
     for account in rows:
-        if only_imputable and account.is_group:
+        # Una cuenta general admite saldos aunque tenga subcuentas.
+        if only_imputable and not account.allows_balance:
             continue
         if not include_inactive and not account.active:
             continue
         if root and not (account.code == root or account.code.startswith(root + ".")):
             continue
-        if needle:
-            haystack = f"{account.code} {account.name} {account.alias or ''}".lower()
-            if needle not in haystack:
-                continue
+        if needle and needle not in account.search_text:
+            # Busqueda por codigo, nombre original o nombre usado en Altamira.
+            continue
         result.append(account_dict(
             account, by_id.get(account.parent_id),
             account.code in in_period_codes if period_id is not None else None,
@@ -93,6 +113,9 @@ def list_accounts(
         "accounts": result[:limit],
         "truncated": len(result) > limit,
         "buckets": BUCKET_LABELS,
+        "kinds": KIND_LABELS,
+        "kind_help": KIND_HELP,
+        "balance_scopes": BALANCE_SCOPE_LABELS,
     })
 
 
@@ -124,8 +147,8 @@ def create_account(payload: AccountIn, session: Session = Depends(get_session)):
         period = session.get(models.Period, payload.add_to_period_id)
         if period is None:
             raise HTTPException(404, "El periodo indicado no existe")
-        if account.is_group:
-            raise HTTPException(422, "Un grupo no puede agregarse a un periodo")
+        if not account.allows_balance:
+            raise HTTPException(422, "Una cuenta que solo agrupa no puede agregarse a un periodo")
         session.add(models.Balance(period_id=period.id, account_id=account.id))
         models.record_audit(session, "balances", f"{period.id}:{account.id}", "agregar_fila",
                             new_value=account.code, context="cuenta nueva agregada al periodo")
@@ -152,18 +175,39 @@ def patch_account(account_id: int, payload: AccountPatch,
     if "name" in data and data["name"] and has_history and account.origin == "excel_original":
         raise HTTPException(422, (
             "No se modifica el nombre original del catalogo de una cuenta con historial. "
-            "Use el alias para mostrar el nombre del caso."))
+            "Use el nombre de Altamira (campo alias), que se muestra como segunda linea."))
     if "active" in data and data["active"] is False and has_history:
         # Permitido: desactivar conserva relaciones (pendiente 6, propuesta aplicada).
         pass
+    if data.get("allows_children") is False and account.allows_children:
+        children = session.scalars(
+            select(models.Account.id)
+            .where(models.Account.parent_id == account.id).limit(1)).first()
+        if children:
+            raise HTTPException(422, (
+                f"{account.code} tiene subcuentas: no puede dejar de admitirlas. "
+                "Desactive o reubique primero las subcuentas."))
+    if "balance_scope" in data and data["balance_scope"] is not None:
+        if data["balance_scope"] not in ("propio", "incluye_subcuentas", "indeterminado"):
+            raise HTTPException(422, (
+                "El alcance del saldo debe ser propio, incluye_subcuentas o indeterminado."))
 
+    # Campos que admiten vaciarse: enviar null los deja sin valor. Los demas
+    # son obligatorios y un null se ignora.
+    nullable = ("alias", "report_bucket", "cashflow_bucket", "balance_scope")
     for field in ("name", "alias", "report_bucket", "cashflow_bucket", "active",
-                  "mapping_confirmed", "is_contra", "nature"):
-        if field in data and data[field] is not None:
-            old = getattr(account, field)
-            setattr(account, field, data[field])
-            models.record_audit(session, "accounts", account.id, "editar", field=field,
-                                old_value=old, new_value=data[field])
+                  "mapping_confirmed", "needs_review", "is_contra", "nature",
+                  "allows_children", "balance_scope"):
+        if field not in data:
+            continue
+        if data[field] is None and field not in nullable:
+            continue
+        old = getattr(account, field)
+        if old == data[field]:
+            continue
+        setattr(account, field, data[field])
+        models.record_audit(session, "accounts", account.id, "editar", field=field,
+                            old_value=old, new_value=data[field])
     if data.get("tags") is not None:
         old = account.tag_list
         account.tags.clear()

@@ -33,8 +33,20 @@ CANONICAL_RE = re.compile(r"^[1-6](\.\d{1,2})(\.\d{2})*$")
 # Lectura
 # --------------------------------------------------------------------------
 
+def code_sort_key(code: str):
+    """Orden numerico y jerarquico por segmento.
+
+    El orden alfabetico del texto coloca '6.10' antes de '6.5'; el catalogo se
+    presenta y se recorre siempre con esta clave.
+    """
+    return [(0, int(part)) if part.isdigit() else (1, part) for part in (code or "").split(".")]
+
+
 def all_accounts(session: Session) -> List[models.Account]:
-    return list(session.scalars(select(models.Account).order_by(models.Account.code)))
+    """Catalogo completo ordenado numerica y jerarquicamente por codigo."""
+    rows = list(session.scalars(select(models.Account)))
+    rows.sort(key=lambda account: code_sort_key(account.code))
+    return rows
 
 
 def accounts_by_code(session: Session) -> Dict[str, models.Account]:
@@ -58,6 +70,11 @@ def to_engine_account(account: models.Account, parent_code: Optional[str]) -> En
         mapping_confirmed=account.mapping_confirmed,
         origin=account.origin,
         case_number=account.case_number,
+        allows_children=account.allows_children,
+        balance_scope=account.balance_scope,
+        needs_review=account.needs_review,
+        note=account.note,
+        previous_code=account.previous_code,
     )
 
 
@@ -209,8 +226,14 @@ def classify_code(session: Session, code: str) -> dict:
         "level": len(segments),
         "parent_code": parent_code,
         "parent_name": parent.display_name if parent else None,
+        "parent_secondary_name": parent.secondary_name if parent else None,
         "parent_exists": parent is not None,
         "parent_is_group": bool(parent and parent.is_group),
+        # Una cuenta general admite subcuentas sin dejar de recibir saldos: lo
+        # que decide si se puede crear la subcuenta es allows_children, no
+        # is_group (seccion 2 del encargo).
+        "parent_allows_children": bool(parent and parent.allows_children),
+        "parent_kind": parent.kind if parent else None,
         "root_code": segments[0],
         "root_name": root.display_name if root else None,
         "nature": "deudora" if segments[0] in ("1", "5", "6") else "acreedora",
@@ -229,7 +252,13 @@ def _code_of(session: Session, account_id: int) -> Optional[str]:
 
 
 def suggest_next_code(session: Session, prefix: str) -> dict:
-    """Siguiente codigo hijo disponible del grupo indicado (decision 2)."""
+    """Siguiente codigo disponible dentro del grupo indicado (decision 2).
+
+    Se sugiere el codigo siguiente al mayor en uso, nunca un codigo que acaba
+    de quedar libre por la recodificacion: reutilizarlo confundiria dos cuentas
+    distintas. Los huecos de la numeracion se devuelven aparte en
+    ``codigos_libres`` para que la interfaz pueda ofrecerlos de forma explicita.
+    """
     prefix = canonical_code(prefix)
     by_code = accounts_by_code(session)
     group = by_code.get(prefix)
@@ -239,32 +268,47 @@ def suggest_next_code(session: Session, prefix: str) -> dict:
 
     children = [a for a in by_code.values() if a.parent_id == group.id]
     subgroups = [
-        {"code": a.code, "name": a.display_name, "is_group": a.is_group}
-        for a in sorted(children, key=lambda a: a.code) if a.is_group
+        {"code": a.code, "name": a.display_name, "secondary_name": a.secondary_name,
+         "is_group": a.is_group, "kind": a.kind}
+        for a in sorted(children, key=lambda a: code_sort_key(a.code))
+        if a.allows_children
     ]
-    width = 2 if prefix.count(".") >= 1 else 1
+    # Ancho del segmento: un digito en el segundo nivel (1.1, 6.10) y dos a
+    # partir del tercero (1.1.05). El numero manda, no el texto: en el grupo 6
+    # el ultimo codigo es 6.10 y el siguiente es 6.11, no 6.07.
+    dotted = prefix.count(".") >= 1
+    width = 2 if dotted else 1
+    used = set()
     highest = 0
     for child in children:
         last = child.code.rsplit(".", 1)[-1]
         if last.isdigit():
-            width = max(width, len(last))
+            if dotted:
+                width = max(width, len(last))
             highest = max(highest, int(last))
+            used.add(int(last))
     suggestion = f"{prefix}.{str(highest + 1).zfill(width)}"
+    free = [f"{prefix}.{str(n).zfill(width)}"
+            for n in range(1, highest + 1) if n not in used]
     return {
         "prefix": prefix,
         "found": True,
         "group_name": group.display_name,
+        "group_secondary_name": group.secondary_name,
         "group_is_group": group.is_group,
+        "group_kind": group.kind,
+        "group_allows_children": group.allows_children,
         "root_name": by_code.get(prefix.split(".")[0]).display_name if prefix.split(".")[0] in by_code else None,
         "nature": "deudora" if prefix.split(".")[0] in ("1", "5", "6") else "acreedora",
         "children": len(children),
         "subgroups": subgroups,
         "suggested_code": suggestion,
+        "codigos_libres": free,
         "message": (
             f"Siguiente codigo disponible en {prefix} ({group.display_name})."
-            if group.is_group else
-            f"{prefix} es una cuenta imputable; crear un hijo exige migrar sus saldos "
-            "a una subcuenta de forma explicita."
+            if group.allows_children else
+            f"{prefix} es una cuenta especifica sin subcuentas. Puede convertirse en "
+            "cuenta general para admitir subcuentas sin perder su saldo directo."
         ),
     }
 
@@ -306,12 +350,20 @@ def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], d
             "message": (f"El grupo padre {classification['parent_code']} no existe. "
                         "Pendiente 1 del PRD: no se crean grupos padre automaticamente."),
         })
-    elif not classification["parent_is_group"]:
-        errors.append({
-            "field": "code",
-            "message": (f"{classification['parent_code']} es una cuenta imputable. Para "
-                        "convertirla en grupo debe migrar sus saldos a una subcuenta."),
-        })
+    elif not classification["parent_allows_children"]:
+        # La cuenta padre es especifica. No se la convierte en silencio: la
+        # conversion a cuenta general es explicita y conserva su saldo directo.
+        if payload.get("convert_parent_to_general"):
+            classification["convert_parent_to_general"] = classification["parent_code"]
+        else:
+            errors.append({
+                "field": "code",
+                "message": (f"{classification['parent_code']} es una cuenta especifica y no "
+                            "admite subcuentas. Puede convertirla en cuenta general, que "
+                            "conserva su saldo directo y admite subcuentas, marcando la "
+                            "opcion correspondiente; no se crean subcuentas innecesarias "
+                            "solo para poder capturar un saldo."),
+            })
 
     is_group = bool(payload.get("is_group"))
     bucket = payload.get("report_bucket") or classification["report_bucket"]
@@ -357,13 +409,24 @@ def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], d
     if not cashflow and bucket in NOMINAL_BUCKETS:
         cashflow = "utilidad_neta"
 
+    allows_children = bool(payload.get("allows_children")) or is_group
+    scope = payload.get("balance_scope")
+    if is_group:
+        scope = None
+    elif allows_children and not scope:
+        # Cuenta general nueva: hasta que se indique el alcance del saldo
+        # propio, la validacion avisa de la posible doble contabilizacion.
+        scope = "indeterminado"
     classification["resolved"] = {
         "nature": nature,
         "report_bucket": bucket,
         "cashflow_bucket": cashflow,
         "is_group": is_group,
+        "allows_children": allows_children,
+        "balance_scope": scope,
         "tags": tags,
         "mapping_confirmed": is_group or bool(bucket and cashflow),
+        "kind": "grupo" if is_group else ("general" if allows_children else "especifica"),
     }
     return errors, classification
 
@@ -380,6 +443,8 @@ def create_account(session: Session, payload: dict, classification: dict) -> mod
         alias=(payload.get("alias") or None),
         parent_id=parent.id if parent else None,
         is_group=resolved["is_group"],
+        allows_children=resolved["allows_children"],
+        balance_scope=resolved["balance_scope"],
         nature=resolved["nature"],
         is_contra=bool(payload.get("is_contra")),
         report_bucket=resolved["report_bucket"],
@@ -389,6 +454,18 @@ def create_account(session: Session, payload: dict, classification: dict) -> mod
         origin="personalizada",
     )
     session.add(account)
+
+    # Conversion explicita de la cuenta padre especifica en cuenta general:
+    # conserva su saldo directo y pasa a admitir subcuentas.
+    converted = classification.get("convert_parent_to_general")
+    if converted and parent is not None and not parent.allows_children:
+        parent.allows_children = True
+        if not parent.balance_scope:
+            parent.balance_scope = "indeterminado"
+        models.record_audit(session, "accounts", parent.id, "editar",
+                            field="allows_children", old_value=False, new_value=True,
+                            context=("conversion a cuenta general al crear la subcuenta "
+                                     f"{account.code}"))
     session.flush()
     for tag in sorted(set(tags)):
         session.add(models.AccountTag(account_id=account.id, tag=tag))

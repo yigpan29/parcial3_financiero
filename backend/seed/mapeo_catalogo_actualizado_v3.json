@@ -1,0 +1,3558 @@
+{
+  "descripcion": "Catálogo original integrado con las 50 cuentas de Altamira según la nueva codificación del usuario. Los códigos reutilizados mantienen nombre_original y alias_altamira. Los nodos mixtos requieren soporte explícito; los mapeos no Altamira conservan sus estados de revisión originales. No contiene saldos. Nombre principal: Excel original cuando existe; nombre_altamira: segunda línea de presentación si es diferente. Orden jerárquico numérico. Revisión posterior: las cuentas 5, 12 y 34 se registran en subcuentas específicas (1.1.01.03, 1.2.11.05 y 5.4.03) y sus padres vuelven a ser agrupadores puros.",
+  "cuentas": [
+    {
+      "codigo": "1",
+      "nombre": "ACTIVOS",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": null,
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "ACTIVOS"
+    },
+    {
+      "codigo": "1.1",
+      "nombre": "Activos Corriente",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Activos Corriente"
+    },
+    {
+      "codigo": "1.1.01",
+      "nombre": "Caja y equivalentes de efectivo",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "1.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Caja y equivalentes de efectivo"
+    },
+    {
+      "codigo": "1.1.01.01",
+      "nombre": "Caja general",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.01",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Caja general"
+    },
+    {
+      "codigo": "1.1.01.02",
+      "nombre": "Caja chica",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.01",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Caja chica"
+    },
+    {
+      "codigo": "1.1.01.03",
+      "nombre": "Caja y bancos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.01",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": null,
+      "alias_altamira": "Caja y bancos",
+      "numero_altamira": 5,
+      "codigo_altamira_anterior": "1.1.10"
+    },
+    {
+      "codigo": "1.1.02",
+      "nombre": "Bancos",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "1.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Bancos"
+    },
+    {
+      "codigo": "1.1.02.01",
+      "nombre": "Banco - cuenta corriente operativa",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.02",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Banco - cuenta corriente operativa"
+    },
+    {
+      "codigo": "1.1.02.02",
+      "nombre": "Banco - cuenta para proyectos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.02",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Banco - cuenta para proyectos"
+    },
+    {
+      "codigo": "1.1.02.03",
+      "nombre": "Cuenta bancaria de nómina",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.02",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Cuenta bancaria de nómina"
+    },
+    {
+      "codigo": "1.1.02.04",
+      "nombre": "Cuenta bancaria de inversiones",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.02",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "conciliacion",
+      "etiquetas": [
+        "caja"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Cuenta bancaria de inversiones"
+    },
+    {
+      "codigo": "1.1.03",
+      "nombre": "Cuentas por cobrar a clientes",
+      "nombre_altamira": "Cuentas por cobrar comerciales",
+      "tipo": "imputable",
+      "padre": "1.1",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "cxc"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Cuentas por cobrar a clientes",
+      "alias_altamira": "Cuentas por cobrar comerciales",
+      "numero_altamira": 10,
+      "codigo_altamira_anterior": "1.1.03"
+    },
+    {
+      "codigo": "1.1.04",
+      "nombre": "Cuentas por cobrar",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "1.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Cuentas por cobrar"
+    },
+    {
+      "codigo": "1.1.04.01",
+      "nombre": "CxC por desarrollo de software",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.04",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "cxc"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "CxC por desarrollo de software"
+    },
+    {
+      "codigo": "1.1.04.02",
+      "nombre": "CxC por servicios de soporte y mantenimiento",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.04",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "cxc"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "CxC por servicios de soporte y mantenimiento"
+    },
+    {
+      "codigo": "1.1.04.03",
+      "nombre": "Retenciones y saldos a favor por cobrar",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.04",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Retenciones y saldos a favor por cobrar"
+    },
+    {
+      "codigo": "1.1.05",
+      "nombre": "Inventarios y suministros tecnológicos",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "1.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Inventarios y suministros tecnológicos"
+    },
+    {
+      "codigo": "1.1.05.01",
+      "nombre": "Inventario de equipos informáticos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.05",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "inventario"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Inventario de equipos informáticos"
+    },
+    {
+      "codigo": "1.1.05.02",
+      "nombre": "Inventario de repuestos y periféricos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.05",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "inventario"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Inventario de repuestos y periféricos"
+    },
+    {
+      "codigo": "1.1.05.03",
+      "nombre": "Inventario de licencias y medios de software",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1.05",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "inventario"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Inventario de licencias y medios de software"
+    },
+    {
+      "codigo": "1.1.06",
+      "nombre": "Anticipos a proveedores",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "anticipos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Anticipos a proveedores"
+    },
+    {
+      "codigo": "1.1.07",
+      "nombre": "Gastos pagados por anticipado",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "anticipos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Gastos pagados por anticipado",
+      "alias_altamira": "Gastos pagados por anticipado",
+      "numero_altamira": 24,
+      "codigo_altamira_anterior": "1.1.07"
+    },
+    {
+      "codigo": "1.1.08",
+      "nombre": "Seguros pagados por anticipado",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "anticipos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Seguros pagados por anticipado"
+    },
+    {
+      "codigo": "1.1.09",
+      "nombre": "Servicios en la nube pagados por anticipado",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.1",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "anticipos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Servicios en la nube pagados por anticipado"
+    },
+    {
+      "codigo": "1.1.10",
+      "nombre": "Estimación para cuentas incobrables",
+      "nombre_altamira": null,
+      "padre": "1.1",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "acreedora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "contra_cxc"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 19,
+      "codigo_altamira_anterior": "1.1.11",
+      "alias_altamira": "Estimación para cuentas incobrables"
+    },
+    {
+      "codigo": "1.1.11",
+      "nombre": "Inventarios industriales",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "1.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "1.1.11.01",
+      "nombre": "Inventario de materia prima",
+      "nombre_altamira": null,
+      "padre": "1.1.11",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "inventario"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 30,
+      "codigo_altamira_anterior": "1.1.12.01",
+      "alias_altamira": "Inventario de materia prima"
+    },
+    {
+      "codigo": "1.1.11.02",
+      "nombre": "Inventario de productos en proceso",
+      "nombre_altamira": null,
+      "padre": "1.1.11",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "inventario"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 31,
+      "codigo_altamira_anterior": "1.1.12.02",
+      "alias_altamira": "Inventario de productos en proceso"
+    },
+    {
+      "codigo": "1.1.11.03",
+      "nombre": "Inventario de productos terminados",
+      "nombre_altamira": null,
+      "padre": "1.1.11",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "inventario"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 32,
+      "codigo_altamira_anterior": "1.1.12.03",
+      "alias_altamira": "Inventario de productos terminados"
+    },
+    {
+      "codigo": "1.1.12",
+      "nombre": "Valores negociables",
+      "nombre_altamira": null,
+      "padre": "1.1",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "activo_corriente",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "valores_negociables"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 49,
+      "codigo_altamira_anterior": "1.1.13",
+      "alias_altamira": "Valores negociables"
+    },
+    {
+      "codigo": "1.2",
+      "nombre": "Activos no corriente",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Activos no corriente"
+    },
+    {
+      "codigo": "1.2.01",
+      "nombre": "Terrenos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Terrenos",
+      "alias_altamira": "Terrenos",
+      "numero_altamira": 47,
+      "codigo_altamira_anterior": "1.2.01"
+    },
+    {
+      "codigo": "1.2.02",
+      "nombre": "Edificios y mejoras",
+      "nombre_altamira": "Edificios",
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Edificios y mejoras",
+      "alias_altamira": "Edificios",
+      "numero_altamira": 17,
+      "codigo_altamira_anterior": "1.2.02"
+    },
+    {
+      "codigo": "1.2.03",
+      "nombre": "Mobiliario y equipo de oficina",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Mobiliario y equipo de oficina",
+      "alias_altamira": "Mobiliario y equipo de oficina",
+      "numero_altamira": 37,
+      "codigo_altamira_anterior": "1.2.03"
+    },
+    {
+      "codigo": "1.2.04",
+      "nombre": "Equipos tecnológicos",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "1.2",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Equipos tecnológicos"
+    },
+    {
+      "codigo": "1.2.04.01",
+      "nombre": "Computadoras y estaciones de trabajo",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.2.04",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Computadoras y estaciones de trabajo"
+    },
+    {
+      "codigo": "1.2.04.02",
+      "nombre": "Servidores y equipos de red",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.2.04",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Servidores y equipos de red"
+    },
+    {
+      "codigo": "1.2.05",
+      "nombre": "Vehículos",
+      "nombre_altamira": "Equipo de transporte",
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Vehículos",
+      "alias_altamira": "Equipo de transporte",
+      "numero_altamira": 18,
+      "codigo_altamira_anterior": "1.2.05"
+    },
+    {
+      "codigo": "1.2.06",
+      "nombre": "Equipos de comunicación",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Equipos de comunicación"
+    },
+    {
+      "codigo": "1.2.07",
+      "nombre": "Propiedad y equipo en arrendamiento financiero",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Separar adquisiciones no monetarias y bajas si existen.",
+      "nombre_original": "Propiedad y equipo en arrendamiento financiero"
+    },
+    {
+      "codigo": "1.2.08",
+      "nombre": "Activos por derecho de uso",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Separar adquisiciones no monetarias y bajas si existen.",
+      "nombre_original": "Activos por derecho de uso"
+    },
+    {
+      "codigo": "1.2.09",
+      "nombre": "Proyectos de software en desarrollo",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "intangibles_brutos"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Solo desembolsos capitalizables; separar movimientos no monetarios.",
+      "nombre_original": "Proyectos de software en desarrollo"
+    },
+    {
+      "codigo": "1.2.10",
+      "nombre": "Licencias de software de largo plazo",
+      "nombre_altamira": "Activos intangibles (software y licencias)",
+      "tipo": "imputable",
+      "padre": "1.2",
+      "naturaleza": "deudora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "intangibles_brutos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Licencias de software de largo plazo",
+      "alias_altamira": "Activos intangibles (software y licencias)",
+      "numero_altamira": 1,
+      "codigo_altamira_anterior": "1.2.12"
+    },
+    {
+      "codigo": "1.2.11",
+      "nombre": "Depreciación y amortización acumulada",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "1.2",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Depreciación y amortización acumulada"
+    },
+    {
+      "codigo": "1.2.11.01",
+      "nombre": "Depreciación acumulada de mobiliario y oficina",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.2.11",
+      "naturaleza": "acreedora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "depreciacion_acumulada"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Depreciación acumulada de mobiliario y oficina"
+    },
+    {
+      "codigo": "1.2.11.02",
+      "nombre": "Depreciación acumulada de equipos tecnológicos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.2.11",
+      "naturaleza": "acreedora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "depreciacion_acumulada"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Depreciación acumulada de equipos tecnológicos"
+    },
+    {
+      "codigo": "1.2.11.03",
+      "nombre": "Depreciación acumulada de servidores y redes",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.2.11",
+      "naturaleza": "acreedora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "depreciacion_acumulada"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Depreciación acumulada de servidores y redes"
+    },
+    {
+      "codigo": "1.2.11.04",
+      "nombre": "Amortización acumulada de licencias y software",
+      "nombre_altamira": "Amortización acumulada de intangibles",
+      "tipo": "imputable",
+      "padre": "1.2.11",
+      "naturaleza": "acreedora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "amortizacion_acumulada"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Amortización acumulada de licencias y software",
+      "alias_altamira": "Amortización acumulada de intangibles",
+      "numero_altamira": 2,
+      "codigo_altamira_anterior": "1.2.11.05"
+    },
+    {
+      "codigo": "1.2.11.05",
+      "nombre": "Depreciación acumulada",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.2.11",
+      "naturaleza": "acreedora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "depreciacion_acumulada"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": null,
+      "alias_altamira": "Depreciación acumulada",
+      "numero_altamira": 12,
+      "codigo_altamira_anterior": "1.2.11.06"
+    },
+    {
+      "codigo": "1.2.12",
+      "nombre": "Inversiones a largo plazo",
+      "nombre_altamira": null,
+      "padre": "1.2",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "inversion_largo"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 33,
+      "codigo_altamira_anterior": "1.2.13",
+      "alias_altamira": "Inversiones a largo plazo"
+    },
+    {
+      "codigo": "1.2.13",
+      "nombre": "Maquinaria y equipo",
+      "nombre_altamira": null,
+      "padre": "1.2",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "activo_fijo",
+      "cashflow_bucket": "inversion",
+      "etiquetas": [
+        "activo_fijo_bruto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 36,
+      "codigo_altamira_anterior": "1.2.14",
+      "alias_altamira": "Maquinaria y equipo"
+    },
+    {
+      "codigo": "1.3",
+      "nombre": "Activo diferido",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Activo diferido"
+    },
+    {
+      "codigo": "1.3.01",
+      "nombre": "Gastos preoperativos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.3",
+      "naturaleza": "deudora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Verificar reconocimiento como activo y naturaleza del desembolso; no inferir flujo solo del saldo.",
+      "nombre_original": "Gastos preoperativos"
+    },
+    {
+      "codigo": "1.3.02",
+      "nombre": "Seguros de largo plazo pagados por anticipado",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.3",
+      "naturaleza": "deudora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Verificar reconocimiento como activo y naturaleza del desembolso; no inferir flujo solo del saldo.",
+      "nombre_original": "Seguros de largo plazo pagados por anticipado"
+    },
+    {
+      "codigo": "1.3.03",
+      "nombre": "Costos de implementación y puesta en marcha",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "1.3",
+      "naturaleza": "deudora",
+      "rubro": "otros_activos",
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Verificar reconocimiento como activo y naturaleza del desembolso; no inferir flujo solo del saldo.",
+      "nombre_original": "Costos de implementación y puesta en marcha"
+    },
+    {
+      "codigo": "2",
+      "nombre": "PASIVOS",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": null,
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "PASIVOS"
+    },
+    {
+      "codigo": "2.1",
+      "nombre": "Pasivos corrientes",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "2",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Pasivos corrientes"
+    },
+    {
+      "codigo": "2.1.01",
+      "nombre": "Proveedores de tecnología y servicios",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.1",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "proveedores"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Proveedores de tecnología y servicios"
+    },
+    {
+      "codigo": "2.1.02",
+      "nombre": "Cuentas por pagar",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "2.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Cuentas por pagar"
+    },
+    {
+      "codigo": "2.1.02.01",
+      "nombre": "CxP a contratistas y desarrolladores",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.1.02",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "proveedores"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "CxP a contratistas y desarrolladores"
+    },
+    {
+      "codigo": "2.1.02.02",
+      "nombre": "Cuentas por pagar a proveedores",
+      "nombre_altamira": null,
+      "padre": "2.1.02",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "proveedores"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 11,
+      "codigo_altamira_anterior": "2.1.08",
+      "alias_altamira": "Cuentas por pagar a proveedores"
+    },
+    {
+      "codigo": "2.1.02.03",
+      "nombre": "Dividendos por pagar",
+      "nombre_altamira": null,
+      "padre": "2.1.02",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "financiamiento",
+      "etiquetas": [
+        "dividendos_por_pagar"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 15,
+      "codigo_altamira_anterior": "2.1.09",
+      "alias_altamira": "Dividendos por pagar"
+    },
+    {
+      "codigo": "2.1.03",
+      "nombre": "Retenciones y tributos por pagar",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.1",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": "Nodo mixto: sumar saldo propio y descendientes una sola vez; nunca registrar el subtotal de los hijos como saldo propio. Requiere soporte explícito del motor.",
+      "permite_subcuentas": true,
+      "permite_saldo_directo": true,
+      "nombre_original": "Retenciones y tributos por pagar"
+    },
+    {
+      "codigo": "2.1.03.01",
+      "nombre": "Impuesto sobre la renta por pagar",
+      "nombre_altamira": null,
+      "padre": "2.1.03",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "isr_por_pagar"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 28,
+      "codigo_altamira_anterior": "2.1.12",
+      "alias_altamira": "Impuesto sobre la renta por pagar"
+    },
+    {
+      "codigo": "2.1.04",
+      "nombre": "Cuotas obrero-patronales por pagar a la CSS",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "2.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Cuotas obrero-patronales por pagar a la CSS"
+    },
+    {
+      "codigo": "2.1.04.01",
+      "nombre": "Seguro social por pagar",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.1.04",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Seguro social por pagar"
+    },
+    {
+      "codigo": "2.1.04.02",
+      "nombre": "Seguro educativo por pagar",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.1.04",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Seguro educativo por pagar"
+    },
+    {
+      "codigo": "2.1.04.03",
+      "nombre": "Riesgos profesionales por pagar",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.1.04",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Riesgos profesionales por pagar"
+    },
+    {
+      "codigo": "2.1.04.04",
+      "nombre": "Impuesto sobre la renta retenido por pagar",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.1.04",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Impuesto sobre la renta retenido por pagar"
+    },
+    {
+      "codigo": "2.1.05",
+      "nombre": "Sueldos y salarios por pagar",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "2.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Sueldos y salarios por pagar"
+    },
+    {
+      "codigo": "2.1.05.01",
+      "nombre": "Vacaciones por pagar",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.1.05",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Vacaciones por pagar"
+    },
+    {
+      "codigo": "2.1.05.02",
+      "nombre": "Décimo tercer mes por pagar",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.1.05",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Décimo tercer mes por pagar"
+    },
+    {
+      "codigo": "2.1.06",
+      "nombre": "Tesoro Nacional - ITBMS por pagar",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "2.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Tesoro Nacional - ITBMS por pagar"
+    },
+    {
+      "codigo": "2.1.06.01",
+      "nombre": "Tesoro Nacional - ITBMS 7%",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.1.06",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Tesoro Nacional - ITBMS 7%"
+    },
+    {
+      "codigo": "2.1.07",
+      "nombre": "Anticipos recibidos de clientes",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.1",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Anticipos recibidos de clientes"
+    },
+    {
+      "codigo": "2.1.09",
+      "nombre": "Documentos por pagar",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "2.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "2.1.09.01",
+      "nombre": "Documentos por pagar (préstamo bancario a corto plazo)",
+      "nombre_altamira": null,
+      "padre": "2.1.09",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "financiamiento",
+      "etiquetas": [
+        "deuda"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 16,
+      "codigo_altamira_anterior": "2.1.10",
+      "alias_altamira": "Documentos por pagar (préstamo bancario a corto plazo)"
+    },
+    {
+      "codigo": "2.1.10",
+      "nombre": "Gastos acumulados por pagar",
+      "nombre_altamira": null,
+      "padre": "2.1",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 23,
+      "codigo_altamira_anterior": "2.1.11",
+      "alias_altamira": "Gastos acumulados por pagar"
+    },
+    {
+      "codigo": "2.1.12",
+      "nombre": "Porción corriente de la deuda a largo plazo",
+      "nombre_altamira": null,
+      "padre": "2.1",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_corriente",
+      "cashflow_bucket": "financiamiento",
+      "etiquetas": [
+        "deuda"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 40,
+      "codigo_altamira_anterior": "2.1.13",
+      "alias_altamira": "Porción corriente de la deuda a largo plazo"
+    },
+    {
+      "codigo": "2.2",
+      "nombre": "Pasivos no corrientes",
+      "tipo": "grupo",
+      "padre": "2",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_altamira": null,
+      "nombre_original": "Pasivos no corrientes",
+      "permite_subcuentas": true,
+      "permite_saldo_directo": false
+    },
+    {
+      "codigo": "2.2.01",
+      "nombre": "Préstamos bancarios a largo plazo",
+      "nombre_altamira": "Préstamo bancario a largo plazo",
+      "tipo": "imputable",
+      "padre": "2.2",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_largo",
+      "cashflow_bucket": "financiamiento",
+      "etiquetas": [
+        "deuda"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Préstamos bancarios a largo plazo",
+      "alias_altamira": "Préstamo bancario a largo plazo",
+      "numero_altamira": 41,
+      "codigo_altamira_anterior": "2.2.01"
+    },
+    {
+      "codigo": "2.2.02",
+      "nombre": "Obligaciones por arrendamientos financieros",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.2",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_largo",
+      "cashflow_bucket": "financiamiento",
+      "etiquetas": [
+        "deuda"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Separar movimientos no monetarios.",
+      "nombre_original": "Obligaciones por arrendamientos financieros"
+    },
+    {
+      "codigo": "2.2.03",
+      "nombre": "Provisiones laborales y legales",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.2",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_largo",
+      "cashflow_bucket": "operacion",
+      "etiquetas": [
+        "acumulados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Provisiones laborales y legales"
+    },
+    {
+      "codigo": "2.2.04",
+      "nombre": "Bonos por pagar",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "2.2",
+      "naturaleza": "acreedora",
+      "rubro": "pasivo_largo",
+      "cashflow_bucket": "financiamiento",
+      "etiquetas": [
+        "deuda"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": null,
+      "numero_altamira": 4,
+      "codigo_altamira_anterior": "2.2.04",
+      "permite_subcuentas": false,
+      "permite_saldo_directo": true
+    },
+    {
+      "codigo": "3",
+      "nombre": "Capital (Patrimonio)",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": null,
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Capital (Patrimonio)"
+    },
+    {
+      "codigo": "3.1",
+      "nombre": "Capital social",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "3",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Capital social"
+    },
+    {
+      "codigo": "3.1.01",
+      "nombre": "Capital común",
+      "nombre_altamira": null,
+      "padre": "3.1",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "acreedora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "financiamiento",
+      "etiquetas": [
+        "capital_comun"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 6,
+      "codigo_altamira_anterior": "3.1.01",
+      "alias_altamira": "Capital común"
+    },
+    {
+      "codigo": "3.1.05",
+      "nombre": "Resultado del ejercicio",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "3.1",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Resultado del ejercicio"
+    },
+    {
+      "codigo": "3.1.05.01",
+      "nombre": "Utilidad del ejercicio",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "3.1.05",
+      "naturaleza": "acreedora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "resultado_ejercicio"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "No duplicar resultado calculado en cierre.",
+      "nombre_original": "Utilidad del ejercicio"
+    },
+    {
+      "codigo": "3.1.05.02",
+      "nombre": "Pérdida del ejercicio",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "3.1.05",
+      "naturaleza": "deudora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "resultado_ejercicio"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "No duplicar resultado calculado en cierre.",
+      "nombre_original": "Pérdida del ejercicio"
+    },
+    {
+      "codigo": "3.2",
+      "nombre": "Aportes adicionales de socios",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "3",
+      "naturaleza": "acreedora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "financiamiento",
+      "etiquetas": [
+        "capital_adicional"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": "Nodo mixto: sumar saldo propio y descendientes una sola vez; nunca registrar el subtotal de los hijos como saldo propio. Requiere soporte explícito del motor.",
+      "permite_subcuentas": true,
+      "permite_saldo_directo": true,
+      "nombre_original": "Aportes adicionales de socios"
+    },
+    {
+      "codigo": "3.2.01",
+      "nombre": "Capital pagado en exceso del valor nominal",
+      "nombre_altamira": null,
+      "padre": "3.2",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "acreedora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "financiamiento",
+      "etiquetas": [
+        "capital_adicional"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 7,
+      "codigo_altamira_anterior": "3.2",
+      "alias_altamira": "Capital pagado en exceso del valor nominal"
+    },
+    {
+      "codigo": "3.3",
+      "nombre": "Reservas legales",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "3",
+      "naturaleza": "acreedora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "reserva_legal"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": "Capital (patrimonio): se presenta en el balance general cuando hay saldo registrado. Sin flujo de efectivo ni calculo automatico de reserva.",
+      "nombre_original": "Reservas legales"
+    },
+    {
+      "codigo": "3.4",
+      "nombre": "Resultados acumulados",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "3",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Resultados acumulados"
+    },
+    {
+      "codigo": "3.4.01",
+      "nombre": "Utilidades o pérdidas acumuladas",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "3.4",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Utilidades o pérdidas acumuladas"
+    },
+    {
+      "codigo": "3.4.01.01",
+      "nombre": "Utilidades acumuladas",
+      "nombre_altamira": "Utilidades retenidas",
+      "tipo": "imputable",
+      "padre": "3.4.01",
+      "naturaleza": "acreedora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "retenidas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Utilidades acumuladas",
+      "alias_altamira": "Utilidades retenidas",
+      "numero_altamira": 48,
+      "codigo_altamira_anterior": "3.4.01.01"
+    },
+    {
+      "codigo": "3.4.01.02",
+      "nombre": "Pérdidas acumuladas",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "3.4.01",
+      "naturaleza": "deudora",
+      "rubro": "patrimonio",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "retenidas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Pérdidas acumuladas"
+    },
+    {
+      "codigo": "3.4.02",
+      "nombre": "Dividendos decretados",
+      "nombre_altamira": null,
+      "padre": "3.4",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "cierre_patrimonio",
+      "cashflow_bucket": "sin_flujo_directo",
+      "etiquetas": [
+        "dividendos_declarados"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 14,
+      "codigo_altamira_anterior": "3.4.02",
+      "alias_altamira": "Dividendos decretados"
+    },
+    {
+      "codigo": "4",
+      "nombre": "Ingresos",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": null,
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos"
+    },
+    {
+      "codigo": "4.1",
+      "nombre": "Ingresos por desarrollo y gestión de software",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "4",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por desarrollo y gestión de software"
+    },
+    {
+      "codigo": "4.1.01",
+      "nombre": "Ingresos por desarrollo de software a la medida",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por desarrollo de software a la medida"
+    },
+    {
+      "codigo": "4.1.02",
+      "nombre": "Ingresos por implementación de sistemas",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por implementación de sistemas"
+    },
+    {
+      "codigo": "4.1.03",
+      "nombre": "Ingresos por proyectos de integración de software",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por proyectos de integración de software"
+    },
+    {
+      "codigo": "4.1.04",
+      "nombre": "Ingresos por desarrollo de aplicaciones móviles",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por desarrollo de aplicaciones móviles"
+    },
+    {
+      "codigo": "4.1.05",
+      "nombre": "Ingresos por desarrollo de aplicaciones web",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por desarrollo de aplicaciones web"
+    },
+    {
+      "codigo": "4.1.06",
+      "nombre": "Ingresos por migración y transformación de sistemas",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por migración y transformación de sistemas"
+    },
+    {
+      "codigo": "4.1.07",
+      "nombre": "Ingresos por proyectos de analítica de datos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.1",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por proyectos de analítica de datos"
+    },
+    {
+      "codigo": "4.2",
+      "nombre": "Ingresos por servicios recurrentes de TI",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "4",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por servicios recurrentes de TI"
+    },
+    {
+      "codigo": "4.2.01",
+      "nombre": "Ingresos por soporte y mantenimiento de software",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.2",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por soporte y mantenimiento de software"
+    },
+    {
+      "codigo": "4.2.02",
+      "nombre": "Ingresos por administración de infraestructura tecnológica",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.2",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por administración de infraestructura tecnológica"
+    },
+    {
+      "codigo": "4.2.03",
+      "nombre": "Ingresos por servicios de ciberseguridad",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.2",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por servicios de ciberseguridad"
+    },
+    {
+      "codigo": "4.2.04",
+      "nombre": "Ingresos por servicios de computación en la nube",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.2",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por servicios de computación en la nube"
+    },
+    {
+      "codigo": "4.3",
+      "nombre": "Otros ingresos",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "4",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Otros ingresos"
+    },
+    {
+      "codigo": "4.3.01",
+      "nombre": "Ingresos por licenciamiento y suscripciones",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.3",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por licenciamiento y suscripciones"
+    },
+    {
+      "codigo": "4.3.02",
+      "nombre": "Ingresos por capacitación tecnológica",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.3",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos por capacitación tecnológica"
+    },
+    {
+      "codigo": "4.3.03",
+      "nombre": "Recuperación de costos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.3",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_no_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Confirmar si recuperación corresponde a actividad ordinaria o reversión de costo.",
+      "nombre_original": "Recuperación de costos"
+    },
+    {
+      "codigo": "4.3.04",
+      "nombre": "Ingresos financieros",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "4.3",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_no_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ingreso_financiero"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingresos financieros",
+      "alias_altamira": "Ingresos financieros",
+      "numero_altamira": 29,
+      "codigo_altamira_anterior": "4.3.04"
+    },
+    {
+      "codigo": "4.4",
+      "nombre": "Ventas de productos",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "4",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "4.4.01",
+      "nombre": "Ventas brutas",
+      "nombre_altamira": null,
+      "padre": "4.4",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "acreedora",
+      "rubro": "ingreso_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "ventas_brutas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 50,
+      "codigo_altamira_anterior": "4.4.01",
+      "alias_altamira": "Ventas brutas"
+    },
+    {
+      "codigo": "4.4.02",
+      "nombre": "Devoluciones y descuentos sobre ventas",
+      "nombre_altamira": null,
+      "padre": "4.4",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "contra_ingreso",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "devoluciones"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 13,
+      "codigo_altamira_anterior": "4.4.02",
+      "alias_altamira": "Devoluciones y descuentos sobre ventas"
+    },
+    {
+      "codigo": "5",
+      "nombre": "Costos",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": null,
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Costos"
+    },
+    {
+      "codigo": "5.1",
+      "nombre": "Costos directos de desarrollo de software",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "5",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Costos directos de desarrollo de software"
+    },
+    {
+      "codigo": "5.1.01",
+      "nombre": "Remuneraciones de desarrolladores",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Remuneraciones de desarrolladores"
+    },
+    {
+      "codigo": "5.1.02",
+      "nombre": "Remuneraciones de analistas de sistemas",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Remuneraciones de analistas de sistemas"
+    },
+    {
+      "codigo": "5.1.03",
+      "nombre": "Remuneraciones de diseñadores UX/UI",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Remuneraciones de diseñadores UX/UI"
+    },
+    {
+      "codigo": "5.1.04",
+      "nombre": "Servicios de programación contratados",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Servicios de programación contratados"
+    },
+    {
+      "codigo": "5.1.05",
+      "nombre": "Licencias de desarrollo utilizadas en proyectos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.1.06",
+      "nombre": "Servicios de nube imputables a proyectos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Servicios de nube imputables a proyectos"
+    },
+    {
+      "codigo": "5.1.07",
+      "nombre": "Herramientas tecnológicas imputables a proyectos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.1",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Herramientas tecnológicas imputables a proyectos"
+    },
+    {
+      "codigo": "5.2",
+      "nombre": "Costos directos de implementación",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "5",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Costos directos de implementación"
+    },
+    {
+      "codigo": "5.2.01",
+      "nombre": "Mano de obra directa de implementación",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "5.2",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Mano de obra directa de implementación"
+    },
+    {
+      "codigo": "5.2.01.01",
+      "nombre": "Ingenieros de implementación",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.2.01",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ingenieros de implementación"
+    },
+    {
+      "codigo": "5.2.01.02",
+      "nombre": "Técnicos de soporte de proyectos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.2.01",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Técnicos de soporte de proyectos"
+    },
+    {
+      "codigo": "5.2.02",
+      "nombre": "Horas extras del personal de proyectos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.2",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Horas extras del personal de proyectos"
+    },
+    {
+      "codigo": "5.2.03",
+      "nombre": "Cargas sociales de mano de obra directa",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.2",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Cargas sociales de mano de obra directa"
+    },
+    {
+      "codigo": "5.3",
+      "nombre": "Costos indirectos de tecnología",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "5",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Costos indirectos de tecnología"
+    },
+    {
+      "codigo": "5.3.01",
+      "nombre": "Infraestructura cloud y hosting",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Infraestructura cloud y hosting"
+    },
+    {
+      "codigo": "5.3.02",
+      "nombre": "Licencias y herramientas de software",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Licencias y herramientas de software"
+    },
+    {
+      "codigo": "5.3.03",
+      "nombre": "Mantenimiento de equipos y servidores",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Mantenimiento de equipos y servidores"
+    },
+    {
+      "codigo": "5.3.04",
+      "nombre": "Depreciación de equipos tecnológicos de producción",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "ajuste_no_monetario",
+      "etiquetas": [
+        "depreciacion"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Depreciación de equipos tecnológicos de producción"
+    },
+    {
+      "codigo": "5.3.05",
+      "nombre": "Energía eléctrica del centro de operaciones",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Energía eléctrica del centro de operaciones"
+    },
+    {
+      "codigo": "5.3.06",
+      "nombre": "Conectividad e internet de operación",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Conectividad e internet de operación"
+    },
+    {
+      "codigo": "5.3.07",
+      "nombre": "Seguridad física y lógica de infraestructura",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Seguridad física y lógica de infraestructura"
+    },
+    {
+      "codigo": "5.3.08",
+      "nombre": "Seguros de infraestructura tecnológica",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Seguros de infraestructura tecnológica"
+    },
+    {
+      "codigo": "5.3.09",
+      "nombre": "Consumibles y periféricos de operación",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Consumibles y periféricos de operación"
+    },
+    {
+      "codigo": "5.3.10",
+      "nombre": "Servicios de respaldo y continuidad operativa",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.3",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Servicios de respaldo y continuidad operativa"
+    },
+    {
+      "codigo": "5.4",
+      "nombre": "Costos industriales",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "5",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "5.4.01",
+      "nombre": "Costo de materiales",
+      "nombre_altamira": null,
+      "padre": "5.4",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "materiales"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 8,
+      "codigo_altamira_anterior": "5.4.01",
+      "alias_altamira": "Costo de materiales"
+    },
+    {
+      "codigo": "5.4.02",
+      "nombre": "Costos indirectos de fabricación",
+      "nombre_altamira": null,
+      "padre": "5.4",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "costos_indirectos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 9,
+      "codigo_altamira_anterior": "5.4.02",
+      "alias_altamira": "Costos indirectos de fabricación"
+    },
+    {
+      "codigo": "5.4.03",
+      "nombre": "Mano de obra directa",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "5.4",
+      "naturaleza": "deudora",
+      "rubro": "costo_ventas",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "mano_obra"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": null,
+      "alias_altamira": "Mano de obra directa",
+      "numero_altamira": 34,
+      "codigo_altamira_anterior": "5.4.03"
+    },
+    {
+      "codigo": "6",
+      "nombre": "Gastos",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": null,
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Gastos"
+    },
+    {
+      "codigo": "6.1",
+      "nombre": "Gastos administrativos",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Gastos administrativos"
+    },
+    {
+      "codigo": "6.1.01",
+      "nombre": "Sueldos administrativos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "sueldos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Sueldos administrativos",
+      "alias_altamira": "Sueldos administrativos",
+      "numero_altamira": 45,
+      "codigo_altamira_anterior": "6.1.01"
+    },
+    {
+      "codigo": "6.1.02",
+      "nombre": "Honorarios profesionales administrativos",
+      "nombre_altamira": "Honorarios profesionales",
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "honorarios"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Honorarios profesionales administrativos",
+      "alias_altamira": "Honorarios profesionales",
+      "numero_altamira": 26,
+      "codigo_altamira_anterior": "6.1.02"
+    },
+    {
+      "codigo": "6.1.03",
+      "nombre": "Alquiler de oficinas",
+      "nombre_altamira": "Arrendamientos",
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "arrendamientos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Alquiler de oficinas",
+      "alias_altamira": "Arrendamientos",
+      "numero_altamira": 3,
+      "codigo_altamira_anterior": "6.1.09"
+    },
+    {
+      "codigo": "6.1.04",
+      "nombre": "Servicios públicos y telecomunicaciones administrativas",
+      "nombre_altamira": "Servicios públicos",
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "servicios"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Servicios públicos y telecomunicaciones administrativas",
+      "alias_altamira": "Servicios públicos",
+      "numero_altamira": 44,
+      "codigo_altamira_anterior": "6.1.04"
+    },
+    {
+      "codigo": "6.1.05",
+      "nombre": "Papelería y útiles de oficina",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Papelería y útiles de oficina"
+    },
+    {
+      "codigo": "6.1.06",
+      "nombre": "Software administrativo y contable",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Software administrativo y contable"
+    },
+    {
+      "codigo": "6.1.07",
+      "nombre": "Depreciación y amortización de activos administrativos",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "ajuste_no_monetario",
+      "etiquetas": [
+        "depreciacion_amortizacion"
+      ],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Separar depreciación y amortización si se requieren individualmente.",
+      "nombre_original": "Depreciación y amortización de activos administrativos"
+    },
+    {
+      "codigo": "6.1.08",
+      "nombre": "Mantenimiento de oficinas",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.1",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Mantenimiento de oficinas"
+    },
+    {
+      "codigo": "6.1.10",
+      "nombre": "Gasto por amortización de intangibles",
+      "nombre_altamira": null,
+      "padre": "6.1",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "ajuste_no_monetario",
+      "etiquetas": [
+        "amortizacion"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 21,
+      "codigo_altamira_anterior": "6.1.10",
+      "alias_altamira": "Gasto por amortización de intangibles"
+    },
+    {
+      "codigo": "6.1.11",
+      "nombre": "Gasto por depreciación",
+      "nombre_altamira": null,
+      "padre": "6.1",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "ajuste_no_monetario",
+      "etiquetas": [
+        "depreciacion"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 22,
+      "codigo_altamira_anterior": "6.1.11",
+      "alias_altamira": "Gasto por depreciación"
+    },
+    {
+      "codigo": "6.1.12",
+      "nombre": "Mantenimiento",
+      "nombre_altamira": null,
+      "padre": "6.1",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "mantenimiento"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 35,
+      "codigo_altamira_anterior": "6.1.12",
+      "alias_altamira": "Mantenimiento"
+    },
+    {
+      "codigo": "6.1.13",
+      "nombre": "Otros gastos generales",
+      "nombre_altamira": null,
+      "padre": "6.1",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "otros_gastos"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 38,
+      "codigo_altamira_anterior": "6.1.13",
+      "alias_altamira": "Otros gastos generales"
+    },
+    {
+      "codigo": "6.1.14",
+      "nombre": "Seguros",
+      "nombre_altamira": null,
+      "padre": "6.1",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "seguros"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 43,
+      "codigo_altamira_anterior": "6.1.14",
+      "alias_altamira": "Seguros"
+    },
+    {
+      "codigo": "6.2",
+      "nombre": "Gastos de ventas y comercialización",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Gastos de ventas y comercialización"
+    },
+    {
+      "codigo": "6.2.01",
+      "nombre": "Publicidad y mercadeo",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.2",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "publicidad"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Publicidad y mercadeo digital",
+      "alias_altamira": "Publicidad y mercadeo",
+      "numero_altamira": 42,
+      "codigo_altamira_anterior": "6.2.06"
+    },
+    {
+      "codigo": "6.2.02",
+      "nombre": "Gastos de propuestas y licitaciones tecnológicas",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.2",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Gastos de propuestas y licitaciones tecnológicas"
+    },
+    {
+      "codigo": "6.2.03",
+      "nombre": "Demostraciones y pruebas de concepto",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.2",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Demostraciones y pruebas de concepto"
+    },
+    {
+      "codigo": "6.2.04",
+      "nombre": "Viáticos comerciales",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.2",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Viáticos comerciales"
+    },
+    {
+      "codigo": "6.2.05",
+      "nombre": "Fletes y distribución",
+      "nombre_altamira": null,
+      "padre": "6.2",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "fletes"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 20,
+      "codigo_altamira_anterior": "6.2.05",
+      "alias_altamira": "Fletes y distribución"
+    },
+    {
+      "codigo": "6.2.06",
+      "nombre": "Sueldos y comisiones de ventas",
+      "nombre_altamira": null,
+      "padre": "6.2",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "sueldos_ventas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 46,
+      "codigo_altamira_anterior": "6.2.07",
+      "alias_altamira": "Sueldos y comisiones de ventas"
+    },
+    {
+      "codigo": "6.3",
+      "nombre": "Gastos financieros",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Gastos financieros"
+    },
+    {
+      "codigo": "6.3.01",
+      "nombre": "Intereses por préstamos bancarios",
+      "nombre_altamira": "Gastos por intereses",
+      "tipo": "imputable",
+      "padre": "6.3",
+      "naturaleza": "deudora",
+      "rubro": "gasto_no_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "intereses"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Intereses por préstamos bancarios",
+      "alias_altamira": "Gastos por intereses",
+      "numero_altamira": 25,
+      "codigo_altamira_anterior": "6.3.01"
+    },
+    {
+      "codigo": "6.3.02",
+      "nombre": "Comisiones y gastos bancarios",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.3",
+      "naturaleza": "deudora",
+      "rubro": "gasto_no_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.3.03",
+      "nombre": "Gastos por arrendamientos financieros",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.3",
+      "naturaleza": "deudora",
+      "rubro": "gasto_no_operativo",
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": true,
+      "nota": "Separar interés, principal y depreciación; no sumar todo como arrendamiento fijo.",
+      "nombre_original": "Gastos por arrendamientos financieros"
+    },
+    {
+      "codigo": "6.4",
+      "nombre": "Gastos fiscales y legales",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Gastos fiscales y legales"
+    },
+    {
+      "codigo": "6.4.01",
+      "nombre": "Multas y recargos fiscales",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.4",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Multas y recargos fiscales"
+    },
+    {
+      "codigo": "6.4.02",
+      "nombre": "Asesoría legal, fiscal y corporativa",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.4",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Asesoría legal, fiscal y corporativa"
+    },
+    {
+      "codigo": "6.4.03",
+      "nombre": "Tasas y derechos legales",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.4",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Tasas y derechos legales"
+    },
+    {
+      "codigo": "6.4.04",
+      "nombre": "Impuesto sobre la renta del periodo",
+      "nombre_altamira": null,
+      "padre": "6.4",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "isr",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "isr_gasto"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 27,
+      "codigo_altamira_anterior": "6.4.04",
+      "alias_altamira": "Impuesto sobre la renta del periodo"
+    },
+    {
+      "codigo": "6.5",
+      "nombre": "Servicios básicos",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Servicios básicos"
+    },
+    {
+      "codigo": "6.5.01",
+      "nombre": "Agua",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.5",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Agua"
+    },
+    {
+      "codigo": "6.5.02",
+      "nombre": "Energía eléctrica",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.5",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Energía eléctrica"
+    },
+    {
+      "codigo": "6.5.03",
+      "nombre": "Telefonía e internet",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.5",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Telefonía e internet"
+    },
+    {
+      "codigo": "6.6",
+      "nombre": "Gastos asociados al ITBMS",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Gastos asociados al ITBMS"
+    },
+    {
+      "codigo": "6.6.01",
+      "nombre": "ITBMS no acreditable por adquisición de bienes",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.6",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "ITBMS no acreditable por adquisición de bienes"
+    },
+    {
+      "codigo": "6.6.02",
+      "nombre": "ITBMS no acreditable por prestación de servicios",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.6",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "ITBMS no acreditable por prestación de servicios"
+    },
+    {
+      "codigo": "6.6.03",
+      "nombre": "ITBMS no acreditable en importaciones",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.6",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "ITBMS no acreditable en importaciones"
+    },
+    {
+      "codigo": "6.6.04",
+      "nombre": "Ajustes y regularizaciones de ITBMS",
+      "nombre_altamira": null,
+      "tipo": "imputable",
+      "padre": "6.6",
+      "naturaleza": "deudora",
+      "rubro": "gasto_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
+      "nombre_original": "Ajustes y regularizaciones de ITBMS"
+    },
+    {
+      "codigo": "6.10",
+      "nombre": "Pérdidas extraordinarias",
+      "nombre_altamira": null,
+      "tipo": "grupo",
+      "padre": "6",
+      "naturaleza": null,
+      "rubro": null,
+      "cashflow_bucket": null,
+      "etiquetas": [],
+      "mapeo_confirmado": false,
+      "requiere_revision": false,
+      "nota": null
+    },
+    {
+      "codigo": "6.10.01",
+      "nombre": "Pérdidas extraordinarias",
+      "nombre_altamira": null,
+      "padre": "6.10",
+      "nota": null,
+      "tipo": "imputable",
+      "naturaleza": "deudora",
+      "rubro": "gasto_no_operativo",
+      "cashflow_bucket": "utilidad_neta",
+      "etiquetas": [
+        "perdidas"
+      ],
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "numero_altamira": 39,
+      "codigo_altamira_anterior": "6.7.01",
+      "alias_altamira": "Pérdidas extraordinarias"
+    }
+  ],
+  "migracion_altamira": [
+    {
+      "numero_pdf": 1,
+      "codigo_anterior": "1.2.12",
+      "codigo_nuevo": "1.2.10",
+      "nombre": "Activos intangibles (software y licencias)"
+    },
+    {
+      "numero_pdf": 2,
+      "codigo_anterior": "1.2.11.05",
+      "codigo_nuevo": "1.2.11.04",
+      "nombre": "Amortización acumulada de intangibles"
+    },
+    {
+      "numero_pdf": 3,
+      "codigo_anterior": "6.1.09",
+      "codigo_nuevo": "6.1.03",
+      "nombre": "Arrendamientos"
+    },
+    {
+      "numero_pdf": 4,
+      "codigo_anterior": "2.2.04",
+      "codigo_nuevo": "2.2.04",
+      "nombre": "Bonos por pagar"
+    },
+    {
+      "numero_pdf": 5,
+      "codigo_anterior": "1.1.10",
+      "codigo_nuevo": "1.1.01",
+      "nombre": "Caja y bancos"
+    },
+    {
+      "numero_pdf": 6,
+      "codigo_anterior": "3.1.01",
+      "codigo_nuevo": "3.1.01",
+      "nombre": "Capital común"
+    },
+    {
+      "numero_pdf": 7,
+      "codigo_anterior": "3.2",
+      "codigo_nuevo": "3.2.01",
+      "nombre": "Capital pagado en exceso del valor nominal"
+    },
+    {
+      "numero_pdf": 8,
+      "codigo_anterior": "5.4.01",
+      "codigo_nuevo": "5.4.01",
+      "nombre": "Costo de materiales"
+    },
+    {
+      "numero_pdf": 9,
+      "codigo_anterior": "5.4.02",
+      "codigo_nuevo": "5.4.02",
+      "nombre": "Costos indirectos de fabricación"
+    },
+    {
+      "numero_pdf": 10,
+      "codigo_anterior": "1.1.03",
+      "codigo_nuevo": "1.1.03",
+      "nombre": "Cuentas por cobrar comerciales"
+    },
+    {
+      "numero_pdf": 11,
+      "codigo_anterior": "2.1.08",
+      "codigo_nuevo": "2.1.02.02",
+      "nombre": "Cuentas por pagar a proveedores"
+    },
+    {
+      "numero_pdf": 12,
+      "codigo_anterior": "1.2.11.06",
+      "codigo_nuevo": "1.2.11",
+      "nombre": "Depreciación acumulada"
+    },
+    {
+      "numero_pdf": 13,
+      "codigo_anterior": "4.4.02",
+      "codigo_nuevo": "4.4.02",
+      "nombre": "Devoluciones y descuentos sobre ventas"
+    },
+    {
+      "numero_pdf": 14,
+      "codigo_anterior": "3.4.02",
+      "codigo_nuevo": "3.4.02",
+      "nombre": "Dividendos decretados"
+    },
+    {
+      "numero_pdf": 15,
+      "codigo_anterior": "2.1.09",
+      "codigo_nuevo": "2.1.02.03",
+      "nombre": "Dividendos por pagar"
+    },
+    {
+      "numero_pdf": 16,
+      "codigo_anterior": "2.1.10",
+      "codigo_nuevo": "2.1.09.01",
+      "nombre": "Documentos por pagar (préstamo bancario a corto plazo)"
+    },
+    {
+      "numero_pdf": 17,
+      "codigo_anterior": "1.2.02",
+      "codigo_nuevo": "1.2.02",
+      "nombre": "Edificios"
+    },
+    {
+      "numero_pdf": 18,
+      "codigo_anterior": "1.2.05",
+      "codigo_nuevo": "1.2.05",
+      "nombre": "Equipo de transporte"
+    },
+    {
+      "numero_pdf": 19,
+      "codigo_anterior": "1.1.11",
+      "codigo_nuevo": "1.1.10",
+      "nombre": "Estimación para cuentas incobrables"
+    },
+    {
+      "numero_pdf": 20,
+      "codigo_anterior": "6.2.05",
+      "codigo_nuevo": "6.2.05",
+      "nombre": "Fletes y distribución"
+    },
+    {
+      "numero_pdf": 21,
+      "codigo_anterior": "6.1.10",
+      "codigo_nuevo": "6.1.10",
+      "nombre": "Gasto por amortización de intangibles"
+    },
+    {
+      "numero_pdf": 22,
+      "codigo_anterior": "6.1.11",
+      "codigo_nuevo": "6.1.11",
+      "nombre": "Gasto por depreciación"
+    },
+    {
+      "numero_pdf": 23,
+      "codigo_anterior": "2.1.11",
+      "codigo_nuevo": "2.1.10",
+      "nombre": "Gastos acumulados por pagar"
+    },
+    {
+      "numero_pdf": 24,
+      "codigo_anterior": "1.1.07",
+      "codigo_nuevo": "1.1.07",
+      "nombre": "Gastos pagados por anticipado"
+    },
+    {
+      "numero_pdf": 25,
+      "codigo_anterior": "6.3.01",
+      "codigo_nuevo": "6.3.01",
+      "nombre": "Gastos por intereses"
+    },
+    {
+      "numero_pdf": 26,
+      "codigo_anterior": "6.1.02",
+      "codigo_nuevo": "6.1.02",
+      "nombre": "Honorarios profesionales"
+    },
+    {
+      "numero_pdf": 27,
+      "codigo_anterior": "6.4.04",
+      "codigo_nuevo": "6.4.04",
+      "nombre": "Impuesto sobre la renta del periodo"
+    },
+    {
+      "numero_pdf": 28,
+      "codigo_anterior": "2.1.12",
+      "codigo_nuevo": "2.1.03.01",
+      "nombre": "Impuesto sobre la renta por pagar"
+    },
+    {
+      "numero_pdf": 29,
+      "codigo_anterior": "4.3.04",
+      "codigo_nuevo": "4.3.04",
+      "nombre": "Ingresos financieros"
+    },
+    {
+      "numero_pdf": 30,
+      "codigo_anterior": "1.1.12.01",
+      "codigo_nuevo": "1.1.11.01",
+      "nombre": "Inventario de materia prima"
+    },
+    {
+      "numero_pdf": 31,
+      "codigo_anterior": "1.1.12.02",
+      "codigo_nuevo": "1.1.11.02",
+      "nombre": "Inventario de productos en proceso"
+    },
+    {
+      "numero_pdf": 32,
+      "codigo_anterior": "1.1.12.03",
+      "codigo_nuevo": "1.1.11.03",
+      "nombre": "Inventario de productos terminados"
+    },
+    {
+      "numero_pdf": 33,
+      "codigo_anterior": "1.2.13",
+      "codigo_nuevo": "1.2.12",
+      "nombre": "Inversiones a largo plazo"
+    },
+    {
+      "numero_pdf": 34,
+      "codigo_anterior": "5.4.03",
+      "codigo_nuevo": "5.2.01",
+      "nombre": "Mano de obra directa"
+    },
+    {
+      "numero_pdf": 35,
+      "codigo_anterior": "6.1.12",
+      "codigo_nuevo": "6.1.12",
+      "nombre": "Mantenimiento"
+    },
+    {
+      "numero_pdf": 36,
+      "codigo_anterior": "1.2.14",
+      "codigo_nuevo": "1.2.13",
+      "nombre": "Maquinaria y equipo"
+    },
+    {
+      "numero_pdf": 37,
+      "codigo_anterior": "1.2.03",
+      "codigo_nuevo": "1.2.03",
+      "nombre": "Mobiliario y equipo de oficina"
+    },
+    {
+      "numero_pdf": 38,
+      "codigo_anterior": "6.1.13",
+      "codigo_nuevo": "6.1.13",
+      "nombre": "Otros gastos generales"
+    },
+    {
+      "numero_pdf": 39,
+      "codigo_anterior": "6.7.01",
+      "codigo_nuevo": "6.10.01",
+      "nombre": "Pérdidas extraordinarias"
+    },
+    {
+      "numero_pdf": 40,
+      "codigo_anterior": "2.1.13",
+      "codigo_nuevo": "2.1.12",
+      "nombre": "Porción corriente de la deuda a largo plazo"
+    },
+    {
+      "numero_pdf": 41,
+      "codigo_anterior": "2.2.01",
+      "codigo_nuevo": "2.2.01",
+      "nombre": "Préstamo bancario a largo plazo"
+    },
+    {
+      "numero_pdf": 42,
+      "codigo_anterior": "6.2.06",
+      "codigo_nuevo": "6.2.01",
+      "nombre": "Publicidad y mercadeo"
+    },
+    {
+      "numero_pdf": 43,
+      "codigo_anterior": "6.1.14",
+      "codigo_nuevo": "6.1.14",
+      "nombre": "Seguros"
+    },
+    {
+      "numero_pdf": 44,
+      "codigo_anterior": "6.1.04",
+      "codigo_nuevo": "6.1.04",
+      "nombre": "Servicios públicos"
+    },
+    {
+      "numero_pdf": 45,
+      "codigo_anterior": "6.1.01",
+      "codigo_nuevo": "6.1.01",
+      "nombre": "Sueldos administrativos"
+    },
+    {
+      "numero_pdf": 46,
+      "codigo_anterior": "6.2.07",
+      "codigo_nuevo": "6.2.06",
+      "nombre": "Sueldos y comisiones de ventas"
+    },
+    {
+      "numero_pdf": 47,
+      "codigo_anterior": "1.2.01",
+      "codigo_nuevo": "1.2.01",
+      "nombre": "Terrenos"
+    },
+    {
+      "numero_pdf": 48,
+      "codigo_anterior": "3.4.01.01",
+      "codigo_nuevo": "3.4.01.01",
+      "nombre": "Utilidades retenidas"
+    },
+    {
+      "numero_pdf": 49,
+      "codigo_anterior": "1.1.13",
+      "codigo_nuevo": "1.1.12",
+      "nombre": "Valores negociables"
+    },
+    {
+      "numero_pdf": 50,
+      "codigo_anterior": "4.4.01",
+      "codigo_nuevo": "4.4.01",
+      "nombre": "Ventas brutas"
+    }
+  ],
+  "codigos_mixtos": [
+    "2.1.03",
+    "3.2"
+  ],
+  "reglas_integracion": [
+    "Migrar por identidad de cuenta Altamira, no por reemplazo global de códigos: varios códigos anteriores se reutilizan con otro significado. Ejecutar en transacción y validar referencias de saldos, seeds y fórmulas.",
+    "Nodos mixtos: admitir saldo directo independiente de subtotales de hijos, o usar identificador interno de movimiento separado manteniendo el código visible. No sumar subtotales como movimientos.",
+    "La depreciación acumulada se registra en 1.2.11.05 y la amortización acumulada en 1.2.11.04; son cuentas hermanas con mapeos independientes y 1.2.11 solo las agrupa.",
+    "2.2 es exclusivamente agrupador; los bonos por pagar se registran en 2.2.04. Caja y bancos se registra en la subcuenta especifica 1.1.01.03; 1.1.01 es un agrupador puro y no recibe saldo directo.",
+    "ISR calculado automáticamente; no duplicar el gasto registrado y calculado. Dividendos decretados se usan en cierre, dividendos por pagar en financiamiento.",
+    "Mantener los nombres originales como alias de búsqueda; revisar las cuentas originales no confirmadas antes de validar un período con saldo.",
+    "Mostrar nombre en primera línea y nombre_altamira debajo cuando no sea null; no crear otra cuenta por un alias. Los códigos mixtos se conservan pendientes de decisión de jerarquía.",
+    "Las cuentas 5, 12 y 34 usan subcuenta específica: 1.1.01.03 Caja y bancos, 1.2.11.05 Depreciación acumulada y 5.4.03 Mano de obra directa. Migrar por identidad de cuenta desde su código anterior, sin alterar importes. Los nodos mixtos que quedan son 2.1.03 y 3.2."
+  ],
+  "recodificacion_cuentas_especificas": {
+    "version": "003_cuentas_especificas_altamira",
+    "descripcion": "Las cuentas 5, 12 y 34 del caso pasan de su nodo mixto a una subcuenta especifica. Los padres vuelven a ser agrupadores puros, como en el catalogo original del Excel. Solo cambia el codigo que referencia los importes: los saldos, los nombres y los resultados financieros no se modifican.",
+    "operaciones": [
+      {
+        "numero_pdf": 5,
+        "codigo_anterior": "1.1.01",
+        "codigo_nuevo": "1.1.01.03",
+        "nombre": "Caja y bancos"
+      },
+      {
+        "numero_pdf": 12,
+        "codigo_anterior": "1.2.11",
+        "codigo_nuevo": "1.2.11.05",
+        "nombre": "Depreciación acumulada"
+      },
+      {
+        "numero_pdf": 34,
+        "codigo_anterior": "5.2.01",
+        "codigo_nuevo": "5.4.03",
+        "nombre": "Mano de obra directa"
+      }
+    ]
+  }
+}

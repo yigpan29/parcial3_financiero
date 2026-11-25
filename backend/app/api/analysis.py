@@ -64,8 +64,8 @@ def preview(payload: PreviewIn, session: Session = Depends(get_session)):
     for row in payload.rows:
         code = store.canonical_code(row.code)
         account = dataset.accounts.get(code)
-        if account is None or account.is_group:
-            raise HTTPException(422, f"La cuenta {code} no es imputable")
+        if account is None or not account.allows_balance:
+            raise HTTPException(422, f"La cuenta {code} no admite saldos")
         try:
             debit = parse_amount(row.debit)
             credit = parse_amount(row.credit)

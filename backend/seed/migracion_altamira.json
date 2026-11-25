@@ -1,0 +1,516 @@
+{
+  "source": "mapeo_catalogo_actualizado_v3.json",
+  "note": "Migracion por identidad de cuenta del caso Altamira. No se hacen reemplazos globales de codigos: 1.2.12, 1.1.10, 2.1.10, 2.1.12, 1.2.13 y 6.2.06 se reutilizan con otro significado. Las rondas se aplican en orden y una sola vez.",
+  "reglas": [
+    "Migrar por identidad de cuenta Altamira, no por reemplazo global de códigos: varios códigos anteriores se reutilizan con otro significado. Ejecutar en transacción y validar referencias de saldos, seeds y fórmulas.",
+    "Nodos mixtos: admitir saldo directo independiente de subtotales de hijos, o usar identificador interno de movimiento separado manteniendo el código visible. No sumar subtotales como movimientos.",
+    "La depreciación acumulada se registra en 1.2.11.05 y la amortización acumulada en 1.2.11.04; son cuentas hermanas con mapeos independientes y 1.2.11 solo las agrupa.",
+    "2.2 es exclusivamente agrupador; los bonos por pagar se registran en 2.2.04. Caja y bancos se registra en la subcuenta especifica 1.1.01.03; 1.1.01 es un agrupador puro y no recibe saldo directo.",
+    "ISR calculado automáticamente; no duplicar el gasto registrado y calculado. Dividendos decretados se usan en cierre, dividendos por pagar en financiamiento.",
+    "Mantener los nombres originales como alias de búsqueda; revisar las cuentas originales no confirmadas antes de validar un período con saldo.",
+    "Mostrar nombre en primera línea y nombre_altamira debajo cuando no sea null; no crear otra cuenta por un alias. Los códigos mixtos se conservan pendientes de decisión de jerarquía.",
+    "Las cuentas 5, 12 y 34 usan subcuenta específica: 1.1.01.03 Caja y bancos, 1.2.11.05 Depreciación acumulada y 5.4.03 Mano de obra directa. Migrar por identidad de cuenta desde su código anterior, sin alterar importes. Los nodos mixtos que quedan son 2.1.03 y 3.2."
+  ],
+  "codigos_mixtos": [
+    "2.1.03",
+    "3.2"
+  ],
+  "migracion_altamira": [
+    {
+      "numero_pdf": 1,
+      "codigo_anterior": "1.2.12",
+      "codigo_nuevo": "1.2.10",
+      "nombre": "Activos intangibles (software y licencias)"
+    },
+    {
+      "numero_pdf": 2,
+      "codigo_anterior": "1.2.11.05",
+      "codigo_nuevo": "1.2.11.04",
+      "nombre": "Amortización acumulada de intangibles"
+    },
+    {
+      "numero_pdf": 3,
+      "codigo_anterior": "6.1.09",
+      "codigo_nuevo": "6.1.03",
+      "nombre": "Arrendamientos"
+    },
+    {
+      "numero_pdf": 4,
+      "codigo_anterior": "2.2.04",
+      "codigo_nuevo": "2.2.04",
+      "nombre": "Bonos por pagar"
+    },
+    {
+      "numero_pdf": 5,
+      "codigo_anterior": "1.1.10",
+      "codigo_nuevo": "1.1.01",
+      "nombre": "Caja y bancos"
+    },
+    {
+      "numero_pdf": 6,
+      "codigo_anterior": "3.1.01",
+      "codigo_nuevo": "3.1.01",
+      "nombre": "Capital común"
+    },
+    {
+      "numero_pdf": 7,
+      "codigo_anterior": "3.2",
+      "codigo_nuevo": "3.2.01",
+      "nombre": "Capital pagado en exceso del valor nominal"
+    },
+    {
+      "numero_pdf": 8,
+      "codigo_anterior": "5.4.01",
+      "codigo_nuevo": "5.4.01",
+      "nombre": "Costo de materiales"
+    },
+    {
+      "numero_pdf": 9,
+      "codigo_anterior": "5.4.02",
+      "codigo_nuevo": "5.4.02",
+      "nombre": "Costos indirectos de fabricación"
+    },
+    {
+      "numero_pdf": 10,
+      "codigo_anterior": "1.1.03",
+      "codigo_nuevo": "1.1.03",
+      "nombre": "Cuentas por cobrar comerciales"
+    },
+    {
+      "numero_pdf": 11,
+      "codigo_anterior": "2.1.08",
+      "codigo_nuevo": "2.1.02.02",
+      "nombre": "Cuentas por pagar a proveedores"
+    },
+    {
+      "numero_pdf": 12,
+      "codigo_anterior": "1.2.11.06",
+      "codigo_nuevo": "1.2.11",
+      "nombre": "Depreciación acumulada"
+    },
+    {
+      "numero_pdf": 13,
+      "codigo_anterior": "4.4.02",
+      "codigo_nuevo": "4.4.02",
+      "nombre": "Devoluciones y descuentos sobre ventas"
+    },
+    {
+      "numero_pdf": 14,
+      "codigo_anterior": "3.4.02",
+      "codigo_nuevo": "3.4.02",
+      "nombre": "Dividendos decretados"
+    },
+    {
+      "numero_pdf": 15,
+      "codigo_anterior": "2.1.09",
+      "codigo_nuevo": "2.1.02.03",
+      "nombre": "Dividendos por pagar"
+    },
+    {
+      "numero_pdf": 16,
+      "codigo_anterior": "2.1.10",
+      "codigo_nuevo": "2.1.09.01",
+      "nombre": "Documentos por pagar (préstamo bancario a corto plazo)"
+    },
+    {
+      "numero_pdf": 17,
+      "codigo_anterior": "1.2.02",
+      "codigo_nuevo": "1.2.02",
+      "nombre": "Edificios"
+    },
+    {
+      "numero_pdf": 18,
+      "codigo_anterior": "1.2.05",
+      "codigo_nuevo": "1.2.05",
+      "nombre": "Equipo de transporte"
+    },
+    {
+      "numero_pdf": 19,
+      "codigo_anterior": "1.1.11",
+      "codigo_nuevo": "1.1.10",
+      "nombre": "Estimación para cuentas incobrables"
+    },
+    {
+      "numero_pdf": 20,
+      "codigo_anterior": "6.2.05",
+      "codigo_nuevo": "6.2.05",
+      "nombre": "Fletes y distribución"
+    },
+    {
+      "numero_pdf": 21,
+      "codigo_anterior": "6.1.10",
+      "codigo_nuevo": "6.1.10",
+      "nombre": "Gasto por amortización de intangibles"
+    },
+    {
+      "numero_pdf": 22,
+      "codigo_anterior": "6.1.11",
+      "codigo_nuevo": "6.1.11",
+      "nombre": "Gasto por depreciación"
+    },
+    {
+      "numero_pdf": 23,
+      "codigo_anterior": "2.1.11",
+      "codigo_nuevo": "2.1.10",
+      "nombre": "Gastos acumulados por pagar"
+    },
+    {
+      "numero_pdf": 24,
+      "codigo_anterior": "1.1.07",
+      "codigo_nuevo": "1.1.07",
+      "nombre": "Gastos pagados por anticipado"
+    },
+    {
+      "numero_pdf": 25,
+      "codigo_anterior": "6.3.01",
+      "codigo_nuevo": "6.3.01",
+      "nombre": "Gastos por intereses"
+    },
+    {
+      "numero_pdf": 26,
+      "codigo_anterior": "6.1.02",
+      "codigo_nuevo": "6.1.02",
+      "nombre": "Honorarios profesionales"
+    },
+    {
+      "numero_pdf": 27,
+      "codigo_anterior": "6.4.04",
+      "codigo_nuevo": "6.4.04",
+      "nombre": "Impuesto sobre la renta del periodo"
+    },
+    {
+      "numero_pdf": 28,
+      "codigo_anterior": "2.1.12",
+      "codigo_nuevo": "2.1.03.01",
+      "nombre": "Impuesto sobre la renta por pagar"
+    },
+    {
+      "numero_pdf": 29,
+      "codigo_anterior": "4.3.04",
+      "codigo_nuevo": "4.3.04",
+      "nombre": "Ingresos financieros"
+    },
+    {
+      "numero_pdf": 30,
+      "codigo_anterior": "1.1.12.01",
+      "codigo_nuevo": "1.1.11.01",
+      "nombre": "Inventario de materia prima"
+    },
+    {
+      "numero_pdf": 31,
+      "codigo_anterior": "1.1.12.02",
+      "codigo_nuevo": "1.1.11.02",
+      "nombre": "Inventario de productos en proceso"
+    },
+    {
+      "numero_pdf": 32,
+      "codigo_anterior": "1.1.12.03",
+      "codigo_nuevo": "1.1.11.03",
+      "nombre": "Inventario de productos terminados"
+    },
+    {
+      "numero_pdf": 33,
+      "codigo_anterior": "1.2.13",
+      "codigo_nuevo": "1.2.12",
+      "nombre": "Inversiones a largo plazo"
+    },
+    {
+      "numero_pdf": 34,
+      "codigo_anterior": "5.4.03",
+      "codigo_nuevo": "5.2.01",
+      "nombre": "Mano de obra directa"
+    },
+    {
+      "numero_pdf": 35,
+      "codigo_anterior": "6.1.12",
+      "codigo_nuevo": "6.1.12",
+      "nombre": "Mantenimiento"
+    },
+    {
+      "numero_pdf": 36,
+      "codigo_anterior": "1.2.14",
+      "codigo_nuevo": "1.2.13",
+      "nombre": "Maquinaria y equipo"
+    },
+    {
+      "numero_pdf": 37,
+      "codigo_anterior": "1.2.03",
+      "codigo_nuevo": "1.2.03",
+      "nombre": "Mobiliario y equipo de oficina"
+    },
+    {
+      "numero_pdf": 38,
+      "codigo_anterior": "6.1.13",
+      "codigo_nuevo": "6.1.13",
+      "nombre": "Otros gastos generales"
+    },
+    {
+      "numero_pdf": 39,
+      "codigo_anterior": "6.7.01",
+      "codigo_nuevo": "6.10.01",
+      "nombre": "Pérdidas extraordinarias"
+    },
+    {
+      "numero_pdf": 40,
+      "codigo_anterior": "2.1.13",
+      "codigo_nuevo": "2.1.12",
+      "nombre": "Porción corriente de la deuda a largo plazo"
+    },
+    {
+      "numero_pdf": 41,
+      "codigo_anterior": "2.2.01",
+      "codigo_nuevo": "2.2.01",
+      "nombre": "Préstamo bancario a largo plazo"
+    },
+    {
+      "numero_pdf": 42,
+      "codigo_anterior": "6.2.06",
+      "codigo_nuevo": "6.2.01",
+      "nombre": "Publicidad y mercadeo"
+    },
+    {
+      "numero_pdf": 43,
+      "codigo_anterior": "6.1.14",
+      "codigo_nuevo": "6.1.14",
+      "nombre": "Seguros"
+    },
+    {
+      "numero_pdf": 44,
+      "codigo_anterior": "6.1.04",
+      "codigo_nuevo": "6.1.04",
+      "nombre": "Servicios públicos"
+    },
+    {
+      "numero_pdf": 45,
+      "codigo_anterior": "6.1.01",
+      "codigo_nuevo": "6.1.01",
+      "nombre": "Sueldos administrativos"
+    },
+    {
+      "numero_pdf": 46,
+      "codigo_anterior": "6.2.07",
+      "codigo_nuevo": "6.2.06",
+      "nombre": "Sueldos y comisiones de ventas"
+    },
+    {
+      "numero_pdf": 47,
+      "codigo_anterior": "1.2.01",
+      "codigo_nuevo": "1.2.01",
+      "nombre": "Terrenos"
+    },
+    {
+      "numero_pdf": 48,
+      "codigo_anterior": "3.4.01.01",
+      "codigo_nuevo": "3.4.01.01",
+      "nombre": "Utilidades retenidas"
+    },
+    {
+      "numero_pdf": 49,
+      "codigo_anterior": "1.1.13",
+      "codigo_nuevo": "1.1.12",
+      "nombre": "Valores negociables"
+    },
+    {
+      "numero_pdf": 50,
+      "codigo_anterior": "4.4.01",
+      "codigo_nuevo": "4.4.01",
+      "nombre": "Ventas brutas"
+    }
+  ],
+  "rondas": [
+    {
+      "version": "002_recodificacion_altamira",
+      "descripcion": "Codificacion del anexo B del PRD a la del mapeo v3, por identidad de cuenta del caso Altamira.",
+      "operaciones": [
+        {
+          "op": "merge",
+          "case_number": 5,
+          "from": "1.1.10",
+          "to": "1.1.01",
+          "name": "Caja y bancos"
+        },
+        {
+          "op": "merge",
+          "case_number": 2,
+          "from": "1.2.11.05",
+          "to": "1.2.11.04",
+          "name": "Amortización acumulada de intangibles"
+        },
+        {
+          "op": "merge",
+          "case_number": 12,
+          "from": "1.2.11.06",
+          "to": "1.2.11",
+          "name": "Depreciación acumulada"
+        },
+        {
+          "op": "merge",
+          "case_number": 1,
+          "from": "1.2.12",
+          "to": "1.2.10",
+          "name": "Activos intangibles (software y licencias)"
+        },
+        {
+          "op": "merge",
+          "case_number": 34,
+          "from": "5.4.03",
+          "to": "5.2.01",
+          "name": "Mano de obra directa"
+        },
+        {
+          "op": "merge",
+          "case_number": 3,
+          "from": "6.1.09",
+          "to": "6.1.03",
+          "name": "Arrendamientos"
+        },
+        {
+          "op": "merge",
+          "case_number": 42,
+          "from": "6.2.06",
+          "to": "6.2.01",
+          "name": "Publicidad y mercadeo"
+        },
+        {
+          "op": "split",
+          "case_number": 7,
+          "from": "3.2",
+          "to": "3.2.01",
+          "name": "Capital pagado en exceso del valor nominal"
+        },
+        {
+          "op": "rename",
+          "case_number": 19,
+          "from": "1.1.11",
+          "to": "1.1.10",
+          "name": "Estimación para cuentas incobrables"
+        },
+        {
+          "op": "rename",
+          "case_number": 30,
+          "from": "1.1.12.01",
+          "to": "1.1.11.01",
+          "name": "Inventario de materia prima"
+        },
+        {
+          "op": "rename",
+          "case_number": 31,
+          "from": "1.1.12.02",
+          "to": "1.1.11.02",
+          "name": "Inventario de productos en proceso"
+        },
+        {
+          "op": "rename",
+          "case_number": 32,
+          "from": "1.1.12.03",
+          "to": "1.1.11.03",
+          "name": "Inventario de productos terminados"
+        },
+        {
+          "op": "rename",
+          "case_number": 49,
+          "from": "1.1.13",
+          "to": "1.1.12",
+          "name": "Valores negociables"
+        },
+        {
+          "op": "rename",
+          "case_number": 33,
+          "from": "1.2.13",
+          "to": "1.2.12",
+          "name": "Inversiones a largo plazo"
+        },
+        {
+          "op": "rename",
+          "case_number": 36,
+          "from": "1.2.14",
+          "to": "1.2.13",
+          "name": "Maquinaria y equipo"
+        },
+        {
+          "op": "rename",
+          "case_number": 11,
+          "from": "2.1.08",
+          "to": "2.1.02.02",
+          "name": "Cuentas por pagar a proveedores"
+        },
+        {
+          "op": "rename",
+          "case_number": 15,
+          "from": "2.1.09",
+          "to": "2.1.02.03",
+          "name": "Dividendos por pagar"
+        },
+        {
+          "op": "rename",
+          "case_number": 16,
+          "from": "2.1.10",
+          "to": "2.1.09.01",
+          "name": "Documentos por pagar (préstamo bancario a corto plazo)"
+        },
+        {
+          "op": "rename",
+          "case_number": 23,
+          "from": "2.1.11",
+          "to": "2.1.10",
+          "name": "Gastos acumulados por pagar"
+        },
+        {
+          "op": "rename",
+          "case_number": 28,
+          "from": "2.1.12",
+          "to": "2.1.03.01",
+          "name": "Impuesto sobre la renta por pagar"
+        },
+        {
+          "op": "rename",
+          "case_number": 40,
+          "from": "2.1.13",
+          "to": "2.1.12",
+          "name": "Porción corriente de la deuda a largo plazo"
+        },
+        {
+          "op": "rename",
+          "case_number": 46,
+          "from": "6.2.07",
+          "to": "6.2.06",
+          "name": "Sueldos y comisiones de ventas"
+        },
+        {
+          "op": "rename",
+          "case_number": 39,
+          "from": "6.7.01",
+          "to": "6.10.01",
+          "name": "Pérdidas extraordinarias"
+        }
+      ]
+    },
+    {
+      "version": "003_cuentas_especificas_altamira",
+      "descripcion": "Las cuentas 5, 12 y 34 del caso pasan de su nodo mixto a una subcuenta especifica. Los padres vuelven a ser agrupadores puros, como en el catalogo original del Excel. Solo cambia el codigo que referencia los importes: los saldos, los nombres y los resultados financieros no se modifican.",
+      "operaciones": [
+        {
+          "op": "split",
+          "case_number": 5,
+          "from": "1.1.01",
+          "to": "1.1.01.03",
+          "name": "Caja y bancos"
+        },
+        {
+          "op": "split",
+          "case_number": 12,
+          "from": "1.2.11",
+          "to": "1.2.11.05",
+          "name": "Depreciación acumulada"
+        },
+        {
+          "op": "split",
+          "case_number": 34,
+          "from": "5.2.01",
+          "to": "5.4.03",
+          "name": "Mano de obra directa"
+        }
+      ]
+    }
+  ]
+}

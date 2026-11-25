@@ -29,7 +29,8 @@ def _balances_stub(dataset_result):
         "period": {"year": 2025, "input_type": "balanza_precierre",
                    "input_type_label": "Balanza antes del cierre"},
         "rows": [{
-            "code": "1.1.10", "display_name": "Caja y bancos",
+            "code": "1.1.01.03", "display_name": "Caja y bancos",
+            "secondary_name": None,
             "report_bucket": "activo_corriente", "report_bucket_label": "Activos circulantes",
             "debit": Decimal("337750.00"), "credit": Decimal("0.00"), "readonly": False,
         }],
@@ -69,7 +70,8 @@ def test_reporte_marca_provisionalidad(result):
     assert "correctas" in report["provisional_message"]
 
     dataset = build_dataset()
-    dataset.periods[2025].balances.pop("1.1.10")  # descuadra la balanza y la caja
+    # 1.1.01.03 es la cuenta de caja y bancos tras la recodificacion v3.
+    dataset.periods[2025].balances.pop("1.1.01.03")  # descuadra la balanza y la caja
     broken = compute_all(dataset, 2025, 2024)
     broken_report = build_report(broken, "validacion")
     assert broken_report["provisional"] is True

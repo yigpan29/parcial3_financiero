@@ -14,8 +14,12 @@ interface Classification {
   level: number;
   parent_code: string | null;
   parent_name: string | null;
+  parent_secondary_name: string | null;
   parent_exists: boolean;
   parent_is_group: boolean;
+  /** Admite subcuentas: grupo agrupador o cuenta general. */
+  parent_allows_children: boolean;
+  parent_kind: string | null;
   root_code: string;
   root_name: string | null;
   nature: string;
@@ -99,6 +103,11 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
   const [cashflow, setCashflow] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [isContra, setIsContra] = useState(false);
+  // Cuenta general nueva: admite saldo directo y, a la vez, subcuentas.
+  const [allowsChildren, setAllowsChildren] = useState(false);
+  const [balanceScope, setBalanceScope] = useState('');
+  // Conversion explicita del padre especifico en cuenta general.
+  const [convertParent, setConvertParent] = useState(false);
 
   useEffect(() => {
     if (!code.trim()) { setClassification(null); setClassifyErrors([]); return; }
@@ -140,6 +149,9 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
         cashflow_bucket: cashflow || undefined,
         tags,
         is_contra: isContra,
+        allows_children: allowsChildren,
+        balance_scope: balanceScope || undefined,
+        convert_parent_to_general: convertParent,
         add_to_period_id: periodId,
       });
       setCode('');
@@ -169,7 +181,8 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
 
   const canCreate = Boolean(
     code.trim() && name.trim() && classification && !classification.exists
-    && classification.parent_exists && classification.parent_is_group
+    && classification.parent_exists
+    && (classification.parent_allows_children || convertParent)
     && (bucket || classification.report_bucket),
   );
 
@@ -199,7 +212,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
         <>
           <div className="row" style={{ marginBottom: 10 }}>
             <input
-              placeholder="Buscar en el catálogo completo (código o nombre)"
+              placeholder="Buscar por código, nombre original o nombre de Altamira"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               style={{ minWidth: 320 }}
@@ -216,7 +229,9 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
               <option value="6">6 · Gastos</option>
             </select>
             <span className="muted" style={{ fontSize: 12 }}>
-              {busy ? 'Buscando…' : `${results.length} de ${total} cuentas imputables`}
+              {busy
+                ? 'Buscando…'
+                : `${results.length} de ${total} cuentas que admiten saldo`}
             </span>
             <div style={{ flex: 1 }} />
             <button className="primary" disabled={!selected.size || busy} onClick={addSelected}>
@@ -234,7 +249,11 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                 />
                 <span className="code">{account.code}</span>
                 <span>
-                  {account.display_name}
+                  {account.name}
+                  {/* Nombre usado en Altamira: misma cuenta, segunda línea. */}
+                  {account.secondary_name
+                    ? <span className="alt-name">{account.secondary_name}</span>
+                    : null}
                   {account.origin !== 'excel_original'
                     ? <span className="muted"> · {account.origin === 'personalizada'
                         ? 'personalizada' : 'extensión Altamira'}</span>
@@ -248,7 +267,9 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                     ? <span className="badge aviso">Ya agregada</span>
                     : !account.mapping_confirmed
                       ? <span className="badge error">Mapeo pendiente</span>
-                      : <span className="badge ok">Disponible</span>}
+                      : account.kind === 'general'
+                        ? <span className="badge aviso">Cuenta general</span>
+                        : <span className="badge ok">Disponible</span>}
                 </span>
               </label>
             ))}
@@ -257,7 +278,9 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
               : null}
           </div>
           <p className="footnote">
-            Los encabezados de grupo no se listan: no son imputables. Las cuentas del Excel
+            Solo quedan fuera los grupos agrupadores, que no reciben saldos. Las cuentas
+            generales sí aparecen: admiten saldo directo y conservan sus subcuentas, de modo
+            que no hace falta llegar al último nivel de codificación. Las cuentas del Excel
             original sin saldo también aparecen; agregarlas no les asigna ningún importe.
           </p>
         </>
@@ -282,6 +305,25 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                   ? ` · sugerido: ${String(suggestion.suggested_code)}` : ''}
               </span>
             ) : null}
+            {/* Huecos de la numeración: se ofrecen de forma explicita y nunca se
+                reutilizan de forma automatica, porque un codigo liberado por la
+                recodificacion pudo pertenecer a otra cuenta. */}
+            {suggestion && Array.isArray(suggestion.codigos_libres)
+              && (suggestion.codigos_libres as string[]).length ? (
+                <span className="muted" style={{ fontSize: 12 }}>
+                  {`· códigos libres del grupo: `}
+                  {(suggestion.codigos_libres as string[]).map((free) => (
+                    <button
+                      key={free}
+                      className="ghost small"
+                      onClick={() => setCode(free)}
+                      title="Usar este código libre"
+                    >
+                      {free}
+                    </button>
+                  ))}
+                </span>
+              ) : null}
           </div>
 
           {suggestion && Array.isArray(suggestion.subgroups)
@@ -326,11 +368,28 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                 Padre: {classification.parent_code ?? '—'}{' '}
                 {classification.parent_name ? `(${classification.parent_name})` : ''}{' '}
                 {classification.parent_exists
-                  ? (classification.parent_is_group
-                      ? <span className="badge ok">grupo válido</span>
-                      : <span className="badge error">el padre es imputable</span>)
+                  ? (classification.parent_allows_children
+                      ? (
+                        <span className="badge ok">
+                          {classification.parent_kind === 'general'
+                            ? 'cuenta general: admite subcuentas'
+                            : 'grupo válido'}
+                        </span>
+                      )
+                      : <span className="badge aviso">el padre es una cuenta específica</span>)
                   : <span className="badge error">el grupo padre no existe</span>}
               </div>
+              {classification.parent_exists && !classification.parent_allows_children ? (
+                <label style={{ display: 'block', marginTop: 4 }}>
+                  <input
+                    type="checkbox"
+                    checked={convertParent}
+                    onChange={(event) => setConvertParent(event.target.checked)}
+                  />{' '}
+                  {`Convertir ${classification.parent_code} en cuenta general: conserva su `
+                    + 'saldo directo y pasa a admitir subcuentas'}
+                </label>
+              ) : null}
               <div>Naturaleza habitual: {classification.nature}</div>
               <div>Nivel: {classification.level}
                 {classification.canonical_ok ? '' : ' · formato no canónico'}</div>
@@ -372,6 +431,29 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
               />{' '}
               Es contracuenta
             </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={allowsChildren}
+                onChange={(event) => setAllowsChildren(event.target.checked)}
+              />{' '}
+              Cuenta general: admite saldo directo y subcuentas
+            </label>
+            {allowsChildren ? (
+              <label>
+                Alcance del saldo general
+                <select
+                  value={balanceScope}
+                  onChange={(event) => setBalanceScope(event.target.value)}
+                  style={{ marginLeft: 6 }}
+                >
+                  <option value="">— sin indicar —</option>
+                  {Object.entries(meta?.balance_scopes ?? {}).map(([key, label]) => (
+                    <option key={key} value={key}>{label}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
           </div>
 
           <div className="row" style={{ marginBottom: 10, alignItems: 'flex-start' }}>

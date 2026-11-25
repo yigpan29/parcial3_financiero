@@ -105,11 +105,16 @@ backend/
   app/engine/             Motor financiero (sin dependencias de UI ni de base de datos)
   app/api/                Endpoints REST
   app/export/             Reportes XLSX y PDF
-  app/initdb.py           Migraciones + carga automática (servicio init)
+  app/initdb.py           Migraciones + recodificación + carga automática (init)
+  app/recode.py           Recodificación del catálogo por identidad de cuenta
   app/seedstore.py        Carga idempotente y restablecimiento
   migrations/001_init.sql Esquema versionado
+  migrations/002_catalogo_v3.sql  Cuentas generales, revisión y orden numérico
   seed/                   Datos de carga generados de los anexos del PRD
   seed/generate_seed.py   Generador de los seeds a partir del PRD
+  seed/mapeo_catalogo_actualizado_v3.json  Codificación de referencia del catálogo
+  seed/apply_mapeo_v3.py  Aplica esa codificación sobre los seeds
+  seed/migracion_altamira.json     Plan de recodificación que ejecuta app/recode.py
   tests/                  Pytest: motor, exportación e integración API/DB
 frontend/src/             Interfaz React (9 pantallas + grid editable)
 e2e/                      Playwright: pruebas de extremo a extremo sobre el navegador
@@ -166,17 +171,108 @@ de operación 734,250, caja final 437,250 y FCL 227,250. Para 2025 comprueban UA
 ISR 69,500, utilidad neta 208,500, retenidas 2,101,750, caja final 337,750 con
 conciliación cero, escudo fiscal 106,500 y ventas por producto 9,540,000 sin diferencia.
 
-## 8. Regenerar los seeds desde el PRD
+## 8. El catálogo de cuentas
 
-Los archivos de `backend/seed/` se versionan y se generan de los anexos A–E:
+### 8.1 Tres niveles de uso
+
+El caso Altamira presenta muchas de sus cuentas de manera general, sin detallar su
+composición, así que **no es obligatorio llegar al último nivel de codificación**. El
+catálogo distingue tres tipos de cuenta:
+
+| Tipo | Recibe saldos | Admite subcuentas | Ejemplo |
+|---|---|---|---|
+| Grupo agrupador | no | sí | `1.1` Activos Corriente, `1.1.01` Caja y equivalentes |
+| Cuenta general | sí | sí | `3.2` Aportes adicionales de socios |
+| Cuenta específica | sí | no | `1.1.03` Cuentas por cobrar a clientes |
+
+Tener subcuentas **no** invalida una cuenta: `3.2` admite saldo directo y conserva
+disponible `3.2.01`. Las cuentas generales del catálogo son `2.1.03` y `3.2`.
+
+El caso Altamira usa los dos niveles. `1.1.03` Cuentas por cobrar a clientes recibe el
+saldo general sin desglosarlo, mientras que caja y bancos, la depreciación acumulada y la
+mano de obra directa se registran en subcuentas específicas (`1.1.01.03`, `1.2.11.05` y
+`5.4.03`), cuyos padres son agrupadores puros.
+
+Cada cuenta general declara el **alcance de su saldo propio**:
+
+- `propio` — el saldo general no incluye el de las subcuentas; ambos se suman una sola vez.
+- `incluye_subcuentas` — el saldo general ya contiene a las subcuentas, que quedan fuera
+  de la agregación para no contarlas dos veces.
+- `indeterminado` — no se puede determinar. El panel de validación avisa y pide aclaración;
+  **no se elimina ni se modifica ningún importe en silencio**.
+
+### 8.2 Los dos nombres de una cuenta
+
+La primera línea es el nombre original del Excel y, debajo, en tipografía secundaria, el
+nombre que usa Altamira cuando es distinto. Son la misma cuenta contable y nunca generan
+registros financieros independientes. El buscador acepta el código, el nombre original y
+el nombre de Altamira, y la presentación se aplica en el catálogo, la captura, el balance,
+el estado de resultados y las demás tablas de cuentas.
+
+### 8.3 Regenerar los seeds
+
+Los archivos de `backend/seed/` se versionan. La base viene de los anexos A–E del PRD:
 
 ```bash
 python backend/seed/generate_seed.py PRD_Sistema_Financiero_Altamira_v3.0.md
 ```
 
-El generador normaliza los códigos como texto, conserva los nombres del Excel original,
-registra el nombre del caso como alias, aplica las excepciones de naturaleza y verifica que
-el caso tenga 50 cuentas y que la balanza 2025 cuadre antes de escribir.
+Sobre esa base se aplica la codificación de referencia del catálogo, que es la fuente de
+los códigos, los nombres de Altamira y la clasificación financiera:
+
+```bash
+python backend/seed/apply_mapeo_v3.py
+```
+
+El segundo paso reescribe el catálogo y los saldos de 2023, 2024 y 2025, y genera el plan
+de recodificación `migracion_altamira.json`. Respeta exactamente los códigos del mapeo,
+ordena las cuentas numérica y jerárquicamente por cada segmento, conserva las 154 cuentas
+del Excel original, agrega las 35 nuevas del caso y verifica que las 50 cuentas de Altamira
+estén vinculadas antes de escribir. Los seeds no se editan a mano.
+
+### 8.4 Recodificación de una base existente
+
+`app/recode.py` traslada las cuentas del caso a su codificación nueva **por identidad
+contable**, nunca por reemplazo global de códigos: `1.1.10`, `1.2.12`, `1.2.13`, `2.1.10`,
+`2.1.12` y `6.2.06` se reutilizan con otro significado, así que un reemplazo por texto
+corrompería los saldos. Cada operación comprueba el número de cuenta del caso antes de
+mover nada:
+
+El plan va en **rondas**. Cada una parte de los códigos vigentes al terminar la anterior,
+se aplica una sola vez y queda registrada en `schema_migrations`, así que una base ya
+migrada solo ejecuta las que le falten y una base nueva no ejecuta ninguna.
+
+| Ronda | Qué hace |
+|---|---|
+| `002_recodificacion_altamira` | del anexo B del PRD a la codificación del mapeo v3 |
+| `003_cuentas_especificas_altamira` | caja y bancos, depreciación acumulada y mano de obra directa pasan a subcuenta específica |
+
+| Operación | Qué hace | 002 | 003 |
+|---|---|---|---|
+| `merge` | el código nuevo ya existe: absorbe la identidad y recibe los saldos | 7 | — |
+| `rename` | el código anterior queda libre: se renumera la misma fila | 15 | — |
+| `split` | el código anterior sobrevive con otro significado: se crea la cuenta nueva | 1 | 3 |
+| `drop_group` | grupo de la extensión anterior que el mapeo ya no contempla | 2 | — |
+
+En la ronda 003 el código anterior sobrevive como agrupador puro, que es lo que es en el
+catálogo original del Excel:
+
+| # | Cuenta del caso | Antes | Ahora |
+|---|---|---|---|
+| 5 | Caja y bancos | `1.1.01` | `1.1.01.03` |
+| 12 | Depreciación acumulada | `1.2.11` | `1.2.11.05` |
+| 34 | Mano de obra directa | `5.2.01` | `5.4.03` |
+
+Los importes no se modifican: solo cambia la cuenta a la que apuntan. Las cuentas creadas
+por el usuario (`origin = personalizada`) no se tocan y todo queda en la bitácora de
+auditoría. La migración se aplica una sola vez, dentro de la transacción de arranque, y
+queda registrada en `schema_migrations`: **reiniciar Docker no la repite, no duplica
+registros y no sobrescribe las ediciones del usuario**. Para volver al mapeo original del
+catálogo está el restablecimiento explícito del caso (sección 3).
+
+`GET /api/admin/catalog-check` informa el estado del catálogo: códigos duplicados, cuentas
+padre, jerarquía, las 50 cuentas del caso, las cuentas generales con su alcance, las que
+cambiaron de código y los mapeos que todavía requieren revisión.
 
 ## 9. Notas de alcance
 
@@ -188,3 +284,13 @@ el caso tenga 50 cuentas y que la balanza 2025 cuadre antes de escribir.
 - Las decisiones pendientes del PRD se implementaron según su propuesta heredada y están
   documentadas en [docs/DECISIONES.md](docs/DECISIONES.md); ninguna se cerró por inferencia
   silenciosa.
+- La recodificación del catálogo no cambia ningún resultado financiero del caso: el estado
+  de resultados, el balance, la conciliación de retenidas, el flujo de efectivo y el FCL,
+  las 13 razones, el Du Pont, el análisis horizontal y vertical, los indicadores
+  complementarios y la validación del ISR dan exactamente lo mismo antes y después. Lo
+  comprueban `tests/test_catalogo_v3.py` y `tests/test_api_catalogo_v3.py`.
+- La sugerencia automática propone el siguiente código del grupo. Los huecos de la
+  numeración se ofrecen aparte y nunca se reutilizan de forma automática, porque un código
+  liberado pudo pertenecer a otra cuenta. La recodificación dejó libres `2.1.08`, `2.1.11`,
+  `6.1.09` y `6.7`–`6.9`; `3.1.02`–`3.1.04` ya faltaban en el Excel original. El mapeo no
+  los rellena y el sistema tampoco: no se generan cuentas que nadie pidió.

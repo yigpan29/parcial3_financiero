@@ -50,6 +50,34 @@ contra valores escritos a mano en los reportes.
 | T32 | Restablecer desde seeds con confirmación, sin alterar los seeds | `test_api.py::test_restablecer_caso_base` · `escenarios.spec.ts` |
 | T33 | Sin login, modo oscuro exclusivo, operación local | `navegacion.spec.ts` |
 
+## Recodificación del catálogo (mapeo v3)
+
+| Qué se verifica | Dónde |
+|---|---|
+| Los códigos son exactamente los del mapeo, sin duplicados ni padres ausentes | `test_catalogo_v3.py::test_los_codigos_son_exactamente_los_del_mapeo` · `::test_no_hay_codigos_duplicados_y_todo_padre_existe` |
+| Orden numérico y jerárquico por segmento (6.10 después de 6.6) | `test_catalogo_v3.py::test_el_catalogo_esta_ordenado_numerica_y_jerarquicamente` · `test_api_catalogo_v3.py::test_el_catalogo_llega_ordenado_numerica_y_jerarquicamente` |
+| Se conservan las 154 cuentas del Excel, 5.4 Costos industriales y 2.2.04 Bonos | `test_catalogo_v3.py::test_se_conservan_las_cuentas_del_excel_y_los_grupos_pedidos` |
+| Las 50 cuentas del caso están vinculadas una sola vez | `test_catalogo_v3.py::test_las_cuentas_del_caso_estan_vinculadas_una_sola_vez` · `test_api_catalogo_v3.py::test_el_catalogo_pasa_sus_propias_validaciones` |
+| Una cuenta general admite saldo directo y conserva subcuentas | `test_catalogo_v3.py::test_las_cuentas_generales_admiten_saldo_y_subcuentas` · `test_api_catalogo_v3.py::test_una_cuenta_general_admite_saldo_directo` |
+| Las cuentas 5, 12 y 34 usan subcuenta específica y su padre solo agrupa | `test_catalogo_v3.py::test_las_cuentas_del_caso_usan_subcuenta_especifica` · `test_api_catalogo_v3.py::test_las_cuentas_del_caso_usan_subcuenta_especifica` |
+| Depreciación y amortización acumuladas son hermanas con rubros independientes | `test_catalogo_v3.py::test_depreciacion_y_amortizacion_acumuladas_son_hermanas` |
+| La ronda 003 mueve las tres cuentas sin eliminar el padre | `test_catalogo_v3.py::test_la_segunda_ronda_mueve_las_tres_cuentas_a_su_subcuenta` |
+| El saldo general y el de sus subcuentas no se duplican | `test_catalogo_v3.py::test_alcance_propio_suma_cada_importe_una_sola_vez` · `::test_alcance_incluye_subcuentas_excluye_los_importes_ya_contenidos` · `test_api_catalogo_v3.py::test_alcance_incluye_subcuentas_no_duplica_el_saldo` |
+| El caso ya no tiene cuentas generales con saldo: duplicidad imposible | `test_catalogo_v3.py::test_el_caso_no_tiene_cuentas_generales_con_saldo` |
+| Alcance indeterminado: avisa y pide aclaración sin tocar importes | `test_catalogo_v3.py::test_alcance_indeterminado_avisa_y_no_modifica_importes` |
+| Un agrupador puro no admite saldos | `test_catalogo_v3.py::test_captura_en_un_agrupador_se_rechaza` · `test_api_catalogo_v3.py::test_un_agrupador_puro_no_admite_saldos` |
+| Nombre del Excel arriba y nombre de Altamira debajo | `test_catalogo_v3.py::test_nombre_principal_del_excel_y_nombre_de_altamira_debajo` · `test_api_catalogo_v3.py::test_los_reportes_traen_el_nombre_de_altamira_como_segunda_linea` · `escenarios.spec.ts` |
+| Búsqueda por código, nombre original y nombre de Altamira | `test_api_catalogo_v3.py::test_se_busca_por_codigo_nombre_original_y_nombre_de_altamira` · `escenarios.spec.ts` |
+| Un alias no crea una cuenta independiente | `test_catalogo_v3.py::test_un_alias_no_crea_una_cuenta_independiente` |
+| Los mapeos ya definidos no se vuelven a pedir; quedan los que requieren revisión | `test_catalogo_v3.py::test_los_mapeos_confirmados_no_se_vuelven_a_pedir` |
+| Migración por identidad, sin reemplazos globales de código | `test_catalogo_v3.py::test_el_plan_de_migracion_no_hace_reemplazos_globales` |
+| Los importes de Altamira no cambian de valor, solo de código | `test_catalogo_v3.py::test_los_importes_de_altamira_no_cambian_de_valor` · `::test_la_balanza_2025_sigue_cuadrando` |
+| Cada ronda de la recodificación se aplica una sola vez y no duplica registros | `test_api_catalogo_v3.py::test_la_recodificacion_no_se_repite` · `test_api.py::test_segunda_carga_no_duplica` |
+| Reiniciar no sobrescribe las ediciones del catálogo del usuario | `test_api_catalogo_v3.py::test_reiniciar_no_sobrescribe_las_ediciones_del_catalogo` |
+| La sugerencia usa el siguiente código del grupo y ofrece aparte los libres | `test_api_catalogo_v3.py::test_la_sugerencia_usa_el_siguiente_codigo_del_grupo` · `test_api.py::test_sugerencia_de_codigo_por_prefijo` |
+| Crear subcuenta bajo una cuenta general y conversión explícita de una específica | `test_api_catalogo_v3.py::test_crear_subcuenta_bajo_una_cuenta_general` · `::test_crear_subcuenta_bajo_una_cuenta_especifica_exige_conversion` |
+| **Los resultados financieros son los mismos antes y después de migrar** | `test_catalogo_v3.py::test_los_resultados_financieros_no_cambian_tras_la_recodificacion` (estado de resultados, balance, retenidas, flujo, FCL, 13 razones, validación) y toda la batería previa de `test_engine_altamira.py`, que pasa sin cambios de valores |
+
 ## Lo que sigue siendo verificación manual
 
 - **Operación sin internet (T33, parte offline).** El sistema no usa CDN ni servicios

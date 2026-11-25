@@ -201,8 +201,8 @@ def create_period(scenario_id: int, payload: PeriodIn, session: Session = Depend
         retained = retained_final(dataset, origin.year)
         accounts = store.accounts_by_code(session)
         target = next(
-            (a for a in accounts.values()
-             if any(t.tag == "retenidas" for t in a.tags) and not a.is_group), None)
+            (a for a in sorted(accounts.values(), key=lambda x: store.code_sort_key(x.code))
+             if any(t.tag == "retenidas" for t in a.tags) and a.allows_balance), None)
         if target is not None:
             existing = next((b for b in period.balances if b.account_id == target.id), None)
             if existing is None:
@@ -280,6 +280,35 @@ def _engine_accounts_by_code(session: Session) -> Dict[str, object]:
     }
 
 
+def _relatives_with_balance(accounts: List[models.Account],
+                            codes_with_balance: set) -> Dict[str, dict]:
+    """Para cada cuenta: subcuentas y cuentas generales superiores con saldo.
+
+    Permite avisar de una posible doble contabilizacion al capturar, sin
+    eliminar ni modificar ningun importe.
+    """
+    by_id = {a.id: a for a in accounts}
+    out: Dict[str, dict] = {}
+    for account in accounts:
+        ancestors = []
+        probe = by_id.get(account.parent_id) if account.parent_id else None
+        while probe is not None:
+            if probe.allows_balance and probe.code in codes_with_balance:
+                ancestors.append(probe.code)
+            probe = by_id.get(probe.parent_id) if probe.parent_id else None
+        out[account.code] = {"ancestors": ancestors, "descendants": []}
+    for account in accounts:
+        if account.code not in codes_with_balance:
+            continue
+        probe = by_id.get(account.parent_id) if account.parent_id else None
+        while probe is not None:
+            out[probe.code]["descendants"].append(account.code)
+            probe = by_id.get(probe.parent_id) if probe.parent_id else None
+    for entry in out.values():
+        entry["descendants"].sort(key=store.code_sort_key)
+    return out
+
+
 def _validation_for(session: Session, period: models.Period) -> dict:
     dataset = store.load_dataset(session, period.scenario_id)
     years = sorted(dataset.periods)
@@ -298,6 +327,9 @@ def get_balances(period_id: int, session: Session = Depends(get_session),
     by_id = {a.id: a for a in accounts}
     parent_by_id = {a.id: a.code for a in accounts}
 
+    with_balance = {by_id[b.account_id].code for b in period.balances if b.account_id in by_id}
+    relatives = _relatives_with_balance(accounts, with_balance)
+
     rows = []
     total_debit = Decimal("0")
     total_credit = Decimal("0")
@@ -305,17 +337,22 @@ def get_balances(period_id: int, session: Session = Depends(get_session),
         account = by_id[balance.account_id]
         total_debit += Decimal(balance.debit)
         total_credit += Decimal(balance.credit)
+        relative = relatives.get(account.code, {"ancestors": [], "descendants": []})
         rows.append({
             **account_dict(account, parent_by_id.get(account.parent_id)),
             "balance_id": balance.id,
             "debit": balance.debit,
             "credit": balance.credit,
             "net": Decimal(balance.debit) - Decimal(balance.credit),
+            # Contexto de cuentas generales y especificas: subcuentas o cuentas
+            # generales superiores que tambien tienen saldo en el periodo.
+            "subcuentas_con_saldo": relative["descendants"],
+            "generales_con_saldo": relative["ancestors"],
             "readonly": account.report_bucket == "isr",
             "readonly_reason": ("El ISR es calculado automaticamente y no es editable."
                                 if account.report_bucket == "isr" else None),
         })
-    rows.sort(key=lambda r: [int(s) if s.isdigit() else s for s in r["code"].split(".")])
+    rows.sort(key=lambda r: store.code_sort_key(r["code"]))
 
     payload = {
         "period": period_dict(period),
@@ -345,7 +382,16 @@ def put_balances(period_id: int, payload: BalancesIn, session: Session = Depends
         raise HTTPException(404, "El periodo no existe")
 
     engine_accounts = _engine_accounts_by_code(session)
-    db_accounts = store.accounts_by_code(session)
+    all_rows = store.all_accounts(session)
+    db_accounts = {a.code: a for a in all_rows}
+
+    # Codigos con saldo despues de aplicar el lote: el aviso de duplicidad se
+    # calcula sobre el estado resultante, no sobre el anterior.
+    code_by_id = {a.id: a.code for a in all_rows}
+    with_balance = {code_by_id[b.account_id] for b in period.balances
+                    if b.account_id in code_by_id}
+    with_balance |= {store.canonical_code(r.code) for r in payload.rows}
+    relatives = _relatives_with_balance(all_rows, with_balance)
 
     errors: List[dict] = []
     warnings: List[dict] = []
@@ -369,9 +415,12 @@ def put_balances(period_id: int, payload: BalancesIn, session: Session = Depends
                                        "admite edicion.")})
             continue
 
+        relative = relatives.get(code, {"ancestors": [], "descendants": []})
         row_errors, row_warnings, debit, credit = validate_balance_row(
             engine_accounts.get(code), row.debit, row.credit,
             input_type=period.input_type, code=code,
+            descendants_with_balance=relative["descendants"],
+            ancestors_with_balance=relative["ancestors"],
         )
         for item in row_errors:
             errors.append({**reference, **item})
@@ -446,9 +495,10 @@ def add_accounts_to_period(period_id: int, payload: AddAccountsIn,
         if account is None:
             errors.append({"code": code, "message": "La cuenta no existe en el catalogo."})
             continue
-        if account.is_group:
+        if not account.allows_balance:
             errors.append({"code": code,
-                           "message": f"{code} es un encabezado de grupo y no es imputable."})
+                           "message": (f"{code} solo agrupa otras cuentas y no admite saldos. "
+                                       "Use una de sus subcuentas.")})
             continue
         if account.id in existing:
             errors.append({"code": code,
@@ -456,7 +506,8 @@ def add_accounts_to_period(period_id: int, payload: AddAccountsIn,
             continue
         session.add(models.Balance(period_id=period.id, account_id=account.id))
         existing.add(account.id)
-        added.append({"code": code, "name": account.display_name})
+        added.append({"code": code, "name": account.display_name,
+                      "secondary_name": account.secondary_name})
         models.record_audit(session, "balances", f"{period.id}:{account.id}", "agregar_fila",
                             new_value=code, context="seleccion desde el catalogo")
 
@@ -581,6 +632,7 @@ def get_movements(period_id: int, session: Session = Depends(get_session)):
         raise HTTPException(404, "El periodo no existe")
     return clean({"items": [
         {"id": m.id, "account_code": m.account.code, "account_name": m.account.display_name,
+         "account_secondary_name": m.account.secondary_name,
          "section": m.section, "movement_type": m.movement_type, "amount": m.amount,
          "non_cash": m.non_cash, "note": m.note}
         for m in sorted(period.movements, key=lambda m: m.id)
@@ -595,8 +647,8 @@ def add_movement(period_id: int, payload: MovementIn, session: Session = Depends
     account = store.accounts_by_code(session).get(store.canonical_code(payload.account_code))
     if account is None:
         raise HTTPException(404, "La cuenta del movimiento no existe")
-    if account.is_group:
-        raise HTTPException(422, "Un grupo no admite movimientos")
+    if not account.allows_balance:
+        raise HTTPException(422, "Una cuenta que solo agrupa no admite movimientos")
     if payload.section not in ("operacion", "inversion", "financiamiento"):
         raise HTTPException(422, "Seccion invalida")
     try:

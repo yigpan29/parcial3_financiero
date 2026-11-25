@@ -57,6 +57,11 @@ export interface Meta {
   cashflow_buckets: Record<string, string>;
   input_types: Record<string, string>;
   tags: string[];
+  /** grupo | general | especifica */
+  account_kinds: Record<string, string>;
+  account_kind_help: Record<string, string>;
+  /** propio | incluye_subcuentas | indeterminado */
+  balance_scopes: Record<string, string>;
   ratios: {
     key: string; category: string; label: string; unit: string;
     direction: string; formula: string;
@@ -92,14 +97,30 @@ export interface ScenarioInfo {
   periods: PeriodInfo[];
 }
 
+export type AccountKind = 'grupo' | 'general' | 'especifica';
+export type BalanceScope = 'propio' | 'incluye_subcuentas' | 'indeterminado';
+
 export interface AccountInfo {
   id: number;
   code: string;
+  /** Nombre original del catálogo del Excel: primera línea. */
   name: string;
+  /** Nombre que usa el caso Altamira. */
   alias: string | null;
   display_name: string;
+  /** Nombre de Altamira cuando difiere del original: segunda línea. */
+  secondary_name: string | null;
   parent_code: string | null;
   is_group: boolean;
+  /** Admite subcuentas: grupos y cuentas generales. */
+  allows_children: boolean;
+  /** Admite saldo directo: todo lo que no es un agrupador puro. */
+  allows_balance: boolean;
+  kind: AccountKind;
+  kind_label: string | null;
+  kind_help: string | null;
+  balance_scope: BalanceScope | null;
+  balance_scope_label: string | null;
   nature: string;
   is_contra: boolean;
   report_bucket: string | null;
@@ -108,10 +129,13 @@ export interface AccountInfo {
   tags: string[];
   active: boolean;
   mapping_confirmed: boolean;
+  needs_review: boolean;
+  note: string | null;
   origin: string;
   source_code: string | null;
   source_sheet: string | null;
   case_number: number | null;
+  previous_code: string | null;
   root: string;
   root_label: string | null;
   level: number;
@@ -123,6 +147,10 @@ export interface BalanceRow extends AccountInfo {
   debit: string;
   credit: string;
   net: string;
+  /** Subcuentas de esta cuenta que también tienen saldo en el período. */
+  subcuentas_con_saldo: string[];
+  /** Cuentas generales superiores que también tienen saldo en el período. */
+  generales_con_saldo: string[];
   readonly: boolean;
   readonly_reason: string | null;
 }
@@ -156,6 +184,8 @@ export interface BalancesPayload {
 export interface ReportLine {
   key: string;
   label: string;
+  /** Nombre que usa Altamira, cuando difiere del nombre original. */
+  secondary_label: string | null;
   amount: string | null;
   kind: 'grupo' | 'detalle' | 'subtotal' | 'total' | 'info';
   formula: string;
@@ -170,6 +200,7 @@ export interface ReportLine {
 export interface AnalysisRow {
   key: string;
   label: string;
+  secondary_label?: string | null;
   kind: string;
   level: number;
   account_code: string | null;

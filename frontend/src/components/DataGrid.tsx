@@ -41,11 +41,12 @@ export function DataGrid({ rows, onSave, onRemove, buckets }: Props) {
     const filtered = rows.filter((row) => {
       if (groupFilter && row.root !== groupFilter) return false;
       if (!needle) return true;
-      return `${row.code} ${row.display_name} ${row.name}`.toLowerCase().includes(needle);
+      // Se busca por código, nombre original y nombre usado en Altamira.
+      return `${row.code} ${row.name} ${row.alias ?? ''}`.toLowerCase().includes(needle);
     });
     const direction = sort.dir;
     const sorted = [...filtered].sort((a, b) => {
-      if (sort.key === 'name') return a.display_name.localeCompare(b.display_name) * direction;
+      if (sort.key === 'name') return a.name.localeCompare(b.name, 'es') * direction;
       if (sort.key === 'debit' || sort.key === 'credit') {
         return ((toNumber(a[sort.key]) ?? 0) - (toNumber(b[sort.key]) ?? 0)) * direction;
       }
@@ -372,7 +373,7 @@ export function DataGrid({ rows, onSave, onRemove, buckets }: Props) {
     <div>
       <div className="row" style={{ marginBottom: 10 }}>
         <input
-          placeholder="Buscar por código o nombre"
+          placeholder="Buscar por código, nombre original o nombre de Altamira"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           style={{ minWidth: 260 }}
@@ -434,9 +435,30 @@ export function DataGrid({ rows, onSave, onRemove, buckets }: Props) {
                 >
                   <td className="code">{row.code}</td>
                   <td>
-                    {row.display_name}
-                    {row.alias && row.alias !== row.name
-                      ? <div className="muted" style={{ fontSize: 11 }}>{row.name}</div>
+                    {row.name}
+                    {/* Nombre usado en Altamira: misma cuenta, segunda línea. */}
+                    {row.secondary_name
+                      ? <div className="alt-name">{row.secondary_name}</div>
+                      : null}
+                    {row.generales_con_saldo?.length
+                      ? (
+                        <div className="cell-msg">
+                          {`La cuenta general ${row.generales_con_saldo.join(', ')} también `
+                            + 'tiene saldo: revise que el importe no se cuente dos veces.'}
+                        </div>
+                      )
+                      : null}
+                    {row.subcuentas_con_saldo?.length
+                      ? (
+                        <div className="muted" style={{ fontSize: 11 }}>
+                          {`Subcuentas con saldo: ${row.subcuentas_con_saldo.join(', ')}`}
+                          {row.balance_scope === 'incluye_subcuentas'
+                            ? ' · ya incluidas en este saldo, no se vuelven a sumar'
+                            : row.balance_scope === 'indeterminado'
+                              ? ' · indique el alcance del saldo general'
+                              : ' · el saldo general no las incluye'}
+                        </div>
+                      )
                       : null}
                   </td>
                   <td className="muted" style={{ fontSize: 12 }}>
@@ -450,7 +472,9 @@ export function DataGrid({ rows, onSave, onRemove, buckets }: Props) {
                       ? <span className="badge error">Mapeo pendiente</span>
                       : row.readonly
                         ? <span className="badge no_aplica">Calculado</span>
-                        : <span className="badge ok">Válida</span>}
+                        : row.kind === 'general'
+                          ? <span className="badge aviso">Cuenta general</span>
+                          : <span className="badge ok">Válida</span>}
                   </td>
                   <td>
                     <button

@@ -44,13 +44,14 @@ def _raw_balances(session: Session, period: models.Period) -> dict:
         rows.append({
             "code": account.code,
             "display_name": account.display_name,
+            "secondary_name": account.secondary_name,
             "report_bucket": account.report_bucket,
             "report_bucket_label": BUCKET_LABELS.get(account.report_bucket or ""),
             "debit": Decimal(balance.debit),
             "credit": Decimal(balance.credit),
             "readonly": account.report_bucket == "isr",
         })
-    rows.sort(key=lambda r: [int(s) if s.isdigit() else s for s in r["code"].split(".")])
+    rows.sort(key=lambda r: store.code_sort_key(r["code"]))
     return {
         "period": {
             "year": period.year,

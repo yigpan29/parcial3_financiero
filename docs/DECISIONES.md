@@ -70,3 +70,61 @@ Políticas de cálculo aplicadas) y en `GET /api/meta`.
 - **Coherencia de las acumuladas:** si la variación de la depreciación o amortización
   acumulada no coincide con el gasto del período, el sistema avisa de posibles bajas de
   activos sin registrar en lugar de forzar el cuadre.
+
+## 4. Recodificación del catálogo (mapeo v3)
+
+- **Fuente de los códigos.** `backend/seed/mapeo_catalogo_actualizado_v3.json` es la
+  referencia del catálogo: códigos, nombres, naturaleza, rubro, tratamiento de flujo y
+  etiquetas. Los seeds se regeneran con `backend/seed/apply_mapeo_v3.py` y no se editan a
+  mano. Los códigos del mapeo se respetan exactamente; no se inventan cuentas adicionales.
+- **Migración por identidad, no por texto.** Seis códigos anteriores se reutilizan con otro
+  significado (`1.1.10`, `1.2.12`, `1.2.13`, `2.1.10`, `2.1.12`, `6.2.06`), así que un
+  reemplazo global corrompería los saldos. `app/recode.py` mueve cada cuenta por su número
+  de cuenta del caso, comprobándolo antes de tocar nada, y deja todo en la bitácora.
+- **Una sola vez.** La recodificación y la realineación del catálogo quedan registradas en
+  `schema_migrations`. Reiniciar Docker no las repite ni sobrescribe las ediciones del
+  usuario; para volver al mapeo del seed está el restablecimiento explícito del caso.
+- **Nombre principal y nombre del caso.** El nombre del Excel original es el principal; el
+  de Altamira se muestra debajo, en tipografía secundaria, solo cuando es distinto. Ambos
+  son la misma cuenta y los dos sirven para buscar. Donde el mapeo traía el nombre de
+  Altamira como nombre principal (`6.2.01`), se conserva el del Excel y el del caso pasa a
+  la segunda línea, que es la regla general.
+- **Cuentas generales (nodos mixtos).** Una cuenta con subcuentas puede recibir saldo
+  directo. El criterio para aceptar un saldo pasó de «no es un grupo» a «no es un
+  agrupador puro», y el criterio para colgar una subcuenta pasó de «el padre es un grupo» a
+  «el padre admite subcuentas». Convertir una cuenta específica en general es explícito y
+  conserva su saldo directo: no se crean subcuentas innecesarias para poder capturar.
+- **Doble contabilización.** Cada cuenta general declara si su saldo propio incluye o no a
+  las subcuentas. Si las incluye, las subcuentas se excluyen de la agregación; si no se
+  puede determinar, se avisa y se pide aclaración. En ningún caso se elimina ni se modifica
+  un importe en silencio. Las cuentas generales del catálogo declaran alcance `propio`.
+- **Cuentas del caso en subcuenta específica (revisión posterior).** Caja y bancos,
+  depreciación acumulada y mano de obra directa pasaron del nodo mixto a una subcuenta:
+  `1.1.01` → `1.1.01.03`, `1.2.11` → `1.2.11.05` y `5.2.01` → `5.4.03`. Cada destino es el
+  siguiente código libre de su grupo, y `5.4.03` es además el código que la cuenta tenía en
+  el anexo B. Sus padres vuelven a ser agrupadores puros, que es lo que son en el Excel
+  original, y pierden el nombre del caso, que ahora pertenece a la subcuenta. La
+  depreciación acumulada (`1.2.11.05`) y la amortización acumulada (`1.2.11.04`) quedan
+  como cuentas hermanas con rubros independientes, de modo que ya no hay ninguna cuenta
+  general con saldo en el caso y la duplicidad deja de ser posible aquí. El soporte de
+  cuentas generales se mantiene y lo usan `2.1.03` y `3.2`.
+- **Rondas de recodificación.** Cambiar de nuevo la codificación no reescribe la migración
+  anterior: se añade una ronda al plan. Cada ronda parte de los códigos vigentes al
+  terminar la anterior y se registra por separado en `schema_migrations`, así que una base
+  ya migrada solo ejecuta las que le falten y una base nueva no ejecuta ninguna. Cambiar la
+  codificación obliga a subir la versión de la realineación del catálogo, que vuelve a
+  alinear nombres, tipos y jerarquía una sola vez.
+- **Orden del catálogo.** Numérico y jerárquico por segmento, en el backend y en la
+  interfaz. El orden alfabético del texto colocaba `6.10` entre `6.1` y `6.2`.
+- **Códigos liberados.** `2.1.08`, `2.1.11`, `1.1.13`, `6.7`, `6.8` y `6.9` quedaron libres.
+  La sugerencia automática sigue proponiendo el siguiente código del grupo y nunca los
+  reutiliza sola; se ofrecen aparte, porque pertenecieron a otra cuenta.
+- **Vocabulario de flujo de efectivo.** El mapeo usa `conciliacion` y `sin_flujo_directo`;
+  el motor conserva su vocabulario (`conciliacion_caja`, `sin_flujo`, `cierre_sin_flujo`) y
+  el generador traduce. Ninguna fórmula cambió.
+- **Resultados financieros.** La recodificación no modifica ningún resultado del caso. Se
+  comparó la salida completa de los tres períodos antes y después, en los seeds y en la
+  base de datos en uso: estado de resultados, balance, conciliación de retenidas, flujo de
+  efectivo, FCL, las 13 razones, Du Pont, análisis horizontal y vertical, indicadores
+  complementarios y validación del ISR coinciden exactamente. La única diferencia es el
+  nuevo chequeo `duplicidad` del panel de validación.

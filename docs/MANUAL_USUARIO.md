@@ -60,19 +60,55 @@ Copie un rango en Excel y péguelo sobre la tabla:
 
 `Shift` + flechas selecciona varias filas y `Supr` las pone en cero.
 
+### Los dos nombres de una cuenta
+
+En todas las tablas, la primera línea es el **nombre original del catálogo del Excel** y,
+debajo, en letra más pequeña y tenue, el **nombre que usa Altamira** cuando es distinto.
+Por ejemplo, `1.1.03` se lee «Cuentas por cobrar a clientes» con «Cuentas por cobrar
+comerciales» debajo.
+Si los dos nombres coinciden, aparece solo uno. Son la misma cuenta contable: no hay dos
+registros ni dos saldos. Puede buscar por el código, por el nombre original o por el de
+Altamira, y encontrará la misma cuenta.
+
+### Cuentas generales y cuentas específicas
+
+No hace falta llegar al último nivel de codificación. Hay tres tipos de cuenta:
+
+- **Grupo agrupador** — solo organiza el catálogo y no recibe saldos (`1.1`, `2.2`).
+- **Cuenta general** — recibe saldo directo **y** conserva sus subcuentas, como `3.2`
+  Aportes adicionales de socios. Tener subcuentas no la hace inválida.
+- **Cuenta específica** — recibe saldo directo y no tiene subcuentas.
+
+El caso Altamira usa los dos niveles. `1.1.03` Cuentas por cobrar a clientes lleva el saldo
+general sin desglosar, mientras que caja y bancos, la depreciación acumulada y la mano de
+obra directa están en subcuentas: `1.1.01.03`, `1.2.11.05` y `5.4.03`.
+
+Si captura un importe en una cuenta general **y** en alguna de sus subcuentas, la fila se lo
+indica y el panel de validación lo revisa. Cuando el saldo general ya incluye a las
+subcuentas, estas no se vuelven a sumar en los reportes. Cuando no se puede determinar, el
+sistema **avisa y le pide que lo aclare**: nunca borra ni cambia un importe por su cuenta.
+El alcance se indica en *Catálogo de cuentas* → *Editar* → *Alcance del saldo general*.
+
 ### Agregar cuentas
 
 **+ Agregar cuenta** ofrece dos caminos:
 
-1. **Seleccionar del catálogo.** Busque por código o nombre entre todas las cuentas
-   imputables (incluidas las del Excel original que el caso no usa), marque una o varias y
-   confirme. Las cuentas ya agregadas aparecen bloqueadas. Las filas nuevas entran **sin
-   saldo**: usted decide el importe.
+1. **Seleccionar del catálogo.** Busque por código, nombre original o nombre de Altamira
+   entre todas las cuentas que admiten saldo (incluidas las cuentas generales y las del
+   Excel original que el caso no usa), marque una o varias y confirme. Las cuentas ya
+   agregadas aparecen bloqueadas. Las filas nuevas entran **sin saldo**: usted decide el
+   importe.
 2. **Crear cuenta nueva.** Escriba una raíz o grupo (por ejemplo `6`) y pulse *Sugerir
    siguiente código*; luego ponga el nombre. El sistema deduce jerarquía, padre,
    naturaleza y rubro, y muestra una vista previa. Solo pide lo indispensable que no pueda
    deducir. Al guardar, la cuenta queda en el catálogo, disponible para otros períodos y
    escenarios, y se agrega al período actual.
+
+   La sugerencia propone el siguiente código del grupo. Si el grupo tiene huecos, se los
+   muestra aparte como *códigos libres* y usted elige: no se reutilizan solos, porque un
+   código liberado pudo pertenecer antes a otra cuenta. Para colgar una subcuenta de una
+   cuenta específica hay que convertirla en cuenta general, lo que se le pide de forma
+   explícita y conserva su saldo directo.
 
 Quitar una fila pide confirmación y recalcula todo. La cuenta permanece en el catálogo.
 
@@ -121,10 +157,11 @@ UPA y el resto de resultados derivados son de solo lectura.
 ### Panel de validación
 
 En Inicio y en Captura aparece el estado de la balanza, el balance, las utilidades
-retenidas, la caja, el ISR, las ventas por producto, el mapeo de cuentas y los saldos
-contrarios a su naturaleza. Si algo falla, los datos **se guardan igual** pero los reportes
-se marcan como **provisionales** y el período no puede marcarse como validado hasta
-corregirlo.
+retenidas, la caja, el ISR, las ventas por producto, el mapeo de cuentas, la posible
+duplicidad entre una cuenta general y sus subcuentas, los saldos sobre cuentas que solo
+agrupan y los saldos contrarios a su naturaleza. Si algo falla, los datos **se guardan
+igual** pero los reportes se marcan como **provisionales** y el período no puede marcarse
+como validado hasta corregirlo.
 
 ### Exportar
 

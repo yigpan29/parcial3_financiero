@@ -73,6 +73,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
         lines.append(line(
             "op_nm:" + account.code, "(+) " + account.display_name, amount,
             kind="detalle", level=1, account_code=account.code, sources=[account.code],
+            secondary_label=account.secondary_name,
             formula="gasto no monetario del periodo",
         ))
 
@@ -91,6 +92,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
         lines.append(line(
             "op_wc:" + account.code, label, effect, kind="detalle", level=1,
             account_code=account.code, sources=[account.code],
+            secondary_label=account.secondary_name,
             formula=("activo operativo: -(saldo final - saldo inicial)" if is_asset
                      else "pasivo operativo: +(saldo final - saldo inicial)"),
             substitution=f"{data.presentation(year, account.code)} - {data.presentation(base_year, account.code)}",
@@ -147,6 +149,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
         lines.append(line(
             "inv:" + account.code, label, effect, kind="detalle", level=1,
             account_code=account.code, sources=[account.code],
+            secondary_label=account.secondary_name,
             formula=formula, substitution=substitution,
         ))
     lines.append(line(
@@ -184,6 +187,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
         lines.append(line(
             "fin:" + account.code, label, effect, kind="detalle", level=1,
             account_code=account.code, sources=[account.code], formula=formula,
+            secondary_label=account.secondary_name,
             substitution=f"{data.presentation(year, account.code)} - {data.presentation(base_year, account.code)}",
         ))
 
@@ -260,7 +264,8 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             continue
         delta = _delta(data, base_year, year, code)
         if abs(delta) > TOLERANCE:
-            unclassified.append({"code": code, "name": account.display_name, "delta": delta})
+            unclassified.append({"code": code, "name": account.display_name,
+                                 "secondary_name": account.secondary_name, "delta": delta})
     if unclassified:
         warnings.append({
             "code": "cuentas_sin_clasificacion_flujo",
@@ -341,6 +346,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             {
                 "code": account.code,
                 "name": account.display_name,
+                "secondary_name": account.secondary_name,
                 "variacion": delta,
                 "efecto": effect,
             }
@@ -380,6 +386,7 @@ def _missing_comparatives(data: Dataset, base_year: int, year: int) -> list:
             out.append({
                 "code": code,
                 "name": account.display_name,
+                "secondary_name": account.secondary_name,
                 "presente_en": year if in_target else base_year,
             })
     return out
