@@ -400,7 +400,7 @@
       "cashflow_bucket": "operacion"
     },
     {
-      "code": "2.1.09",
+      "code": "2.1.08",
       "name": "Documentos por pagar",
       "parent_code": "2.1",
       "is_group": true,
@@ -424,9 +424,9 @@
       "cashflow_bucket": null
     },
     {
-      "code": "2.1.09.01",
+      "code": "2.1.08.01",
       "name": "Documentos por pagar (préstamo bancario a corto plazo)",
-      "parent_code": "2.1.09",
+      "parent_code": "2.1.08",
       "is_group": false,
       "allows_children": false,
       "balance_scope": null,
@@ -450,7 +450,7 @@
       "cashflow_bucket": "financiamiento"
     },
     {
-      "code": "2.1.10",
+      "code": "2.1.09",
       "name": "Gastos acumulados por pagar",
       "parent_code": "2.1",
       "is_group": false,
@@ -476,7 +476,7 @@
       "cashflow_bucket": "operacion"
     },
     {
-      "code": "2.1.12",
+      "code": "2.1.10",
       "name": "Porción corriente de la deuda a largo plazo",
       "parent_code": "2.1",
       "is_group": false,
@@ -784,7 +784,7 @@
       "cashflow_bucket": "utilidad_neta"
     },
     {
-      "code": "6.1.10",
+      "code": "6.1.09",
       "name": "Gasto por amortización de intangibles",
       "parent_code": "6.1",
       "is_group": false,
@@ -810,7 +810,7 @@
       "cashflow_bucket": "ajuste_no_monetario"
     },
     {
-      "code": "6.1.11",
+      "code": "6.1.10",
       "name": "Gasto por depreciación",
       "parent_code": "6.1",
       "is_group": false,
@@ -836,7 +836,7 @@
       "cashflow_bucket": "ajuste_no_monetario"
     },
     {
-      "code": "6.1.12",
+      "code": "6.1.11",
       "name": "Mantenimiento",
       "parent_code": "6.1",
       "is_group": false,
@@ -862,7 +862,7 @@
       "cashflow_bucket": "utilidad_neta"
     },
     {
-      "code": "6.1.13",
+      "code": "6.1.12",
       "name": "Otros gastos generales",
       "parent_code": "6.1",
       "is_group": false,
@@ -888,7 +888,7 @@
       "cashflow_bucket": "utilidad_neta"
     },
     {
-      "code": "6.1.14",
+      "code": "6.1.13",
       "name": "Seguros",
       "parent_code": "6.1",
       "is_group": false,
@@ -992,7 +992,7 @@
       "cashflow_bucket": "utilidad_neta"
     },
     {
-      "code": "6.10",
+      "code": "6.7",
       "name": "Pérdidas extraordinarias",
       "parent_code": "6",
       "is_group": true,
@@ -1016,9 +1016,9 @@
       "cashflow_bucket": null
     },
     {
-      "code": "6.10.01",
+      "code": "6.7.01",
       "name": "Pérdidas extraordinarias",
-      "parent_code": "6.10",
+      "parent_code": "6.7",
       "is_group": false,
       "allows_children": false,
       "balance_scope": null,
@@ -1041,5 +1041,8 @@
       "note": null,
       "cashflow_bucket": "utilidad_neta"
     }
+  ],
+  "excluded_custom_accounts": [
+    "Otros activos corrientes del usuario"
   ]
 }

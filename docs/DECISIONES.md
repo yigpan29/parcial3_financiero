@@ -27,8 +27,8 @@ Políticas de cálculo aplicadas) y en `GET /api/meta`.
 | Nº | Pregunta | Qué hace hoy el sistema |
 |---|---|---|
 | 1 | ¿Crear grupos padre inexistentes? | **No.** Rechaza la creación indicando que el grupo padre no existe; no deja registros parciales |
-| 3 | ¿Pedir clasificación adicional si el código no alcanza? | Sí, solo lo indispensable: rubro, tratamiento de flujo y etiquetas, con vista previa de lo deducido |
-| 4 | ¿Ofrecer seleccionar la cuenta si el código ya existe? | Sí: el error nombra la cuenta existente e invita a seleccionarla en el buscador |
+| 3 | ¿Pedir clasificación adicional si el código no alcanza? | Código completo y nombre como entrada principal; rubro y flujo propuestos por ubicación, con ajustes opcionales y vista previa. **Si el grupo reparte sus cuentas en varios rubros** (`1.2`, `3.4`, `4.3`, `4.4`, `6.4`), el sistema no adivina: pide elegir el rubro, mostrando primero los que ya usa el grupo, y el flujo se completa según el rubro elegido |
+| 4 | ¿Ofrecer seleccionar la cuenta si el código ya existe? | Sí: muestra la cuenta existente y permite agregarla directamente al período |
 | 5 | ¿Modificar nombre o código existente? | Protege las cuentas con historial: el nombre del Excel no se cambia, se usa el alias del caso. El código no se modifica |
 | 6 | ¿Eliminar sin historial y desactivar con historial? | Sí, exactamente así; una cuenta con subcuentas no se elimina |
 | 7 | ¿Selección múltiple del catálogo? | Sí: selección múltiple con casillas y alta por lote; en la balanza, `Shift` + flechas selecciona filas |
@@ -77,8 +77,8 @@ Políticas de cálculo aplicadas) y en `GET /api/meta`.
   referencia del catálogo: códigos, nombres, naturaleza, rubro, tratamiento de flujo y
   etiquetas. Los seeds se regeneran con `backend/seed/apply_mapeo_v3.py` y no se editan a
   mano. Los códigos del mapeo se respetan exactamente; no se inventan cuentas adicionales.
-- **Migración por identidad, no por texto.** Seis códigos anteriores se reutilizan con otro
-  significado (`1.1.10`, `1.2.12`, `1.2.13`, `2.1.10`, `2.1.12`, `6.2.06`), así que un
+- **Migración por identidad, no por texto.** Varios códigos anteriores se reutilizan con otro
+  significado (`1.1.10`, `1.2.12`, `1.2.13`, `2.1.09`, `2.1.10`, `6.1.09` a `6.1.13` y `6.2.06`), así que un
   reemplazo global corrompería los saldos. `app/recode.py` mueve cada cuenta por su número
   de cuenta del caso, comprobándolo antes de tocar nada, y deja todo en la bitácora.
 - **Una sola vez.** La recodificación y la realineación del catálogo quedan registradas en
@@ -108,15 +108,18 @@ Políticas de cálculo aplicadas) y en `GET /api/meta`.
   como cuentas hermanas con rubros independientes, de modo que ya no hay ninguna cuenta
   general con saldo en el caso y la duplicidad deja de ser posible aquí. El soporte de
   cuentas generales se mantiene y lo usan `2.1.03` y `3.2`.
-- **Rondas de recodificación.** Cambiar de nuevo la codificación no reescribe la migración
-  anterior: se añade una ronda al plan. Cada ronda parte de los códigos vigentes al
-  terminar la anterior y se registra por separado en `schema_migrations`, así que una base
-  ya migrada solo ejecuta las que le falten y una base nueva no ejecuta ninguna. Cambiar la
-  codificación obliga a subir la versión de la realineación del catálogo, que vuelve a
-  alinear nombres, tipos y jerarquía una sola vez.
+- **Correcciones desde los seeds.** Los seeds contienen directamente la numeración final,
+  la reserva legal confirmada y la exclusión expresa de la cuenta adicional solicitada.
+  Las doce cuentas que estaban pendientes ya tienen rubro y flujo confirmados por el
+  usuario, sin revisión pendiente. Los gastos financieros usan el rubro no operativo del
+  motor; su flujo integra la utilidad neta.
+  Los únicos SQL son los dos archivos de estructura. Las bases existentes se alinean
+  mediante `app/recode.py`: identifica las cuentas del caso y los grupos, conserva sus
+  ids y saldos, y registra los cambios en auditoría. La actualización se aplica una sola
+  vez por versión; los reinicios posteriores conservan las ediciones del usuario.
 - **Orden del catálogo.** Numérico y jerárquico por segmento, en el backend y en la
   interfaz. El orden alfabético del texto colocaba `6.10` entre `6.1` y `6.2`.
-- **Códigos liberados.** `2.1.08`, `2.1.11`, `1.1.13`, `6.7`, `6.8` y `6.9` quedaron libres.
+- **Códigos liberados.** `2.1.11`, `2.1.12`, `1.1.13`, `6.1.14` y `6.10` quedaron libres.
   La sugerencia automática sigue proponiendo el siguiente código del grupo y nunca los
   reutiliza sola; se ofrecen aparte, porque pertenecieron a otra cuenta.
 - **Vocabulario de flujo de efectivo.** El mapeo usa `conciliacion` y `sin_flujo_directo`;

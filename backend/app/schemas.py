@@ -31,10 +31,10 @@ class AccountIn(BaseModel):
     allows_children: bool = False
     balance_scope: Optional[str] = None
     nature: Optional[str] = None
-    is_contra: bool = False
+    is_contra: Optional[bool] = None
     report_bucket: Optional[str] = None
     cashflow_bucket: Optional[str] = None
-    tags: List[str] = Field(default_factory=list)
+    tags: Optional[List[str]] = None
     add_to_period_id: Optional[int] = None
     # Convierte la cuenta padre especifica en cuenta general, de forma
     # explicita: conserva su saldo directo y pasa a admitir subcuentas.

@@ -158,7 +158,7 @@
       "previous_code": "2.1.12"
     },
     {
-      "code": "2.1.09.01",
+      "code": "2.1.08.01",
       "debit": "0.00",
       "credit": "350000.00",
       "presentation_amount": "350000.00",
@@ -166,7 +166,7 @@
       "previous_code": "2.1.10"
     },
     {
-      "code": "2.1.10",
+      "code": "2.1.09",
       "debit": "0.00",
       "credit": "198000.00",
       "presentation_amount": "198000.00",
@@ -174,7 +174,7 @@
       "previous_code": "2.1.11"
     },
     {
-      "code": "2.1.12",
+      "code": "2.1.10",
       "debit": "0.00",
       "credit": "200000.00",
       "presentation_amount": "200000.00",
@@ -296,39 +296,44 @@
       "case_number": 44
     },
     {
-      "code": "6.1.10",
+      "code": "6.1.09",
       "debit": "40000.00",
       "credit": "0.00",
       "presentation_amount": "40000.00",
-      "case_number": 21
+      "case_number": 21,
+      "previous_code": "6.1.10"
     },
     {
-      "code": "6.1.11",
+      "code": "6.1.10",
       "debit": "330000.00",
       "credit": "0.00",
       "presentation_amount": "330000.00",
-      "case_number": 22
+      "case_number": 22,
+      "previous_code": "6.1.11"
     },
     {
-      "code": "6.1.12",
+      "code": "6.1.11",
       "debit": "86000.00",
       "credit": "0.00",
       "presentation_amount": "86000.00",
-      "case_number": 35
+      "case_number": 35,
+      "previous_code": "6.1.12"
     },
     {
-      "code": "6.1.13",
+      "code": "6.1.12",
       "debit": "48000.00",
       "credit": "0.00",
       "presentation_amount": "48000.00",
-      "case_number": 38
+      "case_number": 38,
+      "previous_code": "6.1.13"
     },
     {
-      "code": "6.1.14",
+      "code": "6.1.13",
       "debit": "64000.00",
       "credit": "0.00",
       "presentation_amount": "64000.00",
-      "case_number": 43
+      "case_number": 43,
+      "previous_code": "6.1.14"
     },
     {
       "code": "6.2.01",
@@ -368,12 +373,11 @@
       "case_number": 27
     },
     {
-      "code": "6.10.01",
+      "code": "6.7.01",
       "debit": "25000.00",
       "credit": "0.00",
       "presentation_amount": "25000.00",
-      "case_number": 39,
-      "previous_code": "6.7.01"
+      "case_number": 39
     }
   ]
 }

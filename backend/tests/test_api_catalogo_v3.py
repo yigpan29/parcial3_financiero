@@ -69,9 +69,9 @@ def test_el_catalogo_pasa_sus_propias_validaciones(client):
     assert payload["ok"] is True, payload["problemas"]
     assert payload["problemas"] == []
     assert payload["cuentas_del_caso"] == 50
-    # 22 de las 50 cuentas del caso terminan en un codigo distinto al del anexo B
-    # (la 34 vuelve a 5.4.03, su codigo de origen).
-    assert len(payload["recodificadas"]) == 22
+    # 26 de las 50 cuentas del caso terminan en un codigo distinto al del anexo B
+    # (34 y 39 conservan sus codigos de origen: 5.4.03 y 6.7.01).
+    assert len(payload["recodificadas"]) == 26
     # Los nodos mixtos que quedan: las cuentas 5, 12 y 34 usan subcuenta.
     assert {c["code"] for c in payload["cuentas_generales"]} == {"2.1.03", "3.2"}
 
@@ -81,7 +81,7 @@ def test_el_catalogo_llega_ordenado_numerica_y_jerarquicamente(client):
         "/api/accounts", params={"limit": 5000}).json()["accounts"]]
     key = lambda code: [int(p) for p in code.split(".")]  # noqa: E731
     assert codes == sorted(codes, key=key)
-    assert codes.index("6.10") > codes.index("6.6")
+    assert codes.index("6.7") > codes.index("6.6")
 
 
 def test_la_recodificacion_no_se_repite(client):
@@ -289,14 +289,12 @@ def test_los_reportes_traen_el_nombre_de_altamira_como_segunda_linea(client, bas
 # ------------------------------------------------------------------ seccion 6
 def test_la_sugerencia_usa_el_siguiente_codigo_del_grupo(client):
     raiz = client.get("/api/accounts/suggest", params={"prefix": "6"}).json()
-    assert raiz["suggested_code"] == "6.11"
-    assert "6.7" in raiz["codigos_libres"]
+    assert raiz["suggested_code"] == "6.8"
+    assert "6.7" not in raiz["codigos_libres"]
 
     grupo = client.get("/api/accounts/suggest", params={"prefix": "2.1"}).json()
-    assert grupo["suggested_code"] == "2.1.13"
-    # Codigos que quedaron libres por la recodificacion: se ofrecen, no se usan.
-    assert "2.1.08" in grupo["codigos_libres"]
-    assert "2.1.11" in grupo["codigos_libres"]
+    assert grupo["suggested_code"] == "2.1.11"
+    assert "2.1.08" not in grupo["codigos_libres"]
 
     # 1.1.01 agrupa caja general, caja chica y caja y bancos. La sugerencia es
     # el siguiente al mayor en uso, se calcule cuando se calcule.

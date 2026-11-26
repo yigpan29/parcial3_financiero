@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ApiError, api } from './api';
 import { Alert, SaveIndicator, Spinner } from './components/common';
+import { NavIcon } from './components/NavIcons';
 import { Analysis } from './pages/Analysis';
 import { Balance } from './pages/Balance';
 import { CashFlow } from './pages/CashFlow';
@@ -106,21 +107,13 @@ export default function App() {
 
   return (
     <div className={`app${navOpen ? '' : ' nav-collapsed'}`}>
-      <div className="brand">
-        <strong>Industrias Plásticas Altamira</strong>
-        <span>Análisis financiero · parcial 3</span>
+      <div className="brand" title="Industrias Plásticas Altamira">
+        <strong className="brand-full">Industrias Plásticas Altamira</strong>
+        <span className="brand-full">Análisis financiero · parcial 3</span>
+        <strong className="brand-mini" aria-hidden="true">IPA</strong>
       </div>
 
       <header className="topbar">
-        <button
-          className="nav-toggle"
-          onClick={toggleNav}
-          aria-expanded={navOpen}
-          aria-controls="menu-lateral"
-          title={navOpen ? 'Ocultar menú lateral' : 'Mostrar menú lateral'}
-        >
-          {navOpen ? '« Ocultar menú' : '☰ Menú'}
-        </button>
         <div className="field">
           <label htmlFor="escenario">Escenario</label>
           <select
@@ -169,15 +162,29 @@ export default function App() {
         </button>
       </header>
 
-      <nav className="nav" id="menu-lateral">
+      <nav className="nav" id="menu-lateral" aria-label="Módulos">
+        <button
+          type="button"
+          className="nav-toggle"
+          onClick={toggleNav}
+          aria-expanded={navOpen}
+          aria-controls="menu-lateral"
+          aria-label={navOpen ? 'Ocultar menú' : 'Mostrar menú'}
+          title={navOpen ? 'Ocultar menú' : 'Mostrar menú'}
+        >
+          <NavIcon name={navOpen ? 'cerrar' : 'abrir'} />
+          <span className="nav-label">Ocultar menú</span>
+        </button>
         <div className="nav-group">Módulos</div>
         {MAIN_NAV.map((item) => (
           <a
             key={item.route}
             href={`#/${item.route}`}
             className={route === item.route ? 'active' : ''}
+            title={item.label}
+            aria-label={item.label}
           >
-            <span className="dot" />{item.label}
+            <NavIcon name={item.route} /><span className="nav-label">{item.label}</span>
           </a>
         ))}
         <div className="nav-group">Herramientas</div>
@@ -186,12 +193,14 @@ export default function App() {
             key={item.route}
             href={`#/${item.route}`}
             className={route === item.route ? 'active' : ''}
+            title={item.label}
+            aria-label={item.label}
           >
-            <span className="dot" />{item.label}
+            <NavIcon name={item.route} /><span className="nav-label">{item.label}</span>
           </a>
         ))}
-        <div className="nav-group">Estado</div>
-        <div style={{ padding: '4px 10px', fontSize: 11.5 }} className="muted">
+        <div className="nav-group nav-status-title">Estado</div>
+        <div style={{ padding: '4px 10px', fontSize: 11.5 }} className="muted nav-status">
           {result
             ? <>Versión de cálculo {result.meta.version_calculo}<br />
                 {result.meta.input_type_label}</>

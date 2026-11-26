@@ -138,21 +138,21 @@
       "previous_code": "2.1.12"
     },
     {
-      "code": "2.1.09.01",
+      "code": "2.1.08.01",
       "debit": "0.00",
       "credit": "520000.00",
       "case_number": 16,
       "previous_code": "2.1.10"
     },
     {
-      "code": "2.1.10",
+      "code": "2.1.09",
       "debit": "0.00",
       "credit": "214000.00",
       "case_number": 23,
       "previous_code": "2.1.11"
     },
     {
-      "code": "2.1.12",
+      "code": "2.1.10",
       "debit": "0.00",
       "credit": "250000.00",
       "case_number": 40,
@@ -257,34 +257,39 @@
       "case_number": 44
     },
     {
-      "code": "6.1.10",
+      "code": "6.1.09",
       "debit": "44000.00",
       "credit": "0.00",
-      "case_number": 21
+      "case_number": 21,
+      "previous_code": "6.1.10"
+    },
+    {
+      "code": "6.1.10",
+      "debit": "382000.00",
+      "credit": "0.00",
+      "case_number": 22,
+      "previous_code": "6.1.11"
     },
     {
       "code": "6.1.11",
-      "debit": "382000.00",
+      "debit": "104000.00",
       "credit": "0.00",
-      "case_number": 22
+      "case_number": 35,
+      "previous_code": "6.1.12"
     },
     {
       "code": "6.1.12",
-      "debit": "104000.00",
+      "debit": "57000.00",
       "credit": "0.00",
-      "case_number": 35
+      "case_number": 38,
+      "previous_code": "6.1.13"
     },
     {
       "code": "6.1.13",
-      "debit": "57000.00",
-      "credit": "0.00",
-      "case_number": 38
-    },
-    {
-      "code": "6.1.14",
       "debit": "70000.00",
       "credit": "0.00",
-      "case_number": 43
+      "case_number": 43,
+      "previous_code": "6.1.14"
     },
     {
       "code": "6.2.01",
@@ -319,11 +324,10 @@
       "case_number": 27
     },
     {
-      "code": "6.10.01",
+      "code": "6.7.01",
       "debit": "38000.00",
       "credit": "0.00",
-      "case_number": 39,
-      "previous_code": "6.7.01"
+      "case_number": 39
     }
   ]
 }

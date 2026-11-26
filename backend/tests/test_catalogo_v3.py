@@ -81,8 +81,8 @@ def test_el_catalogo_esta_ordenado_numerica_y_jerarquicamente(accounts):
     codes = [a.code for a in seed_accounts()]
     assert codes == sorted(codes, key=sort_key)
     # El orden alfabetico del texto pondria 6.10 antes de 6.2.
-    assert codes.index("6.10") > codes.index("6.6")
-    assert codes.index("6.10.01") == codes.index("6.10") + 1
+    assert codes.index("6.7") > codes.index("6.6")
+    assert codes.index("6.7.01") == codes.index("6.7") + 1
     assert sorted(["6.10", "6.2"], key=sort_key) == ["6.2", "6.10"]
 
 
@@ -308,12 +308,10 @@ def test_las_cuentas_del_caso_estan_vinculadas_una_sola_vez(accounts):
 
 
 def test_los_mapeos_confirmados_no_se_vuelven_a_pedir(accounts):
-    """Solo quedan por revisar las cuentas sin tratamiento financiero definido."""
+    """El usuario confirmo las clasificaciones de las doce cuentas restantes."""
     pendientes = sorted(a.code for a in accounts.values() if a.needs_review)
-    assert pendientes == [
-        "1.2.07", "1.2.08", "1.2.09", "1.3.01", "1.3.02", "1.3.03", "2.2.02",
-        "3.1.05.01", "3.1.05.02", "4.3.03", "6.1.07", "6.3.03",
-    ]
+    assert pendientes == []
+    assert all(a.mapping_confirmed for a in accounts.values())
     # Ninguna cuenta con saldo en el caso queda pendiente de revision.
     data = build_dataset()
     for year in (2023, 2024, 2025):
@@ -321,15 +319,29 @@ def test_los_mapeos_confirmados_no_se_vuelven_a_pedir(accounts):
             assert not accounts[code].needs_review, (year, code)
             assert accounts[code].mapping_confirmed, (year, code)
 
-    for code in pendientes:
-        assert accounts[code].note, code
-
-
 def test_los_grupos_no_piden_mapeo(accounts):
     for account in accounts.values():
         if account.is_group:
             assert account.mapping_confirmed is True, account.code
             assert account.report_bucket is None, account.code
+
+
+def test_pasivos_corrientes_sin_saltos_y_con_subcuenta_bancaria(data):
+    accounts = data.accounts
+    directos = [a.code for a in accounts.values() if a.parent_code == "2.1"]
+    assert directos == [f"2.1.{number:02}" for number in range(1, 11)]
+    assert accounts["2.1.08"].is_group
+    assert accounts["2.1.08.01"].parent_code == "2.1.08"
+    assert accounts["2.1.08.01"].case_number == 16
+    assert accounts["2.1.09"].case_number == 23
+    assert accounts["2.1.10"].case_number == 40
+    from app.engine.balance import compute_balance
+
+    for year in (2023, 2024, 2025):
+        rows = compute_balance(data, year)["lines"]
+        pasivos = [row["account_code"] for row in rows
+                   if (row.get("account_code") or "").startswith("2.1.")]
+        assert pasivos == sorted(pasivos, key=sort_key)
 
 
 # ------------------------------------------------------------------ seccion 5
@@ -345,13 +357,16 @@ def test_el_plan_de_migracion_no_hace_reemplazos_globales():
         code for code, caso in anteriores.items()
         if code in nuevos and nuevos[code] != caso
     }
-    assert reutilizados == {"1.1.10", "1.2.12", "1.2.13", "2.1.10", "2.1.12", "6.2.06"}
+    assert reutilizados == {
+        "1.1.10", "1.2.12", "1.2.13", "2.1.09", "2.1.10", "6.2.06",
+        "6.1.09", "6.1.10", "6.1.11", "6.1.12", "6.1.13",
+    }
 
     base = next(r for r in plan["rondas"] if r["version"] == "002_recodificacion_altamira")
     operaciones = [o for o in base["operaciones"] if o["op"] != "drop_group"]
-    assert len(operaciones) == 23
+    assert len(operaciones) == 27
     assert sum(1 for o in operaciones if o["op"] == "merge") == 7
-    assert sum(1 for o in operaciones if o["op"] == "rename") == 15
+    assert sum(1 for o in operaciones if o["op"] == "rename") == 19
     assert sum(1 for o in operaciones if o["op"] == "split") == 1
     # Cada operacion identifica la cuenta del caso que mueve.
     for op in operaciones:
@@ -437,3 +452,248 @@ def test_el_panel_de_validacion_incluye_la_revision_de_duplicidad(data):
     checks = {c["key"] for c in compute_validation(data, 2025, 2024)["checks"]}
     assert "duplicidad" in checks
     assert "agrupadores" not in checks  # no hay saldos sobre agrupadores
+
+
+@pytest.fixture
+def catalog_session():
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.orm import Session
+    from app.models import Base
+
+    connection = create_engine("sqlite://")
+    Base.metadata.create_all(connection)
+    with Session(connection) as session:
+        session.execute(text("CREATE TABLE schema_migrations (version TEXT PRIMARY KEY)"))
+        yield session
+    connection.dispose()
+
+
+def test_actualizar_desde_seeds_conserva_ids_saldos_y_ediciones_posteriores(catalog_session):
+    from sqlalchemy import select, text
+    from app import models
+    from app.recode import realign_catalog
+    from app.seedstore import seed_database
+
+    session = catalog_session
+    seed_database(session)
+    accounts = list(session.scalars(select(models.Account)))
+    by_case = {a.case_number: a for a in accounts if a.case_number is not None}
+    original_ids = {case: account.id for case, account in by_case.items()}
+    # Simula la base anterior a las correcciones, con los mismos ids y saldos.
+    legacy_codes = {16: "2.1.09.01", 23: "2.1.10", 40: "2.1.12",
+                    21: "6.1.10", 22: "6.1.11", 35: "6.1.12",
+                    38: "6.1.13", 43: "6.1.14", 39: "6.10.01"}
+    changes = [(by_case[case], code) for case, code in legacy_codes.items()]
+    changes += [(a, {"2.1.08": "2.1.09", "6.7": "6.10"}[a.code])
+                for a in accounts if a.code in ("2.1.08", "6.7")]
+    for account, _code in changes:
+        account.code = f"temporal-{account.id}"
+    session.flush()
+    for account, code in changes:
+        account.code = code
+    reserve = next(a for a in accounts if a.code == "3.3")
+    reserve.mapping_confirmed = False
+    reserve.needs_review = True
+    session.execute(text("INSERT INTO schema_migrations VALUES ('003_realineacion_catalogo_v3')"))
+
+    keep = models.Account(code="1.1.98", name="Cuenta propia", nature="deudora")
+    remove = models.Account(code="1.1.99", name="Otros activos corrientes del usuario",
+                            nature="deudora")
+    session.add_all([keep, remove])
+    session.flush()
+    period = session.scalar(select(models.Period.id))
+    session.add(models.Balance(period_id=period, account_id=keep.id, debit=Decimal("75")))
+    session.flush()
+    before = [(b.id, b.period_id, b.account_id, b.debit, b.credit)
+              for b in session.scalars(select(models.Balance).order_by(models.Balance.id))]
+    session.add(models.Balance(period_id=period, account_id=remove.id, debit=Decimal("12")))
+    session.flush()
+    removed_id = remove.id
+
+    assert realign_catalog(session)["accion"] == "aplicada"
+    after = [(b.id, b.period_id, b.account_id, b.debit, b.credit)
+             for b in session.scalars(select(models.Balance).order_by(models.Balance.id))]
+    assert after == before
+    assert session.get(models.Account, removed_id) is None
+    assert session.get(models.Account, keep.id).name == "Cuenta propia"
+    for row in seed_accounts():
+        if row.case_number is not None:
+            assert by_case[row.case_number].id == original_ids[row.case_number]
+            assert by_case[row.case_number].code == row.code
+    assert reserve.mapping_confirmed and not reserve.needs_review
+    assert by_case[16].parent_id == session.scalar(
+        select(models.Account.id).where(models.Account.code == "2.1.08"))
+    audit = session.scalar(select(models.AuditLog).where(
+        models.AuditLog.entity_id == str(removed_id), models.AuditLog.action == "eliminar"))
+    assert json.loads(audit.old_value)["saldos"][0]["debit"] == "12.00"
+    session.commit()
+
+    by_case[21].alias = "Nombre editado despues de actualizar"
+    reserve.note = "Nota descriptiva anterior"
+    session.commit()
+    assert realign_catalog(session)["accion"] == "sin_cambios"
+    assert by_case[21].alias == "Nombre editado despues de actualizar"
+    assert reserve.note is None
+
+
+def test_actualizar_seeds_no_ocupa_el_codigo_de_una_cuenta_personalizada(catalog_session):
+    from app import models
+    from app.recode import RecodeError, realign_catalog
+
+    session = catalog_session
+    source = models.Account(code="6.1.10", name="Amortizacion", nature="deudora",
+                            origin="extension_altamira", case_number=21)
+    custom = models.Account(code="6.1.09", name="Cuenta propia", nature="deudora")
+    session.add_all([source, custom])
+    session.flush()
+    with pytest.raises(RecodeError, match="codigo esta ocupado"):
+        realign_catalog(session)
+    assert source.code == "6.1.10"
+    assert custom.code == "6.1.09"
+
+
+@pytest.mark.parametrize("code,bucket,flow,tag", [
+    ("6.1.14", "gasto_operativo", "utilidad_neta", None),
+    ("2.1.11", "pasivo_corriente", "operacion", None),
+    ("1.1.01.04", "activo_corriente", "conciliacion_caja", "caja"),
+    ("2.1.08.02", "pasivo_corriente", "financiamiento", "deuda"),
+    ("3.2.02", "patrimonio", "financiamiento", "capital_adicional"),
+])
+def test_crear_solo_con_codigo_y_nombre_clasifica_y_ubica(
+        catalog_session, code, bucket, flow, tag):
+    from app import store
+    from app.schemas import AccountIn
+    from app.seedstore import upsert_catalog
+
+    session = catalog_session
+    upsert_catalog(session)
+    # La entrada real de la API no exige rubro, flujo ni etiquetas.
+    payload = AccountIn(code=code, name="Cuenta nueva").model_dump()
+    errors, classification = store.validate_new_account(session, payload)
+    assert errors == []
+    created = store.create_account(session, payload, classification)
+    assert created.report_bucket == bucket
+    assert created.cashflow_bucket == flow
+    assert created.mapping_confirmed
+    assert session.get(type(created), created.parent_id).code == code.rsplit(".", 1)[0]
+    if tag:
+        session.expire(created, ["tags"])
+        assert tag in created.tag_list
+    assert classification["path"][-1]["code"] == code.rsplit(".", 1)[0]
+
+
+def test_subcuenta_de_contracuenta_conserva_su_naturaleza(catalog_session):
+    from app import store
+    from app.schemas import AccountIn
+    from app.seedstore import upsert_catalog
+
+    session = catalog_session
+    upsert_catalog(session)
+    payload = AccountIn(code="1.1.10.01", name="Estimacion adicional",
+                        convert_parent_to_general=True).model_dump()
+    errors, classification = store.validate_new_account(session, payload)
+    assert errors == []
+    created = store.create_account(session, payload, classification)
+    assert created.nature == "acreedora"
+    assert created.is_contra
+    assert created.cashflow_bucket == "operacion"
+
+
+def test_codigo_sin_ceros_identifica_una_cuenta_existente(catalog_session):
+    from app import store
+    from app.seedstore import upsert_catalog
+
+    session = catalog_session
+    upsert_catalog(session)
+    classification = store.classify_code(session, "1.1.1.1")
+    assert classification["code"] == "1.1.01.01"
+    assert classification["exists"]
+    errors, _ = store.validate_new_account(session, {"code": "1.1.1.1", "name": "Duplicada"})
+    assert any("ya existe" in error["message"] for error in errors)
+
+
+# --------------------------------------------------------------------------
+# Rubro dudoso: el grupo reparte sus cuentas en varios rubros
+# --------------------------------------------------------------------------
+
+# (codigo libre, rubros que ya usa el grupo, rubro que elige el usuario, flujo)
+GRUPOS_DUDOSOS = [
+    ("1.2.14", {"activo_fijo", "otros_activos"}, "otros_activos", "inversion"),
+    ("3.4.03", {"patrimonio", "cierre_patrimonio"}, "patrimonio", "financiamiento"),
+    ("4.3.05", {"ingreso_operativo", "ingreso_no_operativo"}, "ingreso_no_operativo",
+     "utilidad_neta"),
+    ("4.4.03", {"ingreso_operativo", "contra_ingreso"}, "contra_ingreso", "utilidad_neta"),
+    ("6.4.05", {"gasto_operativo", "isr"}, "isr", "utilidad_neta"),
+]
+
+
+@pytest.mark.parametrize("code,usados,elegido,flujo", GRUPOS_DUDOSOS)
+def test_grupo_con_varios_rubros_pide_elegir_el_rubro(
+        catalog_session, code, usados, elegido, flujo):
+    from app import store
+    from app.seedstore import upsert_catalog
+
+    session = catalog_session
+    upsert_catalog(session)
+    classification = store.classify_code(session, code)
+    assert not classification["exists"], code
+    assert classification["bucket_ambiguous"] is True
+    assert classification["bucket_source"] == "ambiguo"
+    # No se adivina: ni rubro ni flujo propuestos hasta que el usuario elija.
+    assert classification["report_bucket"] is None
+    assert classification["cashflow_bucket"] is None
+    assert set(classification["bucket_options"]) == usados
+    # Los rubros del grupo se ofrecen primero y todos son validos para la raiz.
+    choices = classification["bucket_choices"]
+    assert set(choices[:len(usados)]) == usados
+    assert elegido in choices
+    assert all(b in store.BUCKET_ROOTS[code[0]] for b in choices)
+
+    # Sin elegir rubro la cuenta no se crea, y el error trae las opciones.
+    errors, _ = store.validate_new_account(session, {"code": code, "name": "Cuenta nueva"})
+    error = next(e for e in errors if e["field"] == "report_bucket")
+    assert "mas de un rubro" in error["message"]
+    assert error["options"] == choices
+
+
+@pytest.mark.parametrize("code,usados,elegido,flujo", GRUPOS_DUDOSOS)
+def test_rubro_elegido_en_grupo_dudoso_se_guarda_y_queda_confirmado(
+        catalog_session, code, usados, elegido, flujo):
+    from app import store
+    from app.schemas import AccountIn
+    from app.seedstore import upsert_catalog
+
+    session = catalog_session
+    upsert_catalog(session)
+    payload = AccountIn(code=code, name="Cuenta nueva", report_bucket=elegido).model_dump()
+    errors, classification = store.validate_new_account(session, payload)
+    assert errors == []
+    created = store.create_account(session, payload, classification)
+    assert created.report_bucket == elegido
+    assert created.cashflow_bucket == flujo
+    assert created.mapping_confirmed
+
+
+def test_rubro_elegido_en_grupo_dudoso_debe_ser_compatible_con_la_raiz(catalog_session):
+    from app import store
+    from app.seedstore import upsert_catalog
+
+    session = catalog_session
+    upsert_catalog(session)
+    errors, _ = store.validate_new_account(
+        session, {"code": "1.2.14", "name": "Cuenta nueva", "report_bucket": "pasivo_corriente"})
+    assert any("no es compatible" in e["message"] for e in errors)
+
+
+@pytest.mark.parametrize("code", ["6.1.14", "2.1.11", "1.1.01.04", "2.1.08.02", "3.2.02"])
+def test_grupo_con_un_solo_rubro_se_clasifica_sin_preguntar(catalog_session, code):
+    from app import store
+    from app.seedstore import upsert_catalog
+
+    session = catalog_session
+    upsert_catalog(session)
+    classification = store.classify_code(session, code)
+    assert classification["bucket_ambiguous"] is False
+    assert classification["bucket_choices"] == []
+    assert classification["report_bucket"] is not None
+    assert classification["bucket_source"] in ("herencia", "hermanos")

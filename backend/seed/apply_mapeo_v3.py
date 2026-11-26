@@ -314,8 +314,8 @@ def build_migration_plan(mapeo: dict, original_rows, extension_rows) -> dict:
     return {
         "source": "mapeo_catalogo_actualizado_v3.json",
         "note": ("Migracion por identidad de cuenta del caso Altamira. No se hacen "
-                 "reemplazos globales de codigos: 1.2.12, 1.1.10, 2.1.10, 2.1.12, "
-                 "1.2.13 y 6.2.06 se reutilizan con otro significado. Las rondas se "
+                 "reemplazos globales de codigos: 1.2.12, 1.1.10, 2.1.09, 2.1.10, "
+                 "1.2.13, 6.1.09 a 6.1.13 y 6.2.06 se reutilizan con otro significado. Las rondas se "
                  "aplican en orden y una sola vez."),
         "reglas": list(mapeo.get("reglas_integracion") or ()),
         "codigos_mixtos": list(mapeo.get("codigos_mixtos") or ()),
@@ -351,6 +351,7 @@ def main(argv: List[str]) -> int:
             if row["alias"] and row["case_number"] is not None
         ],
         "accounts": extension_rows,
+        "excluded_custom_accounts": list(mapeo.get("excluded_custom_accounts") or ()),
     })
     write_json(SEED_DIR / "migracion_altamira.json", plan)
     for name, block in balances.items():

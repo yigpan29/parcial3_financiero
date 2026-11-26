@@ -11,14 +11,15 @@ falten.
 Reglas (secciones 5 y 6 del encargo):
 
   * la migracion se hace por identidad contable, nunca por reemplazo global de
-    codigos: 1.1.10, 1.2.12, 1.2.13, 2.1.10, 2.1.12 y 6.2.06 se reutilizan con
+    codigos: 1.1.10, 1.2.12, 1.2.13, 2.1.09, 2.1.10, 6.1.09 a 6.1.13 y
+    6.2.06 se reutilizan con
     otro significado, de modo que renombrar por texto corrompería los saldos;
   * la identidad de cada cuenta del caso es su numero de cuenta
     (``case_number``); antes de mover nada se comprueba que la fila de origen
     sea realmente esa cuenta;
   * los importes no se modifican: solo cambia la cuenta a la que apuntan;
-  * las cuentas creadas por el usuario (``origin = 'personalizada'``) no se
-    tocan;
+  * las cuentas creadas por el usuario (``origin = 'personalizada'``) se
+    conservan salvo las exclusiones expresas declaradas en el seed;
   * todas las operaciones quedan en ``audit_log``.
 
 Operaciones del plan (``seed/migracion_altamira.json``):
@@ -36,13 +37,14 @@ Operaciones del plan (``seed/migracion_altamira.json``):
 
 from __future__ import annotations
 
+import json
 from typing import Dict, List, Optional
 
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from . import models
-from .seedload import migration_plan, seed_accounts
+from .seedload import migration_plan, seed_accounts, seed_payload
 
 # Version de la primera ronda. Las demas vienen del plan
 # (seed/migracion_altamira.json) y se aplican en orden, cada una una sola vez.
@@ -52,7 +54,7 @@ VERSION = "002_recodificacion_altamira"
 # sobrescribe las ediciones del catalogo hechas por el usuario: para volver al
 # mapeo original esta el restablecimiento explicito del caso. Cambiar la
 # codificacion del catalogo exige subir esta version.
-REALIGN_VERSION = "003_realineacion_catalogo_v3"
+REALIGN_VERSION = "005_clasificaciones_confirmadas"
 
 # Prefijo temporal que libera los codigos anteriores antes de reasignarlos. Sin
 # el, un renombrado podria chocar con el codigo que otra cuenta aun ocupa.
@@ -211,6 +213,11 @@ def _apply_round(session: Session, ronda: dict, *, force: bool = False) -> dict:
             continue
         if account.origin == "personalizada":
             report["omitidas"].append({**op, "motivo": "cuenta creada por el usuario"})
+            continue
+        if op["op"] == "drop_group" and (
+                not account.is_group or account.name != op["name"]):
+            report["omitidas"].append({
+                **op, "motivo": "el codigo ya corresponde a otra cuenta"})
             continue
         if op["op"] != "drop_group" and account.case_number != op["case_number"]:
             # Identidad contable distinta: no se toca.
@@ -399,12 +406,83 @@ def _apply_round(session: Session, ronda: dict, *, force: bool = False) -> dict:
     return report
 
 
+def _align_seed_codes(session: Session, rows: Dict[str, dict]) -> None:
+    """Alinea identidades existentes con el seed conservando ids e importes."""
+    accounts = list(session.scalars(select(models.Account)))
+    by_case = {a.case_number: a for a in accounts
+               if a.case_number is not None and a.origin != "personalizada"}
+    by_code = {a.code: a for a in accounts}
+    changes = []
+    for code, row in rows.items():
+        account = by_case.get(row.get("case_number"))
+        if account is None and row["is_group"] and row["origin"] == "extension_altamira":
+            matches = [a for a in accounts if a.is_group and a.name == row["name"]
+                       and a.origin == row["origin"]]
+            if len(matches) > 1:
+                raise RecodeError(f"Hay varios grupos con el nombre {row['name']}")
+            account = matches[0] if matches else None
+        if account is not None and account.code != code:
+            changes.append((account, code))
+
+    moving = {a.id for a, _code in changes}
+    for account, code in changes:
+        occupied = by_code.get(code)
+        if occupied is not None and occupied.id not in moving:
+            raise RecodeError(
+                f"No se puede mover {account.name} a {code}: el codigo esta ocupado")
+    if not changes:
+        return
+
+    postgres = session.get_bind().dialect.name == "postgresql"
+    if postgres:
+        session.execute(text("ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_code_format"))
+    for account, code in changes:
+        models.record_audit(session, "accounts", account.id, "recodificar", field="code",
+                            old_value=account.code, new_value=code,
+                            context="codificacion confirmada en los seeds del catalogo")
+        account.code = TEMP + str(account.id)
+    session.flush()
+    for account, code in changes:
+        account.code = code
+    session.flush()
+    if postgres:
+        session.execute(text(CODE_FORMAT_CONSTRAINT))
+
+
+def _remove_excluded_custom_accounts(session: Session) -> None:
+    """Retira solo las cuentas adicionales cuya eliminacion fue solicitada."""
+    names = seed_payload()["catalog_altamira"].get("excluded_custom_accounts") or []
+    accounts = list(session.scalars(select(models.Account).where(
+        models.Account.origin == "personalizada", models.Account.name.in_(names))))
+    for account in accounts:
+        if session.scalar(select(models.Account.id).where(
+                models.Account.parent_id == account.id).limit(1)) is not None:
+            raise RecodeError(f"No se retira {account.name}: conserva subcuentas")
+        snapshot = {"cuenta": {c.name: getattr(account, c.name)
+                               for c in account.__table__.columns}}
+        for model, key in ((models.Balance, "saldos"),
+                           (models.CashflowMovement, "movimientos"),
+                           (models.AccountTag, "etiquetas")):
+            records = list(session.scalars(select(model).where(model.account_id == account.id)))
+            snapshot[key] = [{c.name: getattr(r, c.name) for c in model.__table__.columns}
+                             for r in records]
+            if model is not models.AccountTag:
+                for record in records:
+                    session.delete(record)
+        models.record_audit(session, "accounts", account.id, "eliminar",
+                            old_value=json.dumps(snapshot, default=str, ensure_ascii=False),
+                            context="cuenta adicional retirada por solicitud del usuario")
+        session.delete(account)
+    session.flush()
+
+
 def realign_catalog(session: Session, *, force: bool = False) -> dict:
     """Realinea el catalogo del seed con el mapeo v3, una sola vez.
 
     Actualiza nombres, tipo de cuenta, jerarquia y mapeo financiero de las
-    cuentas que provienen de los seeds. No toca las cuentas creadas por el
-    usuario ni ningun saldo: los importes y las ediciones de datos se conservan.
+    cuentas que provienen de los seeds. Los cambios de codigo conservan los ids
+    y saldos existentes. Las cuentas personalizadas se conservan, salvo las
+    exclusiones expresas declaradas en el seed por solicitud del usuario.
 
     Se aplica una unica vez y queda registrada en ``schema_migrations``. A
     partir de entonces, reiniciar el entorno no sobrescribe las ediciones del
@@ -412,6 +490,20 @@ def realign_catalog(session: Session, *, force: bool = False) -> dict:
     restablecimiento explicito del caso base.
     """
     if already_applied(session, REALIGN_VERSION) and not force:
+        # Las notas descriptivas pertenecen a los seeds. Actualizarlas no
+        # requiere realinear de nuevo los campos editables del catalogo.
+        rows = _seed_rows()
+        for account in session.scalars(select(models.Account)):
+            row = rows.get(account.code)
+            if row is None or account.origin == "personalizada":
+                continue
+            note = row.get("note")
+            if account.note != note:
+                models.record_audit(session, "accounts", account.id, "editar", field="note",
+                                    old_value=account.note, new_value=note,
+                                    context="nota descriptiva actualizada desde el seed")
+                account.note = note
+        session.flush()
         return {"accion": "sin_cambios", "version": REALIGN_VERSION,
                 "actualizadas": 0, "creadas": 0,
                 "total": session.scalar(
@@ -420,6 +512,8 @@ def realign_catalog(session: Session, *, force: bool = False) -> dict:
     from .seedstore import _apply_seed_fields  # import local: evita un ciclo
 
     seed_payload_rows = _seed_rows()
+    _remove_excluded_custom_accounts(session)
+    _align_seed_codes(session, seed_payload_rows)
     by_code = _by_code(session)
     updated: List[str] = []
     created: List[str] = []
@@ -463,8 +557,6 @@ def realign_catalog(session: Session, *, force: bool = False) -> dict:
 
 
 def _seed_rows() -> Dict[str, dict]:
-    from .seedload import seed_payload
-
     payload = seed_payload()
     rows = payload["catalog_original"]["accounts"] + payload["catalog_altamira"]["accounts"]
     return {row["code"]: row for row in rows}

@@ -424,9 +424,15 @@ def test_cuenta_nueva_con_impacto_en_flujo(client, sandbox):
     assert created.status_code == 201, created.text
     account = created.json()["account"]
     account_id = account["id"]
-    # Sin tratamiento de flujo declarado, el mapeo queda incompleto a proposito.
-    assert account["cashflow_bucket"] is None
-    assert account["mapping_confirmed"] is False
+    # El codigo propone operacion. Se vacia manualmente para comprobar que
+    # la validacion sigue detectando una clasificacion incompleta.
+    assert account["cashflow_bucket"] == "operacion"
+    assert account["mapping_confirmed"] is True
+    cleared = client.patch(f"/api/accounts/{account_id}", json={
+        "cashflow_bucket": None, "mapping_confirmed": False,
+    })
+    assert cleared.status_code == 200
+    assert cleared.json()["account"]["cashflow_bucket"] is None
 
     client.post(f"/api/periods/{period_2024['id']}/accounts", json={"codes": [code]})
     client.post(f"/api/periods/{period_2025['id']}/accounts", json={"codes": [code]})

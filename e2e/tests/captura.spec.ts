@@ -71,7 +71,7 @@ test('pegar un rango desde Excel mapeado por código guarda el lote completo',
   async ({ page }) => {
     await pasteRange(
       cell(page, 'Debe', 'Gastos pagados por anticipado'),
-      '1.1.07\t80000\t0\n6.1.12\t120000\t0',
+      '1.1.07\t80000\t0\n6.1.11\t120000\t0',
     );
 
     await expect(cell(page, 'Debe', 'Gastos pagados por anticipado'))
@@ -91,12 +91,12 @@ test('T19 · si una fila del rango es inválida no se guarda ninguna', async ({ 
 
   await pasteRange(
     cell(page, 'Debe', 'Gastos pagados por anticipado'),
-    '1.1.07\t80000\t0\n6.1.12\tabc\t0',
+    '1.1.07\t80000\t0\n6.1.11\tabc\t0',
   );
 
   await expect.poll(() => mensajes.length, { timeout: 10_000 }).toBeGreaterThan(0);
   expect(mensajes[0]).toContain('No se guardó ninguna fila del rango pegado');
-  expect(mensajes[0]).toContain('6.1.12');
+  expect(mensajes[0]).toContain('6.1.11');
 
   await expect(cell(page, 'Debe', 'Gastos pagados por anticipado'))
     .toHaveValue('72,000.00');
@@ -154,23 +154,18 @@ test('T23 y T25 · agregar una cuenta del catálogo, sin duplicar ni inventar sa
     await expect(repetida.getByRole('checkbox')).toBeDisabled();
   });
 
-test('T24 · crear una cuenta nueva con el código sugerido y clasificación automática',
+test('T24 - crear una cuenta con codigo completo y nombre',
   async ({ page, request, sandbox }) => {
     await page.getByRole('button', { name: '+ Agregar cuenta' }).click();
     const picker = page.locator('.picker');
     await picker.getByRole('button', { name: 'Crear cuenta nueva' }).click();
 
-    await picker.getByPlaceholder('6', { exact: true }).fill('6.1');
-    await picker.getByRole('button', { name: 'Sugerir siguiente código' }).click();
-
-    const codigo = picker.getByPlaceholder('6.1.15');
-    await expect(codigo).toHaveValue(/^6\.1\.\d{2}$/);
-    const nuevoCodigo = await codigo.inputValue();
-
-    await expect(picker.getByText('Vista previa de clasificación')).toBeVisible();
-    await expect(picker.getByText('Raíz: 6 · Gastos')).toBeVisible();
-    await expect(picker.getByText('grupo válido')).toBeVisible();
-    await expect(picker.getByText('Naturaleza habitual: deudora')).toBeVisible();
+    const suggested = await request.get('/api/accounts/suggest?prefix=6.1');
+    const nuevoCodigo = (await suggested.json()).suggested_code as string;
+    await picker.getByLabel('Código completo', { exact: true }).fill(nuevoCodigo);
+    await expect(picker.getByText('Ubicación automática')).toBeVisible();
+    await expect(picker.locator('.account-breadcrumb')).toContainText('Gastos administrativos');
+    await expect(picker.locator('select:visible')).toHaveCount(0);
 
     await picker.getByPlaceholder('Nombre de la cuenta').fill('Capacitación del personal');
     await picker.getByRole('button', { name: 'Crear y agregar al período' }).click();

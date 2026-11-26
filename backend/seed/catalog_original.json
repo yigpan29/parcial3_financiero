@@ -836,9 +836,9 @@
       "tags": [
         "activo_fijo_bruto"
       ],
-      "mapping_confirmed": false,
-      "needs_review": true,
-      "note": "Separar adquisiciones no monetarias y bajas si existen.",
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -862,9 +862,9 @@
       "tags": [
         "activo_fijo_bruto"
       ],
-      "mapping_confirmed": false,
-      "needs_review": true,
-      "note": "Separar adquisiciones no monetarias y bajas si existen.",
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -888,9 +888,9 @@
       "tags": [
         "intangibles_brutos"
       ],
-      "mapping_confirmed": false,
-      "needs_review": true,
-      "note": "Solo desembolsos capitalizables; separar movimientos no monetarios.",
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -1090,10 +1090,10 @@
       "active": true,
       "report_bucket": "otros_activos",
       "tags": [],
-      "mapping_confirmed": false,
-      "needs_review": true,
-      "note": "Verificar reconocimiento como activo y naturaleza del desembolso; no inferir flujo solo del saldo.",
-      "cashflow_bucket": null
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
+      "cashflow_bucket": "operacion"
     },
     {
       "code": "1.3.02",
@@ -1114,10 +1114,10 @@
       "active": true,
       "report_bucket": "otros_activos",
       "tags": [],
-      "mapping_confirmed": false,
-      "needs_review": true,
-      "note": "Verificar reconocimiento como activo y naturaleza del desembolso; no inferir flujo solo del saldo.",
-      "cashflow_bucket": null
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
+      "cashflow_bucket": "operacion"
     },
     {
       "code": "1.3.03",
@@ -1138,10 +1138,10 @@
       "active": true,
       "report_bucket": "otros_activos",
       "tags": [],
-      "mapping_confirmed": false,
-      "needs_review": true,
-      "note": "Verificar reconocimiento como activo y naturaleza del desembolso; no inferir flujo solo del saldo.",
-      "cashflow_bucket": null
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
+      "cashflow_bucket": "inversion"
     },
     {
       "code": "2",
@@ -1644,9 +1644,9 @@
       "tags": [
         "deuda"
       ],
-      "mapping_confirmed": false,
-      "needs_review": true,
-      "note": "Separar movimientos no monetarios.",
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
       "cashflow_bucket": "financiamiento"
     },
     {
@@ -1768,10 +1768,10 @@
       "tags": [
         "resultado_ejercicio"
       ],
-      "mapping_confirmed": false,
-      "needs_review": true,
-      "note": "No duplicar resultado calculado en cierre.",
-      "cashflow_bucket": "sin_flujo"
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
+      "cashflow_bucket": "cierre_sin_flujo"
     },
     {
       "code": "3.1.05.02",
@@ -1794,10 +1794,10 @@
       "tags": [
         "resultado_ejercicio"
       ],
-      "mapping_confirmed": false,
-      "needs_review": true,
-      "note": "No duplicar resultado calculado en cierre.",
-      "cashflow_bucket": "sin_flujo"
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
+      "cashflow_bucket": "cierre_sin_flujo"
     },
     {
       "code": "3.2",
@@ -1848,7 +1848,7 @@
       ],
       "mapping_confirmed": true,
       "needs_review": false,
-      "note": "Capital (patrimonio): se presenta en el balance general cuando hay saldo registrado. Sin flujo de efectivo ni calculo automatico de reserva.",
+      "note": null,
       "cashflow_bucket": "sin_flujo"
     },
     {
@@ -2404,9 +2404,9 @@
       "active": true,
       "report_bucket": "ingreso_no_operativo",
       "tags": [],
-      "mapping_confirmed": false,
-      "needs_review": true,
-      "note": "Confirmar si recuperación corresponde a actividad ordinaria o reversión de costo.",
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3282,9 +3282,9 @@
       "tags": [
         "depreciacion_amortizacion"
       ],
-      "mapping_confirmed": false,
-      "needs_review": true,
-      "note": "Separar depreciación y amortización si se requieren individualmente.",
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
       "cashflow_bucket": "ajuste_no_monetario"
     },
     {
@@ -3526,10 +3526,10 @@
       "active": true,
       "report_bucket": "gasto_no_operativo",
       "tags": [],
-      "mapping_confirmed": false,
-      "needs_review": true,
-      "note": "Separar interés, principal y depreciación; no sumar todo como arrendamiento fijo.",
-      "cashflow_bucket": null
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
+      "cashflow_bucket": "utilidad_neta"
     },
     {
       "code": "6.4",

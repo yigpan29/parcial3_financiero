@@ -98,13 +98,21 @@ El alcance se indica en *Catálogo de cuentas* → *Editar* → *Alcance del sal
    Excel original que el caso no usa), marque una o varias y confirme. Las cuentas ya
    agregadas aparecen bloqueadas. Las filas nuevas entran **sin saldo**: usted decide el
    importe.
-2. **Crear cuenta nueva.** Escriba una raíz o grupo (por ejemplo `6`) y pulse *Sugerir
-   siguiente código*; luego ponga el nombre. El sistema deduce jerarquía, padre,
-   naturaleza y rubro, y muestra una vista previa. Solo pide lo indispensable que no pueda
-   deducir. Al guardar, la cuenta queda en el catálogo, disponible para otros períodos y
-   escenarios, y se agrega al período actual.
+2. **Crear cuenta nueva.** Escriba el **código completo** (por ejemplo `6.1.14`) y el
+   **nombre**. El sistema muestra dónde quedará la cuenta y propone automáticamente
+   rubro, naturaleza, flujo y etiquetas a partir de su ubicación. Los ajustes manuales
+   están en *Ajustar clasificación (opcional)*. Si el código ya existe, puede agregar esa
+   cuenta al período directamente. Al guardar, la cuenta queda disponible para otros
+   períodos y escenarios, y se agrega al período actual sin saldo inicial.
 
-   La sugerencia propone el siguiente código del grupo. Si el grupo tiene huecos, se los
+   **Cuando el rubro es dudoso.** En los grupos donde las cuentas se reparten en más de un
+   rubro (por ejemplo `1.2`, con activos fijos y otros activos; `4.4`, con ventas y
+   devoluciones; `6.4`, con gastos e ISR) el código no basta para decidir. El sistema no
+   adivina: muestra el aviso *Elige el rubro de esta cuenta* y una lista con los rubros que
+   ya usa el grupo primero. Hasta que elija uno no se puede crear la cuenta. El
+   tratamiento de flujo se completa según el rubro elegido.
+
+   En *No sé qué código usar* puede pedir el siguiente código del grupo. Si tiene huecos, se los
    muestra aparte como *códigos libres* y usted elige: no se reutilizan solos, porque un
    código liberado pudo pertenecer antes a otra cuenta. Para colgar una subcuenta de una
    cuenta específica hay que convertirla en cuenta general, lo que se le pide de forma

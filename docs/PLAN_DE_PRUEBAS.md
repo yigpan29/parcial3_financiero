@@ -55,7 +55,7 @@ contra valores escritos a mano en los reportes.
 | Qué se verifica | Dónde |
 |---|---|
 | Los códigos son exactamente los del mapeo, sin duplicados ni padres ausentes | `test_catalogo_v3.py::test_los_codigos_son_exactamente_los_del_mapeo` · `::test_no_hay_codigos_duplicados_y_todo_padre_existe` |
-| Orden numérico y jerárquico por segmento (6.10 después de 6.6) | `test_catalogo_v3.py::test_el_catalogo_esta_ordenado_numerica_y_jerarquicamente` · `test_api_catalogo_v3.py::test_el_catalogo_llega_ordenado_numerica_y_jerarquicamente` |
+| Orden numérico y jerárquico por segmento (6.7 después de 6.6) | `test_catalogo_v3.py::test_el_catalogo_esta_ordenado_numerica_y_jerarquicamente` · `test_api_catalogo_v3.py::test_el_catalogo_llega_ordenado_numerica_y_jerarquicamente` |
 | Se conservan las 154 cuentas del Excel, 5.4 Costos industriales y 2.2.04 Bonos | `test_catalogo_v3.py::test_se_conservan_las_cuentas_del_excel_y_los_grupos_pedidos` |
 | Las 50 cuentas del caso están vinculadas una sola vez | `test_catalogo_v3.py::test_las_cuentas_del_caso_estan_vinculadas_una_sola_vez` · `test_api_catalogo_v3.py::test_el_catalogo_pasa_sus_propias_validaciones` |
 | Una cuenta general admite saldo directo y conserva subcuentas | `test_catalogo_v3.py::test_las_cuentas_generales_admiten_saldo_y_subcuentas` · `test_api_catalogo_v3.py::test_una_cuenta_general_admite_saldo_directo` |
@@ -69,6 +69,9 @@ contra valores escritos a mano en los reportes.
 | Nombre del Excel arriba y nombre de Altamira debajo | `test_catalogo_v3.py::test_nombre_principal_del_excel_y_nombre_de_altamira_debajo` · `test_api_catalogo_v3.py::test_los_reportes_traen_el_nombre_de_altamira_como_segunda_linea` · `escenarios.spec.ts` |
 | Búsqueda por código, nombre original y nombre de Altamira | `test_api_catalogo_v3.py::test_se_busca_por_codigo_nombre_original_y_nombre_de_altamira` · `escenarios.spec.ts` |
 | Un alias no crea una cuenta independiente | `test_catalogo_v3.py::test_un_alias_no_crea_una_cuenta_independiente` |
+| Un grupo con varios rubros no propone uno: pide elegirlo y ofrece las opciones | `test_catalogo_v3.py::test_grupo_con_varios_rubros_pide_elegir_el_rubro` |
+| El rubro elegido en un grupo dudoso se guarda, completa el flujo y queda confirmado | `test_catalogo_v3.py::test_rubro_elegido_en_grupo_dudoso_se_guarda_y_queda_confirmado` · `::test_rubro_elegido_en_grupo_dudoso_debe_ser_compatible_con_la_raiz` |
+| Un grupo con un solo rubro se clasifica sin preguntar | `test_catalogo_v3.py::test_grupo_con_un_solo_rubro_se_clasifica_sin_preguntar` |
 | Los mapeos ya definidos no se vuelven a pedir; quedan los que requieren revisión | `test_catalogo_v3.py::test_los_mapeos_confirmados_no_se_vuelven_a_pedir` |
 | Migración por identidad, sin reemplazos globales de código | `test_catalogo_v3.py::test_el_plan_de_migracion_no_hace_reemplazos_globales` |
 | Los importes de Altamira no cambian de valor, solo de código | `test_catalogo_v3.py::test_los_importes_de_altamira_no_cambian_de_valor` · `::test_la_balanza_2025_sigue_cuadrando` |

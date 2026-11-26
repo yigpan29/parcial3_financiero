@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from . import models
 from .engine.dataset import (
+    BUCKET_LABELS,
     CASHFLOW_BY_TAG,
     NOMINAL_BUCKETS,
     Account as EngineAccount,
@@ -27,6 +28,31 @@ from .engine.dataset import (
 
 CODE_RE = re.compile(r"^[1-6](\.\d{1,2})*$")
 CANONICAL_RE = re.compile(r"^[1-6](\.\d{1,2})(\.\d{2})*$")
+
+# Rubros que admite cada raiz del catalogo, en el orden en que se ofrecen.
+BUCKET_ROOTS = {
+    "1": ("activo_corriente", "activo_fijo", "otros_activos"),
+    "2": ("pasivo_corriente", "pasivo_largo"),
+    "3": ("patrimonio", "cierre_patrimonio"),
+    "4": ("ingreso_operativo", "contra_ingreso", "ingreso_no_operativo"),
+    "5": ("costo_ventas",),
+    "6": ("gasto_operativo", "gasto_no_operativo", "isr"),
+}
+
+# Tratamiento de flujo por omision segun el rubro.
+CASHFLOW_BY_BUCKET = {
+    "activo_corriente": "operacion", "activo_fijo": "inversion",
+    "otros_activos": "inversion", "pasivo_corriente": "operacion",
+    "pasivo_largo": "financiamiento", "patrimonio": "financiamiento",
+    "cierre_patrimonio": "cierre_sin_flujo",
+}
+
+
+def default_cashflow(bucket: Optional[str]) -> Optional[str]:
+    """Flujo por omision de un rubro; las cuentas de resultados van a la utilidad."""
+    if not bucket:
+        return None
+    return CASHFLOW_BY_BUCKET.get(bucket, "utilidad_neta" if bucket in NOMINAL_BUCKETS else None)
 
 
 # --------------------------------------------------------------------------
@@ -174,6 +200,10 @@ def canonical_code(raw: str) -> str:
     code = (raw or "").strip()
     while code.endswith("."):
         code = code[:-1]
+    if CODE_RE.fullmatch(code):
+        parts = code.split(".")
+        code = ".".join(str(int(part)) if index < 2 else f"{int(part):02d}"
+                        for index, part in enumerate(parts))
     return code
 
 
@@ -193,6 +223,7 @@ def validate_code(code: str) -> List[dict]:
 
 def classify_code(session: Session, code: str) -> dict:
     """Deduce jerarquia, padre, naturaleza y rubro a partir del catalogo."""
+    code = canonical_code(code)
     by_code = accounts_by_code(session)
     by_id = {a.id: a for a in by_code.values()}
     segments = code.split(".")
@@ -209,18 +240,65 @@ def classify_code(session: Session, code: str) -> dict:
             break
         probe = by_id.get(probe.parent_id) if probe.parent_id else None
 
-    # Rubro de los hermanos imputables, solo si todos coinciden: nunca se adopta
-    # el rubro de un hermano cualquiera. Las etiquetas y el tratamiento de flujo
-    # son propios de cada cuenta y no se heredan (anexo B.2): se preguntan.
+    # Se usan coincidencias de la familia, nunca un hermano arbitrario.
     sibling_bucket = None
+    family = []
+    family_buckets: List[str] = []
     if parent is not None:
-        buckets = {
-            candidate.report_bucket for candidate in by_code.values()
-            if candidate.parent_id == parent.id and not candidate.is_group
-            and candidate.report_bucket
-        }
-        if len(buckets) == 1:
-            sibling_bucket = next(iter(buckets))
+        family = [a for a in by_code.values() if a.active and not a.is_group
+                  and a.code.startswith(parent.code + ".")]
+        family_buckets = sorted({
+            candidate.report_bucket for candidate in family if candidate.report_bucket
+        })
+        if len(family_buckets) == 1:
+            sibling_bucket = family_buckets[0]
+    # Si la familia reparte sus cuentas en varios rubros, el codigo no basta
+    # para saber en cual cae la cuenta nueva: no se adivina, se pide elegir.
+    ambiguous = inherited is None and len(family_buckets) > 1
+
+    section = ".".join(segments[:2])
+    section_buckets = {
+        "1.1": "activo_corriente", "1.2": "activo_fijo", "1.3": "otros_activos",
+        "2.1": "pasivo_corriente", "2.2": "pasivo_largo",
+        "6.3": "gasto_no_operativo", "6.7": "gasto_no_operativo",
+    }
+    root_buckets = {"1": "otros_activos", "2": "pasivo_corriente", "3": "patrimonio",
+                    "4": "ingreso_operativo", "5": "costo_ventas", "6": "gasto_operativo"}
+    if inherited:
+        bucket, bucket_source = inherited, "herencia"
+    elif sibling_bucket:
+        bucket, bucket_source = sibling_bucket, "hermanos"
+    elif ambiguous:
+        bucket, bucket_source = None, "ambiguo"
+    elif section_buckets.get(section):
+        bucket, bucket_source = section_buckets[section], "seccion"
+    else:
+        bucket, bucket_source = root_buckets.get(segments[0]), "raiz"
+    # Rubros que el usuario puede elegir: los que ya usa el grupo y, despues,
+    # el resto de los que admite la raiz.
+    root_choices = BUCKET_ROOTS.get(segments[0], ())
+    bucket_choices = ([b for b in family_buckets if b in root_choices]
+                      + [b for b in root_choices if b not in family_buckets]) if ambiguous else []
+    source = parent if parent and not parent.is_group else None
+    tags = (list(source.tag_list) if source else
+            sorted(set.intersection(*(set(a.tag_list) for a in family))) if family else [])
+    flows = {a.cashflow_bucket for a in family if a.cashflow_bucket}
+    cashflow = source.cashflow_bucket if source else next(iter(flows)) if len(flows) == 1 else None
+    if ambiguous:
+        # El flujo depende del rubro que se elija: se completa despues.
+        cashflow = None
+    if not cashflow:
+        cashflow = next((CASHFLOW_BY_TAG[t] for t in tags if t in CASHFLOW_BY_TAG), None)
+    if not cashflow:
+        cashflow = default_cashflow(bucket)
+    normal_nature = "deudora" if segments[0] in ("1", "5", "6") else "acreedora"
+    natures = {a.nature for a in family}
+    nature = source.nature if source else next(iter(natures)) if len(natures) == 1 else normal_nature
+    path = []
+    for index in range(1, len(segments)):
+        ancestor = by_code.get(".".join(segments[:index]))
+        if ancestor:
+            path.append({"code": ancestor.code, "name": ancestor.display_name})
     return {
         "code": code,
         "level": len(segments),
@@ -236,13 +314,21 @@ def classify_code(session: Session, code: str) -> dict:
         "parent_kind": parent.kind if parent else None,
         "root_code": segments[0],
         "root_name": root.display_name if root else None,
-        "nature": "deudora" if segments[0] in ("1", "5", "6") else "acreedora",
-        "report_bucket": sibling_bucket or inherited,
-        "cashflow_bucket": None,
-        "suggested_tags": [],
+        "nature": nature,
+        "is_contra": nature != normal_nature,
+        "report_bucket": bucket,
+        # ambiguo: el grupo usa varios rubros y el usuario debe elegir uno.
+        "bucket_source": bucket_source,
+        "bucket_ambiguous": ambiguous,
+        "bucket_options": family_buckets if ambiguous else [],
+        "bucket_choices": bucket_choices,
+        "cashflow_bucket": cashflow,
+        "suggested_tags": tags,
+        "path": path,
         "canonical_ok": bool(CANONICAL_RE.match(code)),
         "exists": code in by_code,
         "existing_name": by_code[code].display_name if code in by_code else None,
+        "existing_allows_balance": by_code[code].allows_balance if code in by_code else False,
     }
 
 
@@ -348,7 +434,7 @@ def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], d
         errors.append({
             "field": "code",
             "message": (f"El grupo padre {classification['parent_code']} no existe. "
-                        "Pendiente 1 del PRD: no se crean grupos padre automaticamente."),
+                        "Use el codigo de un grupo existente para ubicar la cuenta."),
         })
     elif not classification["parent_allows_children"]:
         # La cuenta padre es especifica. No se la convierte en silencio: la
@@ -368,46 +454,53 @@ def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], d
     is_group = bool(payload.get("is_group"))
     bucket = payload.get("report_bucket") or classification["report_bucket"]
     if not is_group and not bucket:
-        errors.append({
-            "field": "report_bucket",
-            "message": ("No se pudo deducir el rubro financiero desde el catalogo: "
-                        "indiquelo para poder calcular los reportes."),
-        })
+        if classification.get("bucket_ambiguous"):
+            options = classification["bucket_options"]
+            labels = ", ".join(BUCKET_LABELS.get(b, b) for b in options)
+            errors.append({
+                "field": "report_bucket",
+                "message": (f"Las cuentas de {classification['parent_code']} usan mas de un "
+                            f"rubro ({labels}): elija el rubro de la cuenta nueva."),
+                "options": classification["bucket_choices"],
+            })
+        else:
+            errors.append({
+                "field": "report_bucket",
+                "message": ("No se pudo deducir el rubro financiero desde el catalogo: "
+                            "indiquelo para poder calcular los reportes."),
+            })
 
     root = code.split(".")[0]
     expected_nature = "deudora" if root in ("1", "5", "6") else "acreedora"
-    nature = payload.get("nature") or expected_nature
+    contra = payload.get("is_contra")
+    if contra is None:
+        contra = classification["is_contra"]
+    nature = payload.get("nature") or (
+        ("acreedora" if expected_nature == "deudora" else "deudora") if contra else expected_nature)
     if nature not in ("deudora", "acreedora"):
         errors.append({"field": "nature", "message": "Naturaleza invalida."})
 
-    bucket_roots = {
-        "1": {"activo_corriente", "activo_fijo", "otros_activos"},
-        "2": {"pasivo_corriente", "pasivo_largo"},
-        "3": {"patrimonio", "cierre_patrimonio"},
-        "4": {"ingreso_operativo", "contra_ingreso", "ingreso_no_operativo"},
-        "5": {"costo_ventas"},
-        "6": {"gasto_operativo", "gasto_no_operativo", "isr"},
-    }
-    if bucket and bucket not in bucket_roots.get(root, set()):
+    if bucket and bucket not in BUCKET_ROOTS.get(root, ()):
         errors.append({
             "field": "report_bucket",
             "message": (f"El rubro {bucket} no es compatible con la raiz {root} "
                         f"({classification['root_name']})."),
         })
 
-    # Tratamiento de flujo: lo que indique el usuario, si no lo que impliquen las
-    # etiquetas elegidas (anexo B.2) y, para cuentas nominales, integra la utilidad
-    # neta. Una cuenta de balance sin clasificacion de flujo queda con el mapeo
-    # incompleto y el panel de validacion lo marca si recibe saldo.
-    tags = list(payload.get("tags") or [])
+    # Los ajustes explicitos prevalecen sobre la propuesta del codigo.
+    tags = list(payload["tags"] if payload.get("tags") is not None
+                else classification["suggested_tags"])
     cashflow = payload.get("cashflow_bucket") or None
     if not cashflow:
         for tag in tags:
             if tag in CASHFLOW_BY_TAG:
                 cashflow = CASHFLOW_BY_TAG[tag]
                 break
-    if not cashflow and bucket in NOMINAL_BUCKETS:
-        cashflow = "utilidad_neta"
+    if not cashflow and bucket == classification["report_bucket"]:
+        cashflow = classification["cashflow_bucket"]
+    if not cashflow:
+        # Rubro elegido por el usuario (o ajustado): flujo por omision del rubro.
+        cashflow = default_cashflow(bucket)
 
     allows_children = bool(payload.get("allows_children")) or is_group
     scope = payload.get("balance_scope")
@@ -419,6 +512,7 @@ def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], d
         scope = "indeterminado"
     classification["resolved"] = {
         "nature": nature,
+        "is_contra": nature != expected_nature,
         "report_bucket": bucket,
         "cashflow_bucket": cashflow,
         "is_group": is_group,
@@ -446,7 +540,7 @@ def create_account(session: Session, payload: dict, classification: dict) -> mod
         allows_children=resolved["allows_children"],
         balance_scope=resolved["balance_scope"],
         nature=resolved["nature"],
-        is_contra=bool(payload.get("is_contra")),
+        is_contra=resolved["is_contra"],
         report_bucket=resolved["report_bucket"],
         cashflow_bucket=resolved["cashflow_bucket"],
         active=True,

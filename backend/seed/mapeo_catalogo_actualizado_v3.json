@@ -1,5 +1,5 @@
 {
-  "descripcion": "Catálogo original integrado con las 50 cuentas de Altamira según la nueva codificación del usuario. Los códigos reutilizados mantienen nombre_original y alias_altamira. Los nodos mixtos requieren soporte explícito; los mapeos no Altamira conservan sus estados de revisión originales. No contiene saldos. Nombre principal: Excel original cuando existe; nombre_altamira: segunda línea de presentación si es diferente. Orden jerárquico numérico. Revisión posterior: las cuentas 5, 12 y 34 se registran en subcuentas específicas (1.1.01.03, 1.2.11.05 y 5.4.03) y sus padres vuelven a ser agrupadores puros.",
+  "descripcion": "Catálogo original integrado con las 50 cuentas de Altamira según la nueva codificación del usuario. Los códigos reutilizados mantienen nombre_original y alias_altamira. Los nodos mixtos requieren soporte explícito; las doce clasificaciones adicionales quedaron confirmadas por el usuario. No contiene saldos. Nombre principal: Excel original cuando existe; nombre_altamira: segunda línea de presentación si es diferente. Orden jerárquico numérico. Revisión posterior: las cuentas 5, 12 y 34 se registran en subcuentas específicas (1.1.01.03, 1.2.11.05 y 5.4.03) y sus padres vuelven a ser agrupadores puros.",
   "cuentas": [
     {
       "codigo": "1",
@@ -686,9 +686,9 @@
       "etiquetas": [
         "activo_fijo_bruto"
       ],
-      "mapeo_confirmado": false,
-      "requiere_revision": true,
-      "nota": "Separar adquisiciones no monetarias y bajas si existen.",
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
       "nombre_original": "Propiedad y equipo en arrendamiento financiero"
     },
     {
@@ -703,9 +703,9 @@
       "etiquetas": [
         "activo_fijo_bruto"
       ],
-      "mapeo_confirmado": false,
-      "requiere_revision": true,
-      "nota": "Separar adquisiciones no monetarias y bajas si existen.",
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
       "nombre_original": "Activos por derecho de uso"
     },
     {
@@ -720,9 +720,9 @@
       "etiquetas": [
         "intangibles_brutos"
       ],
-      "mapeo_confirmado": false,
-      "requiere_revision": true,
-      "nota": "Solo desembolsos capitalizables; separar movimientos no monetarios.",
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
       "nombre_original": "Proyectos de software en desarrollo"
     },
     {
@@ -912,11 +912,11 @@
       "padre": "1.3",
       "naturaleza": "deudora",
       "rubro": "otros_activos",
-      "cashflow_bucket": null,
+      "cashflow_bucket": "operacion",
       "etiquetas": [],
-      "mapeo_confirmado": false,
-      "requiere_revision": true,
-      "nota": "Verificar reconocimiento como activo y naturaleza del desembolso; no inferir flujo solo del saldo.",
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
       "nombre_original": "Gastos preoperativos"
     },
     {
@@ -927,11 +927,11 @@
       "padre": "1.3",
       "naturaleza": "deudora",
       "rubro": "otros_activos",
-      "cashflow_bucket": null,
+      "cashflow_bucket": "operacion",
       "etiquetas": [],
-      "mapeo_confirmado": false,
-      "requiere_revision": true,
-      "nota": "Verificar reconocimiento como activo y naturaleza del desembolso; no inferir flujo solo del saldo.",
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
       "nombre_original": "Seguros de largo plazo pagados por anticipado"
     },
     {
@@ -942,11 +942,11 @@
       "padre": "1.3",
       "naturaleza": "deudora",
       "rubro": "otros_activos",
-      "cashflow_bucket": null,
+      "cashflow_bucket": "inversion",
       "etiquetas": [],
-      "mapeo_confirmado": false,
-      "requiere_revision": true,
-      "nota": "Verificar reconocimiento como activo y naturaleza del desembolso; no inferir flujo solo del saldo.",
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
       "nombre_original": "Costos de implementación y puesta en marcha"
     },
     {
@@ -1286,7 +1286,7 @@
       "nombre_original": "Anticipos recibidos de clientes"
     },
     {
-      "codigo": "2.1.09",
+      "codigo": "2.1.08",
       "nombre": "Documentos por pagar",
       "nombre_altamira": null,
       "tipo": "grupo",
@@ -1300,10 +1300,10 @@
       "nota": null
     },
     {
-      "codigo": "2.1.09.01",
+      "codigo": "2.1.08.01",
       "nombre": "Documentos por pagar (préstamo bancario a corto plazo)",
       "nombre_altamira": null,
-      "padre": "2.1.09",
+      "padre": "2.1.08",
       "nota": null,
       "tipo": "imputable",
       "naturaleza": "acreedora",
@@ -1319,7 +1319,7 @@
       "alias_altamira": "Documentos por pagar (préstamo bancario a corto plazo)"
     },
     {
-      "codigo": "2.1.10",
+      "codigo": "2.1.09",
       "nombre": "Gastos acumulados por pagar",
       "nombre_altamira": null,
       "padre": "2.1",
@@ -1338,7 +1338,7 @@
       "alias_altamira": "Gastos acumulados por pagar"
     },
     {
-      "codigo": "2.1.12",
+      "codigo": "2.1.10",
       "nombre": "Porción corriente de la deuda a largo plazo",
       "nombre_altamira": null,
       "padre": "2.1",
@@ -1405,9 +1405,9 @@
       "etiquetas": [
         "deuda"
       ],
-      "mapeo_confirmado": false,
-      "requiere_revision": true,
-      "nota": "Separar movimientos no monetarios.",
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
       "nombre_original": "Obligaciones por arrendamientos financieros"
     },
     {
@@ -1520,13 +1520,13 @@
       "padre": "3.1.05",
       "naturaleza": "acreedora",
       "rubro": "patrimonio",
-      "cashflow_bucket": "sin_flujo_directo",
+      "cashflow_bucket": "cierre_sin_flujo",
       "etiquetas": [
         "resultado_ejercicio"
       ],
-      "mapeo_confirmado": false,
-      "requiere_revision": true,
-      "nota": "No duplicar resultado calculado en cierre.",
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
       "nombre_original": "Utilidad del ejercicio"
     },
     {
@@ -1537,13 +1537,13 @@
       "padre": "3.1.05",
       "naturaleza": "deudora",
       "rubro": "patrimonio",
-      "cashflow_bucket": "sin_flujo_directo",
+      "cashflow_bucket": "cierre_sin_flujo",
       "etiquetas": [
         "resultado_ejercicio"
       ],
-      "mapeo_confirmado": false,
-      "requiere_revision": true,
-      "nota": "No duplicar resultado calculado en cierre.",
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
       "nombre_original": "Pérdida del ejercicio"
     },
     {
@@ -1598,7 +1598,7 @@
       ],
       "mapeo_confirmado": true,
       "requiere_revision": false,
-      "nota": "Capital (patrimonio): se presenta en el balance general cuando hay saldo registrado. Sin flujo de efectivo ni calculo automatico de reserva.",
+      "nota": null,
       "nombre_original": "Reservas legales"
     },
     {
@@ -1978,9 +1978,9 @@
       "rubro": "ingreso_no_operativo",
       "cashflow_bucket": "utilidad_neta",
       "etiquetas": [],
-      "mapeo_confirmado": false,
-      "requiere_revision": true,
-      "nota": "Confirmar si recuperación corresponde a actividad ordinaria o reversión de costo.",
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
       "nombre_original": "Recuperación de costos"
     },
     {
@@ -2670,9 +2670,9 @@
       "etiquetas": [
         "depreciacion_amortizacion"
       ],
-      "mapeo_confirmado": false,
-      "requiere_revision": true,
-      "nota": "Separar depreciación y amortización si se requieren individualmente.",
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
       "nombre_original": "Depreciación y amortización de activos administrativos"
     },
     {
@@ -2691,7 +2691,7 @@
       "nombre_original": "Mantenimiento de oficinas"
     },
     {
-      "codigo": "6.1.10",
+      "codigo": "6.1.09",
       "nombre": "Gasto por amortización de intangibles",
       "nombre_altamira": null,
       "padre": "6.1",
@@ -2710,7 +2710,7 @@
       "alias_altamira": "Gasto por amortización de intangibles"
     },
     {
-      "codigo": "6.1.11",
+      "codigo": "6.1.10",
       "nombre": "Gasto por depreciación",
       "nombre_altamira": null,
       "padre": "6.1",
@@ -2729,7 +2729,7 @@
       "alias_altamira": "Gasto por depreciación"
     },
     {
-      "codigo": "6.1.12",
+      "codigo": "6.1.11",
       "nombre": "Mantenimiento",
       "nombre_altamira": null,
       "padre": "6.1",
@@ -2748,7 +2748,7 @@
       "alias_altamira": "Mantenimiento"
     },
     {
-      "codigo": "6.1.13",
+      "codigo": "6.1.12",
       "nombre": "Otros gastos generales",
       "nombre_altamira": null,
       "padre": "6.1",
@@ -2767,7 +2767,7 @@
       "alias_altamira": "Otros gastos generales"
     },
     {
-      "codigo": "6.1.14",
+      "codigo": "6.1.13",
       "nombre": "Seguros",
       "nombre_altamira": null,
       "padre": "6.1",
@@ -2960,11 +2960,11 @@
       "padre": "6.3",
       "naturaleza": "deudora",
       "rubro": "gasto_no_operativo",
-      "cashflow_bucket": null,
+      "cashflow_bucket": "utilidad_neta",
       "etiquetas": [],
-      "mapeo_confirmado": false,
-      "requiere_revision": true,
-      "nota": "Separar interés, principal y depreciación; no sumar todo como arrendamiento fijo.",
+      "mapeo_confirmado": true,
+      "requiere_revision": false,
+      "nota": null,
       "nombre_original": "Gastos por arrendamientos financieros"
     },
     {
@@ -3182,7 +3182,7 @@
       "nombre_original": "Ajustes y regularizaciones de ITBMS"
     },
     {
-      "codigo": "6.10",
+      "codigo": "6.7",
       "nombre": "Pérdidas extraordinarias",
       "nombre_altamira": null,
       "tipo": "grupo",
@@ -3196,10 +3196,10 @@
       "nota": null
     },
     {
-      "codigo": "6.10.01",
+      "codigo": "6.7.01",
       "nombre": "Pérdidas extraordinarias",
       "nombre_altamira": null,
-      "padre": "6.10",
+      "padre": "6.7",
       "nota": null,
       "tipo": "imputable",
       "naturaleza": "deudora",
@@ -3309,7 +3309,7 @@
     {
       "numero_pdf": 16,
       "codigo_anterior": "2.1.10",
-      "codigo_nuevo": "2.1.09.01",
+      "codigo_nuevo": "2.1.08.01",
       "nombre": "Documentos por pagar (préstamo bancario a corto plazo)"
     },
     {
@@ -3339,19 +3339,19 @@
     {
       "numero_pdf": 21,
       "codigo_anterior": "6.1.10",
-      "codigo_nuevo": "6.1.10",
+      "codigo_nuevo": "6.1.09",
       "nombre": "Gasto por amortización de intangibles"
     },
     {
       "numero_pdf": 22,
       "codigo_anterior": "6.1.11",
-      "codigo_nuevo": "6.1.11",
+      "codigo_nuevo": "6.1.10",
       "nombre": "Gasto por depreciación"
     },
     {
       "numero_pdf": 23,
       "codigo_anterior": "2.1.11",
-      "codigo_nuevo": "2.1.10",
+      "codigo_nuevo": "2.1.09",
       "nombre": "Gastos acumulados por pagar"
     },
     {
@@ -3423,7 +3423,7 @@
     {
       "numero_pdf": 35,
       "codigo_anterior": "6.1.12",
-      "codigo_nuevo": "6.1.12",
+      "codigo_nuevo": "6.1.11",
       "nombre": "Mantenimiento"
     },
     {
@@ -3441,19 +3441,19 @@
     {
       "numero_pdf": 38,
       "codigo_anterior": "6.1.13",
-      "codigo_nuevo": "6.1.13",
+      "codigo_nuevo": "6.1.12",
       "nombre": "Otros gastos generales"
     },
     {
       "numero_pdf": 39,
       "codigo_anterior": "6.7.01",
-      "codigo_nuevo": "6.10.01",
+      "codigo_nuevo": "6.7.01",
       "nombre": "Pérdidas extraordinarias"
     },
     {
       "numero_pdf": 40,
       "codigo_anterior": "2.1.13",
-      "codigo_nuevo": "2.1.12",
+      "codigo_nuevo": "2.1.10",
       "nombre": "Porción corriente de la deuda a largo plazo"
     },
     {
@@ -3471,7 +3471,7 @@
     {
       "numero_pdf": 43,
       "codigo_anterior": "6.1.14",
-      "codigo_nuevo": "6.1.14",
+      "codigo_nuevo": "6.1.13",
       "nombre": "Seguros"
     },
     {
@@ -3516,6 +3516,9 @@
       "codigo_nuevo": "4.4.01",
       "nombre": "Ventas brutas"
     }
+  ],
+  "excluded_custom_accounts": [
+    "Otros activos corrientes del usuario"
   ],
   "codigos_mixtos": [
     "2.1.03",

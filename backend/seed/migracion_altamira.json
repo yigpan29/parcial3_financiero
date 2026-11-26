@@ -1,6 +1,6 @@
 {
   "source": "mapeo_catalogo_actualizado_v3.json",
-  "note": "Migracion por identidad de cuenta del caso Altamira. No se hacen reemplazos globales de codigos: 1.2.12, 1.1.10, 2.1.10, 2.1.12, 1.2.13 y 6.2.06 se reutilizan con otro significado. Las rondas se aplican en orden y una sola vez.",
+  "note": "Migracion por identidad de cuenta del caso Altamira. No se hacen reemplazos globales de codigos: 1.2.12, 1.1.10, 2.1.09, 2.1.10, 1.2.13, 6.1.09 a 6.1.13 y 6.2.06 se reutilizan con otro significado. Las rondas se aplican en orden y una sola vez.",
   "reglas": [
     "Migrar por identidad de cuenta Altamira, no por reemplazo global de códigos: varios códigos anteriores se reutilizan con otro significado. Ejecutar en transacción y validar referencias de saldos, seeds y fórmulas.",
     "Nodos mixtos: admitir saldo directo independiente de subtotales de hijos, o usar identificador interno de movimiento separado manteniendo el código visible. No sumar subtotales como movimientos.",
@@ -109,7 +109,7 @@
     {
       "numero_pdf": 16,
       "codigo_anterior": "2.1.10",
-      "codigo_nuevo": "2.1.09.01",
+      "codigo_nuevo": "2.1.08.01",
       "nombre": "Documentos por pagar (préstamo bancario a corto plazo)"
     },
     {
@@ -139,19 +139,19 @@
     {
       "numero_pdf": 21,
       "codigo_anterior": "6.1.10",
-      "codigo_nuevo": "6.1.10",
+      "codigo_nuevo": "6.1.09",
       "nombre": "Gasto por amortización de intangibles"
     },
     {
       "numero_pdf": 22,
       "codigo_anterior": "6.1.11",
-      "codigo_nuevo": "6.1.11",
+      "codigo_nuevo": "6.1.10",
       "nombre": "Gasto por depreciación"
     },
     {
       "numero_pdf": 23,
       "codigo_anterior": "2.1.11",
-      "codigo_nuevo": "2.1.10",
+      "codigo_nuevo": "2.1.09",
       "nombre": "Gastos acumulados por pagar"
     },
     {
@@ -223,7 +223,7 @@
     {
       "numero_pdf": 35,
       "codigo_anterior": "6.1.12",
-      "codigo_nuevo": "6.1.12",
+      "codigo_nuevo": "6.1.11",
       "nombre": "Mantenimiento"
     },
     {
@@ -241,19 +241,19 @@
     {
       "numero_pdf": 38,
       "codigo_anterior": "6.1.13",
-      "codigo_nuevo": "6.1.13",
+      "codigo_nuevo": "6.1.12",
       "nombre": "Otros gastos generales"
     },
     {
       "numero_pdf": 39,
       "codigo_anterior": "6.7.01",
-      "codigo_nuevo": "6.10.01",
+      "codigo_nuevo": "6.7.01",
       "nombre": "Pérdidas extraordinarias"
     },
     {
       "numero_pdf": 40,
       "codigo_anterior": "2.1.13",
-      "codigo_nuevo": "2.1.12",
+      "codigo_nuevo": "2.1.10",
       "nombre": "Porción corriente de la deuda a largo plazo"
     },
     {
@@ -271,7 +271,7 @@
     {
       "numero_pdf": 43,
       "codigo_anterior": "6.1.14",
-      "codigo_nuevo": "6.1.14",
+      "codigo_nuevo": "6.1.13",
       "nombre": "Seguros"
     },
     {
@@ -445,14 +445,14 @@
           "op": "rename",
           "case_number": 16,
           "from": "2.1.10",
-          "to": "2.1.09.01",
+          "to": "2.1.08.01",
           "name": "Documentos por pagar (préstamo bancario a corto plazo)"
         },
         {
           "op": "rename",
           "case_number": 23,
           "from": "2.1.11",
-          "to": "2.1.10",
+          "to": "2.1.09",
           "name": "Gastos acumulados por pagar"
         },
         {
@@ -466,8 +466,43 @@
           "op": "rename",
           "case_number": 40,
           "from": "2.1.13",
-          "to": "2.1.12",
+          "to": "2.1.10",
           "name": "Porción corriente de la deuda a largo plazo"
+        },
+        {
+          "op": "rename",
+          "case_number": 21,
+          "from": "6.1.10",
+          "to": "6.1.09",
+          "name": "Gasto por amortización de intangibles"
+        },
+        {
+          "op": "rename",
+          "case_number": 22,
+          "from": "6.1.11",
+          "to": "6.1.10",
+          "name": "Gasto por depreciación"
+        },
+        {
+          "op": "rename",
+          "case_number": 35,
+          "from": "6.1.12",
+          "to": "6.1.11",
+          "name": "Mantenimiento"
+        },
+        {
+          "op": "rename",
+          "case_number": 38,
+          "from": "6.1.13",
+          "to": "6.1.12",
+          "name": "Otros gastos generales"
+        },
+        {
+          "op": "rename",
+          "case_number": 43,
+          "from": "6.1.14",
+          "to": "6.1.13",
+          "name": "Seguros"
         },
         {
           "op": "rename",
@@ -477,10 +512,13 @@
           "name": "Sueldos y comisiones de ventas"
         },
         {
-          "op": "rename",
-          "case_number": 39,
-          "from": "6.7.01",
-          "to": "6.10.01",
+          "op": "drop_group",
+          "code": "2.1.09",
+          "name": "Documentos por pagar"
+        },
+        {
+          "op": "drop_group",
+          "code": "6.10",
           "name": "Pérdidas extraordinarias"
         }
       ]

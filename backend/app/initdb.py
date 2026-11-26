@@ -65,8 +65,8 @@ def main() -> int:
             #    vez, en la misma transaccion: no duplica ni sobrescribe datos.
             recoded = recode(session)
             # 2. Realineacion del catalogo del seed (nombres, tipo de cuenta,
-            #    jerarquia y mapeo financiero). No toca saldos ni cuentas del
-            #    usuario.
+            #    jerarquia y mapeo financiero). Conserva los saldos por id y
+            #    retira solo las cuentas adicionales excluidas expresamente.
             realigned = realign_catalog(session)
             # 3. Carga inicial idempotente del caso base.
             report = seed_database(session)

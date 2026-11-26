@@ -97,15 +97,7 @@ export function Catalog() {
 
   return (
     <>
-      <PageHead
-        title="Catálogo de cuentas"
-        description={
-          'Catálogo jerárquico extensible. Incluye todas las cuentas de las hojas Reales y '
-          + 'Nominales del Excel original, las extensiones industriales del caso y las '
-          + 'cuentas personalizadas. El catálogo es independiente de los períodos: tener '
-          + 'una cuenta aquí no implica un saldo.'
-        }
-      />
+      <PageHead title="Catálogo de cuentas" />
 
       {message ? (
         <Alert level="ok" title="Guardado">
