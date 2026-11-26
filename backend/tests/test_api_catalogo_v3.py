@@ -317,8 +317,11 @@ def test_la_sugerencia_usa_el_siguiente_codigo_del_grupo(client):
 def test_crear_subcuenta_bajo_una_cuenta_general(client, sandbox):
     """Una cuenta general admite subcuentas sin perder su saldo directo."""
     period = period_of(sandbox, 2025)
+    parent = account(client, "3.2.01")
+    enabled = client.patch(f"/api/accounts/{parent['id']}", json={"allows_children": True})
+    assert enabled.status_code == 200, enabled.text
     code = client.get("/api/accounts/suggest",
-                      params={"prefix": "3.2"}).json()["suggested_code"]
+                      params={"prefix": "3.2.01"}).json()["suggested_code"]
     response = client.post("/api/accounts", json={
         "code": code, "name": "Aporte de prueba",
         "report_bucket": "patrimonio", "cashflow_bucket": "financiamiento",
@@ -326,12 +329,15 @@ def test_crear_subcuenta_bajo_una_cuenta_general(client, sandbox):
     })
     assert response.status_code == 201, response.text
     created = response.json()["account"]
-    assert created["parent_code"] == "3.2"
+    assert created["parent_code"] == "3.2.01"
     # La cuenta general sigue admitiendo su saldo directo.
     assert account(client, "3.2")["allows_balance"] is True
 
     client.delete(f"/api/periods/{period['id']}/balances/{code}")
     assert client.delete(f"/api/accounts/{created['id']}").json()["accion"] == "eliminada"
+    restored = client.patch(f"/api/accounts/{parent['id']}",
+                            json={"allows_children": False, "balance_scope": None})
+    assert restored.status_code == 200, restored.text
 
 
 def test_crear_subcuenta_bajo_una_cuenta_especifica_exige_conversion(client):

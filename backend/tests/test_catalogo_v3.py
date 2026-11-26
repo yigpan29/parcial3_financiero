@@ -553,11 +553,11 @@ def test_actualizar_seeds_no_ocupa_el_codigo_de_una_cuenta_personalizada(catalog
 
 
 @pytest.mark.parametrize("code,bucket,flow,tag", [
-    ("6.1.14", "gasto_operativo", "utilidad_neta", None),
-    ("2.1.11", "pasivo_corriente", "operacion", None),
+    ("6.1.01.01", "gasto_operativo", "utilidad_neta", None),
+    ("2.1.01.01", "pasivo_corriente", "operacion", None),
     ("1.1.01.04", "activo_corriente", "conciliacion_caja", "caja"),
     ("2.1.08.02", "pasivo_corriente", "financiamiento", "deuda"),
-    ("3.2.02", "patrimonio", "financiamiento", "capital_adicional"),
+    ("3.2.01.01", "patrimonio", "financiamiento", "capital_adicional"),
 ])
 def test_crear_solo_con_codigo_y_nombre_clasifica_y_ubica(
         catalog_session, code, bucket, flow, tag):
@@ -568,7 +568,7 @@ def test_crear_solo_con_codigo_y_nombre_clasifica_y_ubica(
     session = catalog_session
     upsert_catalog(session)
     # La entrada real de la API no exige rubro, flujo ni etiquetas.
-    payload = AccountIn(code=code, name="Cuenta nueva").model_dump()
+    payload = AccountIn(code=code, name="Cuenta nueva", convert_parent_to_general=True).model_dump()
     errors, classification = store.validate_new_account(session, payload)
     assert errors == []
     created = store.create_account(session, payload, classification)
@@ -659,12 +659,25 @@ def test_grupo_con_varios_rubros_pide_elegir_el_rubro(
 @pytest.mark.parametrize("code,usados,elegido,flujo", GRUPOS_DUDOSOS)
 def test_rubro_elegido_en_grupo_dudoso_se_guarda_y_queda_confirmado(
         catalog_session, code, usados, elegido, flujo):
-    from app import store
+    from app import models, store
     from app.schemas import AccountIn
     from app.seedstore import upsert_catalog
 
     session = catalog_session
     upsert_catalog(session)
+    # El alta actual exige cuatro segmentos. Prepara una cuenta principal
+    # de tres niveles cuya familia reparte los rubros de este escenario.
+    ancestor = store.accounts_by_code(session)[code.rsplit(".", 1)[0]]
+    nature = "deudora" if code[0] in "156" else "acreedora"
+    parent = models.Account(code=code, name="Grupo mixto de prueba", parent_id=ancestor.id,
+                            is_group=True, allows_children=True, nature=nature)
+    session.add(parent)
+    session.flush()
+    for index, bucket in enumerate(sorted(usados), 1):
+        session.add(models.Account(code=f"{code}.{index:02}", name=f"Detalle {index}",
+                                   parent_id=parent.id, nature=nature, report_bucket=bucket))
+    session.flush()
+    code += ".03"
     payload = AccountIn(code=code, name="Cuenta nueva", report_bucket=elegido).model_dump()
     errors, classification = store.validate_new_account(session, payload)
     assert errors == []

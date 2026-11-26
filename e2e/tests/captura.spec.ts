@@ -154,18 +154,22 @@ test('T23 y T25 · agregar una cuenta del catálogo, sin duplicar ni inventar sa
     await expect(repetida.getByRole('checkbox')).toBeDisabled();
   });
 
-test('T24 - crear una cuenta con codigo completo y nombre',
+test('T24 - crear una cuenta guiada con cuatro segmentos y nombre',
   async ({ page, request, sandbox }) => {
     await page.getByRole('button', { name: '+ Agregar cuenta' }).click();
     const picker = page.locator('.picker');
     await picker.getByRole('button', { name: 'Crear cuenta nueva' }).click();
 
-    const suggested = await request.get('/api/accounts/suggest?prefix=6.1');
+    await picker.getByRole('combobox', { name: 'Tipo de cuenta', exact: true }).selectOption('6');
+    await picker.getByRole('combobox', { name: 'Grupo', exact: true }).selectOption('6.1');
+    await picker.getByRole('combobox', { name: 'Cuenta principal', exact: true }).selectOption('6.1.01');
+    const suggested = await request.get('/api/accounts/suggest?prefix=6.1.01');
     const nuevoCodigo = (await suggested.json()).suggested_code as string;
-    await picker.getByLabel('Código completo', { exact: true }).fill(nuevoCodigo);
+    await expect(picker.getByTestId('account-code-preview')).toHaveText(nuevoCodigo);
+    await expect(picker.getByRole('textbox', { name: /^Segmento/ })).toHaveCount(4);
     await expect(picker.getByText('Ubicación automática')).toBeVisible();
     await expect(picker.locator('.account-breadcrumb')).toContainText('Gastos administrativos');
-    await expect(picker.locator('select:visible')).toHaveCount(0);
+    await picker.getByRole('checkbox', { name: /Permitir subcuentas en 6.1.01/ }).check();
 
     await picker.getByPlaceholder('Nombre de la cuenta').fill('Capacitación del personal');
     await picker.getByRole('button', { name: 'Crear y agregar al período' }).click();
@@ -182,4 +186,9 @@ test('T24 - crear una cuenta con codigo completo y nombre',
     await expect(kpi(page, 'kpi-uaii')).toHaveText('478,000.00');  // 518,000 - 40,000
 
     await removeAccount(request, sandbox.periods[2025], nuevoCodigo);
+    const parentRows = await request.get('/api/accounts?query=6.1.01');
+    const parent = (await parentRows.json()).accounts.find((a: { code: string }) => a.code === '6.1.01');
+    await request.patch(`/api/accounts/${parent.id}`, {
+      data: { allows_children: false, balance_scope: null },
+    });
   });

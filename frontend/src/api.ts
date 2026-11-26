@@ -53,6 +53,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export interface Meta {
   version_calculo: string;
   report_buckets: Record<string, string>;
+  report_bucket_roots: Record<string, string[]>;
   debit_side_buckets: string[];
   cashflow_buckets: Record<string, string>;
   input_types: Record<string, string>;

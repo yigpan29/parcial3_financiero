@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from .. import models, store
 from ..db import get_session
 from ..engine import CALC_VERSION, RATIO_DEFS
-from ..engine.account_rules import CASHFLOW_LABELS, TAGS
+from ..engine.account_rules import BUCKET_ROOTS, CASHFLOW_LABELS, TAGS
 from ..engine.dataset import (
     BALANCE_SCOPE_LABELS,
     BUCKET_LABELS,
@@ -46,6 +46,7 @@ def meta():
     return clean({
         "version_calculo": CALC_VERSION,
         "report_buckets": BUCKET_LABELS,
+        "report_bucket_roots": BUCKET_ROOTS,
         "debit_side_buckets": sorted(DEBIT_SIDE_BUCKETS),
         "cashflow_buckets": CASHFLOW_LABELS,
         "input_types": INPUT_TYPE_LABELS,
@@ -66,8 +67,8 @@ def meta():
             "semaforo": "Favorable si iguala o mejora la referencia; amarillo hasta 10%; rojo sobre 10%.",
             "redondeo": "Dos decimales al presentar; precision superior en el calculo interno.",
             "cuentas_generales": (
-                "El caso Altamira presenta muchas cuentas de forma general: el ultimo nivel "
-                "de codificacion no es obligatorio. Una cuenta general admite saldo directo "
+                "Las cuentas existentes del caso pueden tener menos de cuatro segmentos. "
+                "Las cuentas nuevas requieren cuatro. Una cuenta general admite saldo directo "
                 "y conserva sus subcuentas; tener subcuentas no la vuelve invalida."),
             "duplicidad": (
                 "Si el saldo de una cuenta general ya incluye el de sus subcuentas, estas no "

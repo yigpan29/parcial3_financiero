@@ -6,7 +6,6 @@ definitivos por su cuenta.
 
 from __future__ import annotations
 
-import re
 from decimal import Decimal
 from typing import Dict, List, Optional, Tuple
 
@@ -15,6 +14,9 @@ from sqlalchemy.orm import Session
 
 from . import models
 from .engine.account_rules import BUCKET_ROOTS, prepare_account_patch, validate_account_mapping
+from .engine.account_codes import (
+    CANONICAL_RE, canonical_code, next_child_codes, validate_code, validate_new_account_code,
+)
 from .engine.dataset import (
     BUCKET_LABELS,
     CASHFLOW_BY_TAG,
@@ -26,9 +28,6 @@ from .engine.dataset import (
     Period as EnginePeriod,
     ProductSale as EngineProduct,
 )
-
-CODE_RE = re.compile(r"^[1-6](\.\d{1,2})*$")
-CANONICAL_RE = re.compile(r"^[1-6](\.\d{1,2})(\.\d{2})*$")
 
 # Tratamiento de flujo por omision segun el rubro.
 CASHFLOW_BY_BUCKET = {
@@ -187,31 +186,6 @@ def load_dataset(session: Session, scenario_id: int) -> Dataset:
 # Catalogo: codigos, sugerencias y creacion validada (RF-01A, RF-02)
 # --------------------------------------------------------------------------
 
-def canonical_code(raw: str) -> str:
-    code = (raw or "").strip()
-    while code.endswith("."):
-        code = code[:-1]
-    if CODE_RE.fullmatch(code):
-        parts = code.split(".")
-        code = ".".join(str(int(part)) if index < 2 else f"{int(part):02d}"
-                        for index, part in enumerate(parts))
-    return code
-
-
-def validate_code(code: str) -> List[dict]:
-    errors = []
-    if not code:
-        errors.append({"field": "code", "message": "El codigo es obligatorio."})
-        return errors
-    if not CODE_RE.match(code):
-        errors.append({
-            "field": "code",
-            "message": ("Codigo invalido. Use raiz 1 a 6 y segmentos numericos separados "
-                        "por punto, por ejemplo 1.1.05.04."),
-        })
-    return errors
-
-
 def classify_code(session: Session, code: str) -> dict:
     """Deduce jerarquia, padre, naturaleza y rubro a partir del catalogo."""
     code = canonical_code(code)
@@ -297,6 +271,10 @@ def classify_code(session: Session, code: str) -> dict:
         "parent_name": parent.display_name if parent else None,
         "parent_secondary_name": parent.secondary_name if parent else None,
         "parent_exists": parent is not None,
+        "hierarchy_active": all(
+            by_code.get(".".join(segments[:index])) is not None
+            and by_code[".".join(segments[:index])].active
+            for index in range(1, len(segments))),
         "parent_is_group": bool(parent and parent.is_group),
         # Una cuenta general admite subcuentas sin dejar de recibir saldos: lo
         # que decide si se puede crear la subcuenta es allows_children, no
@@ -350,23 +328,27 @@ def suggest_next_code(session: Session, prefix: str) -> dict:
         for a in sorted(children, key=lambda a: code_sort_key(a.code))
         if a.allows_children
     ]
-    # Ancho del segmento: un digito en el segundo nivel (1.1, 6.10) y dos a
-    # partir del tercero (1.1.05). El numero manda, no el texto: en el grupo 6
-    # el ultimo codigo es 6.10 y el siguiente es 6.11, no 6.07.
-    dotted = prefix.count(".") >= 1
-    width = 2 if dotted else 1
-    used = set()
-    highest = 0
-    for child in children:
-        last = child.code.rsplit(".", 1)[-1]
-        if last.isdigit():
-            if dotted:
-                width = max(width, len(last))
-            highest = max(highest, int(last))
-            used.add(int(last))
-    suggestion = f"{prefix}.{str(highest + 1).zfill(width)}"
-    free = [f"{prefix}.{str(n).zfill(width)}"
-            for n in range(1, highest + 1) if n not in used]
+    suggestion, free = next_child_codes(prefix, (a.code for a in children))
+    at_max_depth = prefix.count(".") >= 3
+    parts = prefix.split(".")
+    hierarchy_active = all(
+        by_code.get(".".join(parts[:index])) is not None
+        and by_code[".".join(parts[:index])].active
+        for index in range(1, len(parts) + 1))
+    if not hierarchy_active:
+        suggestion, free = None, []
+        message = f"{prefix} o uno de sus grupos esta inactivo: seleccione una jerarquia activa."
+    elif at_max_depth:
+        message = "El codigo ya tiene cuatro segmentos: no admite otro nivel."
+    elif suggestion is None:
+        message = (f"{prefix} llego al segmento 99. Puede elegir expresamente un codigo "
+                   "libre de la lista; no se reutilizan huecos automaticamente." if free else
+                   f"{prefix} no tiene numeros disponibles entre 01 y 99. Elija otra cuenta principal.")
+    elif not group.allows_children:
+        message = (f"{prefix} es una cuenta especifica. Debe habilitar sus subcuentas "
+                   "expresamente para crear la cuenta nueva; conserva su saldo directo.")
+    else:
+        message = f"Siguiente codigo disponible en {prefix} ({group.display_name})."
     return {
         "prefix": prefix,
         "found": True,
@@ -380,13 +362,10 @@ def suggest_next_code(session: Session, prefix: str) -> dict:
         "children": len(children),
         "subgroups": subgroups,
         "suggested_code": suggestion,
+        "exhausted": suggestion is None and not at_max_depth and hierarchy_active,
+        "at_max_depth": at_max_depth,
         "codigos_libres": free,
-        "message": (
-            f"Siguiente codigo disponible en {prefix} ({group.display_name})."
-            if group.allows_children else
-            f"{prefix} es una cuenta especifica sin subcuentas. Puede convertirse en "
-            "cuenta general para admitir subcuentas sin perder su saldo directo."
-        ),
+        "message": message,
     }
 
 
@@ -415,10 +394,16 @@ def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], d
         })
         return errors, classification
 
+    errors += validate_new_account_code(code)
+    if not classification["hierarchy_active"] and classification["parent_exists"]:
+        errors.append({"field": "code", "message": (
+            "La cuenta principal o uno de sus grupos esta inactivo. "
+            "Seleccione una jerarquia activa.")})
+
     if classification["parent_code"] is None:
         errors.append({
             "field": "code",
-            "message": ("Una cuenta imputable requiere al menos dos niveles; las raices "
+            "message": ("Una cuenta nueva requiere cuatro segmentos; las raices "
                         "1 a 6 son grupos del catalogo."),
         })
     elif not classification["parent_exists"]:

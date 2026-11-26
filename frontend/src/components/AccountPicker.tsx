@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccountInfo, ApiError, api } from '../api';
 import { useApp } from '../state';
 import { Alert } from './common';
+import { CodeSegments, ROOT_NAMES, canonicalPart, codePrefix, editSegment, splitCode } from '../accountCode';
 
 interface Props {
   periodId: number;
@@ -16,6 +17,7 @@ interface Classification {
   parent_name: string | null;
   parent_secondary_name: string | null;
   parent_exists: boolean;
+  hierarchy_active: boolean;
   parent_is_group: boolean;
   /** Admite subcuentas: grupo agrupador o cuenta general. */
   parent_allows_children: boolean;
@@ -102,10 +104,17 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
   };
 
   // --- pestaña cuenta nueva ---
-  const [code, setCode] = useState('');
+  const [segments, setSegments] = useState<CodeSegments>(['', '', '', '']);
+  const code = codePrefix(segments, 4);
+  const parentCode = codePrefix(segments, 3);
+  const groupCode = codePrefix(segments, 2);
+  const rootCode = codePrefix(segments, 1);
   const [name, setName] = useState('');
-  const [prefix, setPrefix] = useState('');
+  const [catalog, setCatalog] = useState<AccountInfo[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [suggestion, setSuggestion] = useState<Record<string, unknown> | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
   const [classification, setClassification] = useState<Classification | null>(null);
   const [classifyErrors, setClassifyErrors] = useState<string[]>([]);
   const [classifying, setClassifying] = useState(false);
@@ -115,27 +124,82 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
   const [cashflow, setCashflow] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [isContra, setIsContra] = useState(false);
-  // Cuenta general nueva: admite saldo directo y, a la vez, subcuentas.
-  const [allowsChildren, setAllowsChildren] = useState(false);
-  const [balanceScope, setBalanceScope] = useState('');
   // Conversion explicita del padre especifico en cuenta general.
   const [convertParent, setConvertParent] = useState(false);
 
+  const changeBucket = (value: string) => {
+    setBucket(value);
+    // Al cambiar el rubro se descartan las sugerencias de la clasificacion
+    // anterior; el backend resolvera el flujo para el rubro elegido.
+    setCashflow('');
+    setTags([]);
+  };
+
   const changeCode = (value: string) => {
+    const next = splitCode(value);
+    setSegments(next);
+    if (codePrefix(next, 4) === code) return;
     classificationRequest.current += 1;
-    setCode(value);
     setClassification(null);
     setClassifyErrors([]);
-    setClassifying(Boolean(value.trim()));
+    setClassifying(Boolean(codePrefix(splitCode(value), 4)));
     setErrorText(null);
     setBucket('');
     setCashflow('');
     setTags([]);
     setIsContra(false);
-    setAllowsChildren(false);
-    setBalanceScope('');
     setConvertParent(false);
   };
+
+  useEffect(() => {
+    if (tab !== 'nueva') return;
+    let active = true;
+    setCatalogLoading(true);
+    setCatalogError(null);
+    void api.accounts({ include_inactive: true, limit: 5000 }).then((payload) => {
+      if (!active) return;
+      if (payload.truncated) {
+        setCatalogError('El catálogo supera el límite de carga. Usa los campos de código o filtra el catálogo.');
+      }
+      setCatalog(payload.accounts);
+    }).catch((exception: unknown) => {
+      if (active) setCatalogError(exception instanceof Error ? exception.message : String(exception));
+    }).finally(() => { if (active) setCatalogLoading(false); });
+    return () => { active = false; };
+  }, [tab]);
+
+  const changeSegment = (index: number, value: string) => {
+    if (!/^[0-9]*$/.test(value) || value.length > (index === 0 ? 1 : 2)) return;
+    changeCode(editSegment(segments, index, value).join('.'));
+  };
+
+  const activeAccount = (account: AccountInfo) => account.code.split('.').every((_, index, parts) => (
+    Boolean(catalog.find((a) => a.code === parts.slice(0, index + 1).join('.'))?.active)
+  ));
+  const groups = catalog.filter((a) => a.parent_code === rootCode && a.level === 2 && activeAccount(a));
+  const parents = catalog.filter((a) => a.parent_code === groupCode && a.level === 3 && activeAccount(a));
+
+  // Solo cambia la sugerencia al cambiar de padre. Una respuesta tardia no
+  // puede reemplazar el cuarto segmento que el usuario ya haya escrito.
+  useEffect(() => {
+    setSuggestion(null);
+    if (tab !== 'nueva' || !parentCode) { setSuggesting(false); return; }
+    let active = true;
+    setSuggesting(true);
+    void api.suggestCode(parentCode).then((payload) => {
+      if (!active) return;
+      setSuggestion(payload);
+      if (payload.suggested_code) {
+        const suggested = splitCode(String(payload.suggested_code));
+        setSegments((current) => (
+          codePrefix(current, 3) === parentCode && !current[3] ? suggested : current
+        ));
+      }
+    }).catch((exception: unknown) => {
+      if (active) setSuggestion({ message: exception instanceof Error ? exception.message : String(exception) });
+    }).finally(() => { if (active) setSuggesting(false); });
+    return () => { active = false; };
+  }, [parentCode, tab]);
 
   useEffect(() => {
     if (!code.trim()) { setClassifying(false); return; }
@@ -162,19 +226,8 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
     return () => { active = false; window.clearTimeout(timer); };
   }, [code]);
 
-  const askSuggestion = async () => {
-    if (!prefix.trim()) return;
-    try {
-      const payload = await api.suggestCode(prefix.trim());
-      setSuggestion(payload);
-      if (payload.suggested_code) changeCode(String(payload.suggested_code));
-    } catch (exception) {
-      setErrorText(exception instanceof ApiError ? exception.message : String(exception));
-    }
-  };
-
   const create = async () => {
-    if (!canCreate || busy) return;
+    if (!canCreate || busy || creating) return;
     const createdCode = classification?.code ?? code.trim();
     setCreating(true);
     setBusy(true);
@@ -187,14 +240,17 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
         cashflow_bucket: cashflow || undefined,
         tags,
         is_contra: isContra,
-        allows_children: allowsChildren,
-        balance_scope: balanceScope || undefined,
         convert_parent_to_general: convertParent,
         add_to_period_id: periodId,
       });
       changeCode('');
       setName('');
       setClassification(null);
+      // Refresca las opciones y las cuentas ya presentes en este periodo.
+      void search();
+      void api.accounts({ include_inactive: true, limit: 5000 })
+        .then((payload) => setCatalog(payload.accounts))
+        .catch(() => setCatalogError('La cuenta se creó. Vuelve a abrir el formulario para actualizar las opciones.'));
       onDone(`Cuenta ${createdCode} creada y agregada al período`);
     } catch (exception) {
       if (exception instanceof ApiError) {
@@ -210,8 +266,9 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
   };
 
   const bucketOptions = useMemo(
-    () => Object.entries(meta?.report_buckets ?? {}),
-    [meta],
+    () => Object.entries(meta?.report_buckets ?? {})
+      .filter(([key]) => meta?.report_bucket_roots[rootCode]?.includes(key)),
+    [meta, rootCode],
   );
   const cashflowOptions = useMemo(
     () => Object.entries(meta?.cashflow_buckets ?? {}),
@@ -222,6 +279,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
     code.trim() && name.trim() && classification && !classification.exists
     && !classifying && !classifyErrors.length
     && classification.parent_exists
+    && classification.hierarchy_active
     && (classification.parent_allows_children || convertParent)
     && (bucket || classification.report_bucket),
   );
@@ -344,22 +402,73 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
           event.preventDefault();
           void create();
         }}>
-          <p className="hint">Escribe el código completo y el nombre. La cuenta se ubicará automáticamente.</p>
-          <div className="account-create-fields">
-            <label>
-              Código completo
-              <input
-                autoFocus
-                required
-                value={code}
-                placeholder="Ej.: 6.1.14"
-                onChange={(event) => changeCode(event.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                disabled={busy}
-                aria-describedby="account-location"
-              />
+          <p className="hint">Elige qué cuenta quieres crear. Propondremos un código de cuatro segmentos que puedes editar.</p>
+          {catalogError ? <Alert level="aviso" title="Catálogo">{catalogError}</Alert> : null}
+          <div className="account-guide">
+            <label>Tipo de cuenta
+              <select autoFocus value={rootCode} disabled={busy}
+                      onChange={(event) => changeCode(`${event.target.value}...`)}>
+                <option value="">Elige un tipo</option>
+                {Object.entries(ROOT_NAMES).map(([key, label]) => <option key={key} value={key}>{key} · {label}</option>)}
+              </select>
             </label>
+            <label>Grupo
+              <select value={groups.some((a) => a.code === groupCode) ? groupCode : ''}
+                      disabled={busy || catalogLoading || !rootCode}
+                      onChange={(event) => changeCode(`${event.target.value}..`)}>
+                <option value="">{catalogLoading ? 'Cargando catálogo…' : 'Elige un grupo'}</option>
+                {groups.map((a) => <option key={a.code} value={a.code}>{a.code} · {a.name}</option>)}
+              </select>
+            </label>
+            <label>Cuenta principal
+              <select value={parents.some((a) => a.code === parentCode) ? parentCode : ''}
+                      disabled={busy || catalogLoading || !groupCode}
+                      onChange={(event) => changeCode(`${event.target.value}.`)}>
+                <option value="">Elige dónde crear la subcuenta</option>
+                {parents.map((a) => <option key={a.code} value={a.code}>
+                  {a.code} · {a.name}{a.allows_children ? '' : ' · requiere habilitar subcuentas'}
+                </option>)}
+              </select>
+            </label>
+          </div>
+          {groupCode && !catalogLoading && !parents.length && !catalogError ? (
+            <p className="hint">Este grupo no tiene cuentas principales activas de tres niveles. Elige otro grupo; no se crearán padres automáticamente.</p>
+          ) : null}
+          <fieldset className="account-code-fields" disabled={busy}>
+            <legend>Código de identificación · cuatro segmentos obligatorios</legend>
+            {['Tipo', 'Grupo', 'Cuenta principal', 'Subcuenta nueva'].map((label, index) => {
+              const prefixCode = codePrefix(segments, index + 1);
+              const meaning = index === 3 ? name.trim() || 'Nombre de la cuenta que vas a crear'
+                : catalog.find((a) => a.code === prefixCode)?.name
+                  || (index === 0 ? ROOT_NAMES[rootCode] : '') || 'Elige un nivel existente';
+              return <label key={label}>
+                <span>{index + 1}. {label}</span>
+                <input aria-label={`Segmento ${index + 1}: ${label}`}
+                       required inputMode="numeric" pattern={index === 0 ? '[1-6]' : '[0-9]{1,2}'}
+                       maxLength={index === 0 ? 1 : 2} value={segments[index]}
+                       placeholder={index < 2 ? '1' : '01'} autoComplete="off"
+                       onBlur={() => {
+                         const canonical = canonicalPart(segments[index], index);
+                         if (canonical && canonical !== segments[index]) {
+                           const next = [...segments] as CodeSegments;
+                           next[index] = canonical;
+                           changeCode(next.join('.'));
+                         }
+                       }}
+                       onChange={(event) => changeSegment(index, event.target.value)} />
+                <small>{meaning}</small>
+              </label>;
+            })}
+          </fieldset>
+          <div className="account-code-preview" aria-live="polite">
+            <span>Código completo</span>
+            <strong data-testid="account-code-preview">{segments.map((part, index) => canonicalPart(part, index) || '—').join('.')}</strong>
+            <small>Tipo: 1–6. Los otros segmentos: 1–99; los dos últimos se guardan con dos dígitos.</small>
+          </div>
+          {segments.some((part, index) => part !== '' && !canonicalPart(part, index)) ? (
+            <Alert level="error" title="Revisa los segmentos">Usa tipo 1–6 y valores 1–99 en los demás campos. No se admite 00.</Alert>
+          ) : null}
+          <div className="account-create-fields">
             <label>
               Nombre de la cuenta
               <input
@@ -390,7 +499,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                     {results.some((a) => a.code === classification.code && a.in_period)
                       ? 'Ya está en este período' : 'Agregar esta cuenta al período'}
                   </button>
-                ) : <div>Este código es un grupo. Añade otro segmento para crear una cuenta dentro de él.</div>}
+                ) : <div>Este código pertenece a un grupo. Elige otro número de subcuenta.</div>}
               </Alert>
             ) : classification ? (
               <div className="account-location">
@@ -405,6 +514,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                 </div>
                 {classification.parent_exists ? (
                   <>
+                    {!classification.hierarchy_active ? <Alert level="error" title="Jerarquía inactiva">Elige una cuenta principal y grupos activos.</Alert> : null}
                     <div className="row">
                       <span>Rubro: <strong>{
                         bucket || classification.report_bucket
@@ -427,7 +537,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                           <select
                             data-testid="bucket-choice"
                             value={bucket}
-                            onChange={(event) => setBucket(event.target.value)}
+                            onChange={(event) => changeBucket(event.target.value)}
                             style={{ marginLeft: 6 }}
                           >
                             <option value="">— elige un rubro —</option>
@@ -445,7 +555,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                       ? <p className="hint">Se guardará con el código {classification.code}.</p> : null}
                     {!classification.parent_allows_children ? (
                       <label className="account-parent-option">
-                        <input type="checkbox" checked={convertParent}
+                        <input type="checkbox" checked={convertParent} disabled={busy || creating}
                                onChange={(event) => setConvertParent(event.target.checked)} />{' '}
                         Permitir subcuentas en {classification.parent_code} · {classification.parent_name}.
                         Su saldo actual se conserva.
@@ -461,18 +571,11 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
             ) : null}
           </div>
 
-          <details className="account-options">
-            <summary>No sé qué código usar</summary>
-            <div className="row">
-              <label>
-                Grupo donde quieres crear la cuenta
-                <input value={prefix} placeholder="Ej.: 6.1" onChange={(event) => setPrefix(event.target.value)} />
-              </label>
-              <button type="button" disabled={busy || !prefix.trim()} onClick={() => { void askSuggestion(); }}>
-                Sugerir siguiente código
-              </button>
-            </div>
+          <div className="account-suggestion" aria-live="polite">
+            {suggesting ? <p className="hint">Buscando el siguiente número disponible…</p> : null}
             {suggestion ? <p className="hint">{String(suggestion.message ?? '')}</p> : null}
+            {suggestion?.suggested_code ? <button type="button" className="ghost small" disabled={busy}
+              onClick={() => changeCode(String(suggestion.suggested_code))}>Usar sugerencia {String(suggestion.suggested_code)}</button> : null}
             {suggestion && Array.isArray(suggestion.codigos_libres) && suggestion.codigos_libres.length ? (
               <div className="row">
                 <span className="muted">Otros códigos disponibles:</span>
@@ -481,7 +584,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                 ))}
               </div>
             ) : null}
-          </details>
+          </div>
 
           <details className="account-options">
             <summary>Ajustar clasificación (opcional)</summary>
@@ -489,7 +592,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
           <div className="row" style={{ marginBottom: 10 }}>
             <label>
               Rubro financiero
-              <select value={bucket} onChange={(event) => setBucket(event.target.value)}
+              <select value={bucket} onChange={(event) => changeBucket(event.target.value)}
                       style={{ marginLeft: 6 }}>
                 <option value="">Automático según el código</option>
                 {bucketOptions.map(([key, label]) => (
@@ -515,29 +618,6 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
               />{' '}
               Es contracuenta
             </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={allowsChildren}
-                onChange={(event) => setAllowsChildren(event.target.checked)}
-              />{' '}
-              Cuenta general: admite saldo directo y subcuentas
-            </label>
-            {allowsChildren ? (
-              <label>
-                Alcance del saldo general
-                <select
-                  value={balanceScope}
-                  onChange={(event) => setBalanceScope(event.target.value)}
-                  style={{ marginLeft: 6 }}
-                >
-                  <option value="">— sin indicar —</option>
-                  {Object.entries(meta?.balance_scopes ?? {}).map(([key, label]) => (
-                    <option key={key} value={key}>{label}</option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
           </div>
 
           <div className="row" style={{ marginBottom: 10, alignItems: 'flex-start' }}>
@@ -563,7 +643,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
           </details>
 
           <div className="row">
-            <button type="submit" className="primary" disabled={!canCreate || busy}>
+            <button type="submit" className="primary" disabled={!canCreate || busy || creating}>
               {creating ? 'Creando...' : 'Crear y agregar al período'}
             </button>
             <span className="muted" style={{ fontSize: 12 }}>Se agregará al período actual sin saldo inicial.</span>
