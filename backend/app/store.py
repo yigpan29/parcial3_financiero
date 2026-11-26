@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import models
+from .engine.account_rules import BUCKET_ROOTS, prepare_account_patch, validate_account_mapping
 from .engine.dataset import (
     BUCKET_LABELS,
     CASHFLOW_BY_TAG,
@@ -28,16 +29,6 @@ from .engine.dataset import (
 
 CODE_RE = re.compile(r"^[1-6](\.\d{1,2})*$")
 CANONICAL_RE = re.compile(r"^[1-6](\.\d{1,2})(\.\d{2})*$")
-
-# Rubros que admite cada raiz del catalogo, en el orden en que se ofrecen.
-BUCKET_ROOTS = {
-    "1": ("activo_corriente", "activo_fijo", "otros_activos"),
-    "2": ("pasivo_corriente", "pasivo_largo"),
-    "3": ("patrimonio", "cierre_patrimonio"),
-    "4": ("ingreso_operativo", "contra_ingreso", "ingreso_no_operativo"),
-    "5": ("costo_ventas",),
-    "6": ("gasto_operativo", "gasto_no_operativo", "isr"),
-}
 
 # Tratamiento de flujo por omision segun el rubro.
 CASHFLOW_BY_BUCKET = {
@@ -477,16 +468,6 @@ def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], d
         contra = classification["is_contra"]
     nature = payload.get("nature") or (
         ("acreedora" if expected_nature == "deudora" else "deudora") if contra else expected_nature)
-    if nature not in ("deudora", "acreedora"):
-        errors.append({"field": "nature", "message": "Naturaleza invalida."})
-
-    if bucket and bucket not in BUCKET_ROOTS.get(root, ()):
-        errors.append({
-            "field": "report_bucket",
-            "message": (f"El rubro {bucket} no es compatible con la raiz {root} "
-                        f"({classification['root_name']})."),
-        })
-
     # Los ajustes explicitos prevalecen sobre la propuesta del codigo.
     tags = list(payload["tags"] if payload.get("tags") is not None
                 else classification["suggested_tags"])
@@ -510,9 +491,12 @@ def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], d
         # Cuenta general nueva: hasta que se indique el alcance del saldo
         # propio, la validacion avisa de la posible doble contabilizacion.
         scope = "indeterminado"
+    resolved_contra = nature != expected_nature
+    if payload.get("is_contra") is not None:
+        resolved_contra = bool(contra)
     classification["resolved"] = {
         "nature": nature,
-        "is_contra": nature != expected_nature,
+        "is_contra": resolved_contra,
         "report_bucket": bucket,
         "cashflow_bucket": cashflow,
         "is_group": is_group,
@@ -522,7 +506,17 @@ def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], d
         "mapping_confirmed": is_group or bool(bucket and cashflow),
         "kind": "grupo" if is_group else ("general" if allows_children else "especifica"),
     }
+    errors += validate_account_mapping(code, {"name": name, **classification["resolved"]})
     return errors, classification
+
+
+def validate_account_patch(account: models.Account, changes: dict) -> Tuple[dict, List[dict]]:
+    current = {field: getattr(account, field) for field in (
+        "name", "is_group", "nature", "is_contra", "report_bucket", "cashflow_bucket",
+        "mapping_confirmed", "allows_children", "balance_scope",
+    )}
+    current["tags"] = account.tag_list
+    return prepare_account_patch(account.code, current, changes)
 
 
 def create_account(session: Session, payload: dict, classification: dict) -> models.Account:

@@ -169,7 +169,9 @@ def patch_account(account_id: int, payload: AccountPatch,
     if account is None:
         raise HTTPException(404, "La cuenta no existe")
 
-    data = payload.model_dump(exclude_unset=True)
+    data, errors = store.validate_account_patch(account, payload.model_dump(exclude_unset=True))
+    if errors:
+        raise HTTPException(422, clean({"errors": errors}))
     has_history = store.account_has_history(session, account)
 
     if "name" in data and data["name"] and has_history and account.origin == "excel_original":
@@ -187,10 +189,6 @@ def patch_account(account_id: int, payload: AccountPatch,
             raise HTTPException(422, (
                 f"{account.code} tiene subcuentas: no puede dejar de admitirlas. "
                 "Desactive o reubique primero las subcuentas."))
-    if "balance_scope" in data and data["balance_scope"] is not None:
-        if data["balance_scope"] not in ("propio", "incluye_subcuentas", "indeterminado"):
-            raise HTTPException(422, (
-                "El alcance del saldo debe ser propio, incluye_subcuentas o indeterminado."))
 
     # Campos que admiten vaciarse: enviar null los deja sin valor. Los demas
     # son obligatorios y un null se ignora.

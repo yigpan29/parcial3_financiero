@@ -28,26 +28,42 @@ HANDLED = {
 
 
 def _accounts_for(data: Dataset, base_year: int, year: int, *cf_buckets: str) -> List:
-    wanted = set(cf_buckets)
-    out = []
-    for code, account in data.accounts.items():
-        if account.is_group or (account.cashflow_bucket or "") not in wanted:
-            continue
-        if data.has_balance(year, code) or data.has_balance(base_year, code):
-            out.append(account)
+    # La representacion puede cambiar entre periodos: saldo general en uno y
+    # detalle en el otro. Cada extremo excluye sus propias duplicidades.
+    codes = {a.code for period_year in (base_year, year)
+             for a in data.by_cashflow(period_year, *cf_buckets) if not a.is_group}
+    out = [data.accounts[code] for code in codes]
     out.sort(key=lambda a: sort_key(a.code))
     return out
 
 
 def _delta(data: Dataset, base_year: int, year: int, code: str) -> Decimal:
-    return data.presentation(year, code) - data.presentation(base_year, code)
+    return data.effective_presentation(year, code) - data.effective_presentation(base_year, code)
 
 
 def _movements(data: Dataset, year: int, code: str, section: str) -> List:
+    if code in data.duplicated_codes(year):
+        return []
     return [
         m for m in data.periods[year].movements
         if m.account_code == code and m.section == section
     ]
+
+
+def _capex_family(data: Dataset, base_year: int, year: int, account) -> str:
+    """Agrupa la misma inversion cuando cambia entre saldo general y detalle."""
+    family = account.code
+    parent_code = account.parent_code
+    while parent_code:
+        parent = data.account(parent_code)
+        if parent is None:
+            break
+        if (parent.allows_balance and parent.balance_scope == "incluye_subcuentas"
+                and parent.has_tag("activo_fijo_bruto")
+                and (data.has_balance(base_year, parent.code) or data.has_balance(year, parent.code))):
+            family = parent.code
+        parent_code = parent.parent_code
+    return family
 
 
 def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
@@ -68,7 +84,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
     non_cash = _accounts_for(data, base_year, year, "ajuste_no_monetario")
     total_non_cash = ZERO
     for account in non_cash:
-        amount = data.presentation(year, account.code)
+        amount = data.effective_presentation(year, account.code)
         total_non_cash += amount
         lines.append(line(
             "op_nm:" + account.code, "(+) " + account.display_name, amount,
@@ -95,12 +111,13 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             secondary_label=account.secondary_name,
             formula=("activo operativo: -(saldo final - saldo inicial)" if is_asset
                      else "pasivo operativo: +(saldo final - saldo inicial)"),
-            substitution=f"{data.presentation(year, account.code)} - {data.presentation(base_year, account.code)}",
+            substitution=f"{data.effective_presentation(year, account.code)} - {data.effective_presentation(base_year, account.code)}",
         ))
 
     extra_operating = ZERO
+    excluded = data.duplicated_codes(year)
     for movement in target.movements:
-        if movement.section != "operacion" or movement.non_cash:
+        if movement.section != "operacion" or movement.non_cash or movement.account_code in excluded:
             continue
         extra_operating += movement.amount
         lines.append(line(
@@ -123,6 +140,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
     investing = _accounts_for(data, base_year, year, "inversion")
     investing_total = ZERO
     capex_fixed = ZERO
+    inferred_capex = {}
     declared_investments = False
     for account in investing:
         movements = _movements(data, year, account.code, "inversion")
@@ -135,7 +153,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
         else:
             effect = -delta
             formula = "-(saldo bruto final - saldo bruto inicial)"
-            substitution = f"-({data.presentation(year, account.code)} - {data.presentation(base_year, account.code)})"
+            substitution = f"-({data.effective_presentation(year, account.code)} - {data.effective_presentation(base_year, account.code)})"
         investing_total += effect
         if account.has_tag("activo_fijo_bruto"):
             if movements:
@@ -143,8 +161,9 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
                     (-m.amount for m in movements
                      if not m.non_cash and m.movement_type == "compra"), ZERO
                 )
-            elif delta > 0:
-                capex_fixed += delta
+            else:
+                family = _capex_family(data, base_year, year, account)
+                inferred_capex[family] = inferred_capex.get(family, ZERO) + delta
         label = ("(-) Compra de " if effect < 0 else "(+) Recuperacion de ") + account.display_name
         lines.append(line(
             "inv:" + account.code, label, effect, kind="detalle", level=1,
@@ -152,6 +171,9 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             secondary_label=account.secondary_name,
             formula=formula, substitution=substitution,
         ))
+    # Un cambio de representacion no es una compra ni una venta. Solo el
+    # aumento neto de cada familia representa una adquisicion inferida.
+    capex_fixed += sum((max(delta, ZERO) for delta in inferred_capex.values()), ZERO)
     lines.append(line(
         "flujo_inversion", "Flujo neto de inversion", investing_total, kind="total",
         formula="cobros - pagos por activos de largo plazo e inversiones",
@@ -188,7 +210,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             "fin:" + account.code, label, effect, kind="detalle", level=1,
             account_code=account.code, sources=[account.code], formula=formula,
             secondary_label=account.secondary_name,
-            substitution=f"{data.presentation(year, account.code)} - {data.presentation(base_year, account.code)}",
+            substitution=f"{data.effective_presentation(year, account.code)} - {data.effective_presentation(base_year, account.code)}",
         ))
 
     declared, dividends_source = dividends_declared(data, year)
