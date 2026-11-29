@@ -6,6 +6,12 @@ de `origin/main` en `9769e90bf568f8e9d1d176e95dbe1ed556a4f3bf`, las mejoras de
 cuentas y los ajustes del entorno de pruebas. Los cambios posteriores de
 documentacion no modifican el codigo ejecutado.
 
+El commit equivalente en `Cod_Cuentas` es
+`237a03af93127bf5bce906824b1cd55f5fd3c7a4`. Los cambios probados en el worktree
+`e82da17` se incorporaron mediante cherry-pick: los arboles de ambos commits
+solo difieren en `docs/CODIFICACION_GUIADA.md`, sin diferencias en el codigo de
+produccion, las pruebas ni su infraestructura.
+
 ## Entorno y aislamiento
 
 Se utilizo PostgreSQL 16 real, Python 3.12, Node 22 y Chromium de la imagen
