@@ -107,14 +107,19 @@ def test_alta_bloquea_cambios_del_padre_hasta_revalidar_hijos(operation):
                 changed = pool.submit(change)
                 deadline = time.monotonic() + 10
                 blocked = False
-                with db.connect() as observer:
+                # Cada consulta debe ver conexiones nacidas despues de la
+                # anterior; una transaccion larga cachea pg_stat_activity.
+                with db.connect().execution_options(isolation_level='AUTOCOMMIT') as observer:
                     while time.monotonic() < deadline:
                         blocked = observer.scalar(text('SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE :pid = ANY(pg_blocking_pids(pid)))'), {'pid': child_backend[0]})
                         if blocked or changed.done():
                             break
                         # Espera acotada entre observaciones del estado del servidor.
                         release_insert.wait(0.01)
-                assert blocked, 'El cambio del padre no espero el bloqueo del alta'
+                if not blocked and changed.done():
+                    response = changed.result()
+                    pytest.fail(f'El cambio del padre no espero el alta: {response.status_code} {response.text}')
+                assert blocked, 'No se observo el bloqueo del cambio del padre en PostgreSQL'
             finally:
                 release_insert.set()
             child_response = created.result(timeout=15)
