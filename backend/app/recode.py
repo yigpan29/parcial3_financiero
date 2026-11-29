@@ -19,7 +19,7 @@ Reglas (secciones 5 y 6 del encargo):
     sea realmente esa cuenta;
   * los importes no se modifican: solo cambia la cuenta a la que apuntan;
   * las cuentas creadas por el usuario (``origin = 'personalizada'``) se
-    conservan salvo las exclusiones expresas declaradas en el seed;
+    conservan con todos sus saldos, movimientos, etiquetas e historial;
   * todas las operaciones quedan en ``audit_log``.
 
 Operaciones del plan (``seed/migracion_altamira.json``):
@@ -37,7 +37,6 @@ Operaciones del plan (``seed/migracion_altamira.json``):
 
 from __future__ import annotations
 
-import json
 from typing import Dict, List, Optional
 
 from sqlalchemy import func, select, text
@@ -449,40 +448,14 @@ def _align_seed_codes(session: Session, rows: Dict[str, dict]) -> None:
         session.execute(text(CODE_FORMAT_CONSTRAINT))
 
 
-def _remove_excluded_custom_accounts(session: Session) -> None:
-    """Retira solo las cuentas adicionales cuya eliminacion fue solicitada."""
-    names = seed_payload()["catalog_altamira"].get("excluded_custom_accounts") or []
-    accounts = list(session.scalars(select(models.Account).where(
-        models.Account.origin == "personalizada", models.Account.name.in_(names))))
-    for account in accounts:
-        if session.scalar(select(models.Account.id).where(
-                models.Account.parent_id == account.id).limit(1)) is not None:
-            raise RecodeError(f"No se retira {account.name}: conserva subcuentas")
-        snapshot = {"cuenta": {c.name: getattr(account, c.name)
-                               for c in account.__table__.columns}}
-        for model, key in ((models.Balance, "saldos"),
-                           (models.CashflowMovement, "movimientos"),
-                           (models.AccountTag, "etiquetas")):
-            records = list(session.scalars(select(model).where(model.account_id == account.id)))
-            snapshot[key] = [{c.name: getattr(r, c.name) for c in model.__table__.columns}
-                             for r in records]
-            if model is not models.AccountTag:
-                for record in records:
-                    session.delete(record)
-        models.record_audit(session, "accounts", account.id, "eliminar",
-                            old_value=json.dumps(snapshot, default=str, ensure_ascii=False),
-                            context="cuenta adicional retirada por solicitud del usuario")
-        session.delete(account)
-    session.flush()
-
-
 def realign_catalog(session: Session, *, force: bool = False) -> dict:
     """Realinea el catalogo del seed con el mapeo v3, una sola vez.
 
     Actualiza nombres, tipo de cuenta, jerarquia y mapeo financiero de las
     cuentas que provienen de los seeds. Los cambios de codigo conservan los ids
-    y saldos existentes. Las cuentas personalizadas se conservan, salvo las
-    exclusiones expresas declaradas en el seed por solicitud del usuario.
+    y saldos existentes. Las cuentas personalizadas y sus datos relacionados
+    siempre se conservan. El campo heredado ``excluded_custom_accounts`` de
+    seeds anteriores se ignora: un nombre nunca identifica una orden de borrado.
 
     Se aplica una unica vez y queda registrada en ``schema_migrations``. A
     partir de entonces, reiniciar el entorno no sobrescribe las ediciones del
@@ -512,7 +485,6 @@ def realign_catalog(session: Session, *, force: bool = False) -> dict:
     from .seedstore import _apply_seed_fields  # import local: evita un ciclo
 
     seed_payload_rows = _seed_rows()
-    _remove_excluded_custom_accounts(session)
     _align_seed_codes(session, seed_payload_rows)
     by_code = _by_code(session)
     updated: List[str] = []
@@ -553,7 +525,7 @@ def realign_catalog(session: Session, *, force: bool = False) -> dict:
     _mark_applied(session, REALIGN_VERSION)
     return {"accion": "aplicada", "version": REALIGN_VERSION,
             "actualizadas": len(updated), "creadas": len(created),
-            "total": len(seed_payload_rows)}
+            "total": session.scalar(select(func.count()).select_from(models.Account)) or 0}
 
 
 def _seed_rows() -> Dict[str, dict]:

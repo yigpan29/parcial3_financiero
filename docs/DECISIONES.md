@@ -84,6 +84,11 @@ Políticas de cálculo aplicadas) y en `GET /api/meta`.
 - **Una sola vez.** La recodificación y la realineación del catálogo quedan registradas en
   `schema_migrations`. Reiniciar Docker no las repite ni sobrescribe las ediciones del
   usuario; para volver al mapeo del seed está el restablecimiento explícito del caso.
+- **Conservación de cuentas personalizadas.** La realineación no elimina cuentas por su
+  nombre. Conserva sus identificadores, jerarquía, saldos, movimientos, etiquetas e
+  historial, incluso al forzar la realineación. El campo `excluded_custom_accounts`
+  presente en seeds antiguos se ignora. La migración no recupera datos que una versión
+  anterior ya hubiera eliminado; estos requieren un respaldo previo.
 - **Nombre principal y nombre del caso.** El nombre del Excel original es el principal; el
   de Altamira se muestra debajo, en tipografía secundaria, solo cuando es distinto. Ambos
   son la misma cuenta y los dos sirven para buscar. Donde el mapeo traía el nombre de

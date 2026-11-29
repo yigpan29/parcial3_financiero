@@ -497,24 +497,23 @@ def test_actualizar_desde_seeds_conserva_ids_saldos_y_ediciones_posteriores(cata
     session.execute(text("INSERT INTO schema_migrations VALUES ('003_realineacion_catalogo_v3')"))
 
     keep = models.Account(code="1.1.98", name="Cuenta propia", nature="deudora")
-    remove = models.Account(code="1.1.99", name="Otros activos corrientes del usuario",
-                            nature="deudora")
-    session.add_all([keep, remove])
+    same_name = models.Account(code="1.1.99", name="Otros activos corrientes del usuario",
+                               nature="deudora")
+    session.add_all([keep, same_name])
     session.flush()
     period = session.scalar(select(models.Period.id))
     session.add(models.Balance(period_id=period, account_id=keep.id, debit=Decimal("75")))
+    session.add(models.Balance(period_id=period, account_id=same_name.id, debit=Decimal("12")))
     session.flush()
     before = [(b.id, b.period_id, b.account_id, b.debit, b.credit)
               for b in session.scalars(select(models.Balance).order_by(models.Balance.id))]
-    session.add(models.Balance(period_id=period, account_id=remove.id, debit=Decimal("12")))
-    session.flush()
-    removed_id = remove.id
+    same_name_id = same_name.id
 
     assert realign_catalog(session)["accion"] == "aplicada"
     after = [(b.id, b.period_id, b.account_id, b.debit, b.credit)
              for b in session.scalars(select(models.Balance).order_by(models.Balance.id))]
     assert after == before
-    assert session.get(models.Account, removed_id) is None
+    assert session.get(models.Account, same_name_id).name == "Otros activos corrientes del usuario"
     assert session.get(models.Account, keep.id).name == "Cuenta propia"
     for row in seed_accounts():
         if row.case_number is not None:
@@ -524,8 +523,8 @@ def test_actualizar_desde_seeds_conserva_ids_saldos_y_ediciones_posteriores(cata
     assert by_case[16].parent_id == session.scalar(
         select(models.Account.id).where(models.Account.code == "2.1.08"))
     audit = session.scalar(select(models.AuditLog).where(
-        models.AuditLog.entity_id == str(removed_id), models.AuditLog.action == "eliminar"))
-    assert json.loads(audit.old_value)["saldos"][0]["debit"] == "12.00"
+        models.AuditLog.entity_id == str(same_name_id), models.AuditLog.action == "eliminar"))
+    assert audit is None
     session.commit()
 
     by_case[21].alias = "Nombre editado despues de actualizar"
