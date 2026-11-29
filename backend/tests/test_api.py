@@ -257,7 +257,7 @@ def test_el_isr_no_es_editable(client, sandbox):
     response = client.put(f"/api/periods/{period['id']}/balances",
                           json={"rows": [{"code": "6.4.04", "debit": "1", "credit": "0"}]})
     assert response.status_code == 422
-    assert "calculado automaticamente" in response.text.lower()
+    assert "calculado automáticamente" in response.text.lower()
 
     rows = client.get(f"/api/periods/{period['id']}/balances").json()["rows"]
     isr_row = next(row for row in rows if row["code"] == "6.4.04")

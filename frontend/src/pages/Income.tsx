@@ -2,6 +2,7 @@ import {
   Alert, CellLegend, ExportButtons, Kpi, PageHead, ProvisionalBanner, Spinner, WarningList,
 } from '../components/common';
 import { ReportTable } from '../components/ReportTable';
+import { hideRedundantSubtotals } from '../reportLines';
 import { formatMoney, formatPercent } from '../format';
 import { useStatementEdit } from '../hooks';
 import { useApp } from '../state';
@@ -60,7 +61,8 @@ export function Income() {
           Detalle {baseYear ? `comparativo ${baseYear} — ${targetYear}` : targetYear}
         </h2>
         <ReportTable
-          lines={result.income.lines}
+          // Sin subtotales que solo repiten una cuenta (presentación; los totales no cambian).
+          lines={hideRedundantSubtotals(result.income.lines, result.income_base?.lines ?? null)}
           baseLines={result.income_base?.lines ?? null}
           year={targetYear}
           baseYear={baseYear}

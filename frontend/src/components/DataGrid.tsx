@@ -376,7 +376,9 @@ export function DataGrid({ rows, onSave, onRemove, buckets }: Props) {
           placeholder="Buscar por código, nombre original o nombre de Altamira"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          style={{ minWidth: 260 }}
+          // Ancho suficiente para leer el texto de ayuda completo; se reduce en pantallas angostas.
+          style={{ minWidth: 'min(360px, 100%)', flex: '0 1 380px' }}
+          title="Buscar por código, nombre original o nombre de Altamira"
           aria-label="Buscar cuenta"
         />
         <select

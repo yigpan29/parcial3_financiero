@@ -133,37 +133,39 @@ export function Tools() {
       <div className="grid-2">
         <div className="card">
           <h2>Escenarios</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th style={{ width: 90 }}>Base</th>
-                <th style={{ width: 110 }}>Períodos</th>
-                <th style={{ width: 150 }} />
-              </tr>
-            </thead>
-            <tbody>
-              {scenarios.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.name}</td>
-                  <td>{item.is_base ? 'Sí' : 'No'}</td>
-                  <td>{item.periods.map((period) => period.year).join(', ')}</td>
-                  <td>
-                    <div className="row" style={{ gap: 6 }}>
-                      <button className="small" onClick={() => selectScenario(item.id)}>
-                        Usar
-                      </button>
-                      {item.is_base ? null : (
-                        <button className="danger small" onClick={() => removeScenario(item.id)}>
-                          Eliminar
-                        </button>
-                      )}
-                    </div>
-                  </td>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th style={{ width: 90 }}>Base</th>
+                  <th style={{ width: 110 }}>Períodos</th>
+                  <th style={{ width: 150 }} />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {scenarios.map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.name}</td>
+                    <td>{item.is_base ? 'Sí' : 'No'}</td>
+                    <td>{item.periods.map((period) => period.year).join(', ')}</td>
+                    <td>
+                      <div className="row" style={{ gap: 6 }}>
+                        <button className="small" onClick={() => selectScenario(item.id)}>
+                          Usar
+                        </button>
+                        {item.is_base ? null : (
+                          <button className="danger small" onClick={() => removeScenario(item.id)}>
+                            Eliminar
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p className="footnote">
             El caso base se conserva siempre: duplíquelo desde la barra superior para hacer
             demostraciones con cambios aislados.
@@ -261,16 +263,18 @@ export function Tools() {
       {meta ? (
         <div className="card">
           <h2>Políticas de cálculo aplicadas</h2>
-          <table>
-            <tbody>
-              {Object.entries(meta.politicas).map(([key, value]) => (
-                <tr key={key}>
-                  <td style={{ width: 180 }}>{key}</td>
-                  <td>{value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table>
+              <tbody>
+                {Object.entries(meta.politicas).map(([key, value]) => (
+                  <tr key={key}>
+                    <td style={{ width: 180 }}>{key}</td>
+                    <td>{value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : null}
     </>

@@ -13,6 +13,7 @@ from .fmt import numeric_for_excel
 
 MONEY_FORMAT = '#,##0.00;(#,##0.00)'
 PERCENT_FORMAT = '#,##0.00"%"'
+POINTS_FORMAT = '#,##0.00" pp";-#,##0.00" pp"'
 HEADER_FILL = PatternFill("solid", fgColor="1F2937")
 TITLE_FONT = Font(bold=True, size=13, color="111827")
 HEADER_FONT = Font(bold=True, color="FFFFFF")
@@ -50,7 +51,7 @@ def render(report: dict) -> bytes:
             sheet.cell(row=row_index, column=1, value=f"Escenario: {report['scenario']}")
             row_index += 1
         sheet.cell(row=row_index, column=1,
-                   value=f"Calculado: {report['calculated_at']} | version {report['calc_version']}")
+                   value=f"Calculado: {report['calculated_at']} | versión {report['calc_version']}")
         row_index += 1
         if report["provisional"]:
             cell = sheet.cell(row=row_index, column=1,
@@ -81,14 +82,21 @@ def render(report: dict) -> bytes:
                 raw = row.get(column["key"])
                 column_type = column["type"]
                 cell = sheet.cell(row=row_index, column=column_index)
-                if column_type in ("money", "percent", "ratio", "number", "unit"):
+                if column_type in ("money", "percent", "ratio", "number", "unit", "unit_points"):
                     numeric = numeric_for_excel(raw, column_type, unit)
-                    cell.value = numeric
                     effective = column_type
-                    if column_type == "unit":
+                    if column_type in ("unit", "unit_points"):
                         effective = "percent" if unit == "porcentaje" else "ratio"
-                    cell.number_format = (
-                        PERCENT_FORMAT if effective == "percent" else MONEY_FORMAT)
+                    if numeric is None and isinstance(raw, str) and raw:
+                        # Motivo de N/D (por ejemplo "N/D — datos insuficientes").
+                        cell.value = raw
+                    else:
+                        cell.value = numeric
+                    if column_type == "unit_points" and effective == "percent":
+                        cell.number_format = POINTS_FORMAT
+                    else:
+                        cell.number_format = (
+                            PERCENT_FORMAT if effective == "percent" else MONEY_FORMAT)
                     cell.alignment = Alignment(horizontal="right")
                 else:
                     cell.value = raw if raw is not None else ""
@@ -98,6 +106,9 @@ def render(report: dict) -> bytes:
                     cell.font = TOTAL_FONT
                 elif kind == "grupo":
                     cell.font = GROUP_FONT
+                fill = (row.get("_fills") or {}).get(column["key"])
+                if fill:
+                    cell.fill = PatternFill("solid", fgColor=fill)
             row_index += 1
 
         if block["notes"]:

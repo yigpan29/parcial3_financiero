@@ -118,10 +118,10 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
     lines: list[dict] = []
 
     # ------------------------------------------------ operacion
-    lines.append(line("h_op", "Flujo de efectivo de operacion", None, kind="grupo"))
+    lines.append(line("h_op", "Flujo de efectivo de operación", None, kind="grupo"))
     lines.append(line(
         "op_utilidad_neta", "Utilidad neta", net_income, kind="detalle", level=1,
-        formula="resultado del estado de resultados del periodo",
+        formula="resultado del estado de resultados del período",
     ))
 
     non_cash = _accounts_for(data, base_year, year, "ajuste_no_monetario")
@@ -133,7 +133,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             "op_nm:" + account.code, "(+) " + account.display_name, amount,
             kind="detalle", level=1, account_code=account.code, sources=[account.code],
             secondary_label=account.secondary_name,
-            formula="gasto no monetario del periodo",
+            formula="gasto no monetario del período",
         ))
 
     working_capital_rows = []
@@ -144,9 +144,18 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
         is_asset = (account.report_bucket or "") in ASSET_BUCKETS
         effect = -delta if is_asset else delta
         total_wc += effect
-        label = ("(-) Aumento de " if is_asset else "(+) Aumento de ") + account.display_name
-        if delta < 0:
-            label = ("(+) Disminucion de " if is_asset else "(-) Disminucion de ") + account.display_name
+        # La etiqueta solo describe el movimiento; el importe no cambia. "Aumento" o
+        # "disminucion" se refiere al saldo de la cuenta en valor absoluto, para que
+        # una contracuenta (que se presenta en negativo) que crece diga "Aumento".
+        new_size = abs(data.effective_presentation(year, account.code))
+        old_size = abs(data.effective_presentation(base_year, account.code))
+        sign = "(+)" if effect > 0 else "(-)"
+        if delta == 0:
+            label = "Sin variación de " + account.display_name
+        elif new_size >= old_size:
+            label = f"{sign} Aumento de " + account.display_name
+        else:
+            label = f"{sign} Disminución de " + account.display_name
         working_capital_rows.append((account, delta, effect))
         lines.append(line(
             "op_wc:" + account.code, label, effect, kind="detalle", level=1,
@@ -154,7 +163,13 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             secondary_label=account.secondary_name,
             formula=("activo operativo: -(saldo final - saldo inicial)" if is_asset
                      else "pasivo operativo: +(saldo final - saldo inicial)"),
-            substitution=f"{data.effective_presentation(year, account.code)} - {data.effective_presentation(base_year, account.code)}",
+            # La sustitucion lleva el mismo signo que la formula, para que el
+            # texto mostrado iguale al importe de la linea.
+            substitution=(
+                ("-(" if is_asset else "")
+                + f"{data.effective_presentation(year, account.code)} - "
+                + f"{data.effective_presentation(base_year, account.code)}"
+                + (")" if is_asset else "")),
         ))
 
     extra_operating = ZERO
@@ -174,14 +189,14 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
 
     operating_total = net_income + total_non_cash + total_wc + extra_operating
     lines.append(line(
-        "flujo_operacion", "Flujo neto de operacion", operating_total, kind="total",
+        "flujo_operacion", "Flujo neto de operación", operating_total, kind="total",
         formula="utilidad neta + ajustes no monetarios +/- cambios en capital de trabajo",
         substitution=f"{net_income} + {total_non_cash} + {total_wc}"
         + (f" + {extra_operating}" if extra_operating else ""),
     ))
 
     # ------------------------------------------------ inversion
-    lines.append(line("h_inv", "Flujo de efectivo de inversion", None, kind="grupo"))
+    lines.append(line("h_inv", "Flujo de efectivo de inversión", None, kind="grupo"))
     investing = _flow_families(data, base_year, year, "inversion")
     _warn_movement_overlap(data, investing, "inversion", warnings)
     investing_total = ZERO
@@ -213,7 +228,10 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             fixed_delta = sum((_delta(data, base_year, year, a.code)
                                for a in members if a.has_tag("activo_fijo_bruto")), ZERO)
             capex_fixed += max(fixed_delta, ZERO)
-        label = ("(-) Compra de " if effect < 0 else "(+) Recuperacion de ") + account.display_name
+        if effect == 0:
+            label = "Sin variación de " + account.display_name
+        else:
+            label = ("(-) Compra de " if effect < 0 else "(+) Recuperación de ") + account.display_name
         lines.append(line(
             "inv:" + account.code, label, effect, kind="detalle", level=1,
             account_code=account.code, sources=[a.code for a in members],
@@ -221,7 +239,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             formula=formula, substitution=substitution,
         ))
     lines.append(line(
-        "flujo_inversion", "Flujo neto de inversion", investing_total, kind="total",
+        "flujo_inversion", "Flujo neto de inversión", investing_total, kind="total",
         formula="cobros - pagos por activos de largo plazo e inversiones",
     ))
     if not declared_investments and not target.no_asset_disposals:
@@ -253,7 +271,10 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             formula = "+(saldo final - saldo inicial) del pasivo o del capital"
             substitution = f"{final} - {initial}"
         financing_total += effect
-        label = ("(+) Aumento de " if effect >= 0 else "(-) Pago de ") + account.display_name
+        if effect == 0:
+            label = "Sin variación de " + account.display_name
+        else:
+            label = ("(+) Aumento de " if effect > 0 else "(-) Pago de ") + account.display_name
         lines.append(line(
             "fin:" + account.code, label, effect, kind="detalle", level=1,
             account_code=account.code, sources=[a.code for a in members], formula=formula,
@@ -268,8 +289,8 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
     financing_total -= dividends_paid
     lines.append(line(
         "fin_dividendos", "(-) Dividendos pagados", -dividends_paid, kind="detalle", level=1,
-        formula="dividendos decretados + dividendos por pagar iniciales - finales",
-        substitution=f"{declared} + {payable_initial} - {payable_final}",
+        formula="-(dividendos decretados + dividendos por pagar iniciales - finales)",
+        substitution=f"-({declared} + {payable_initial} - {payable_final})",
         note="Origen de los dividendos decretados: " + dividends_source,
     ))
     lines.append(line(
@@ -284,15 +305,15 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
     expected_final = cash_initial + change
     difference = expected_final - cash_final
 
-    lines.append(line("h_con", "Conciliacion del efectivo", None, kind="grupo"))
+    lines.append(line("h_con", "Conciliación del efectivo", None, kind="grupo"))
     lines.append(line(
-        "cambio_caja", "Aumento (disminucion) neta de efectivo", change, kind="subtotal",
-        formula="operacion + inversion + financiamiento",
+        "cambio_caja", "Aumento (disminución) neta de efectivo", change, kind="subtotal",
+        formula="operación + inversión + financiamiento",
         substitution=f"{operating_total} + {investing_total} + {financing_total}",
     ))
     lines.append(line(
         "caja_inicial", f"Efectivo al inicio ({base_year})", cash_initial, kind="detalle",
-        formula="saldo de Caja y bancos del periodo anterior",
+        formula="saldo de Caja y bancos del período anterior",
     ))
     lines.append(line(
         "caja_final_calculada", "Efectivo al final (calculado)", expected_final, kind="subtotal",
@@ -300,10 +321,10 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
     ))
     lines.append(line(
         "caja_final_registrada", f"Efectivo al final registrado ({year})", cash_final,
-        kind="total", formula="saldo de Caja y bancos del periodo",
+        kind="total", formula="saldo de Caja y bancos del período",
     ))
     lines.append(line(
-        "conciliacion", "Diferencia de conciliacion", difference, kind="total",
+        "conciliacion", "Diferencia de conciliación", difference, kind="total",
         formula="efectivo final calculado - efectivo final registrado",
         note="Debe ser cero. No se crean ajustes artificiales para cuadrar.",
     ))
@@ -347,8 +368,8 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
     # Coherencia de las acumuladas con el gasto del periodo.
     accumulated_checks = []
     for tag, expense_tag, label in (
-        ("depreciacion_acumulada", "depreciacion", "Depreciacion"),
-        ("amortizacion_acumulada", "amortizacion", "Amortizacion"),
+        ("depreciacion_acumulada", "depreciacion", "Depreciación"),
+        ("amortizacion_acumulada", "amortizacion", "Amortización"),
     ):
         acc_delta = -( _sum_tag_delta(data, base_year, year, tag) )
         expense = data.sum_tag(year, expense_tag)
@@ -368,7 +389,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
                 "level": "aviso",
                 "message": (
                     f"La variacion de la {label.lower()} acumulada no coincide con el gasto "
-                    "del periodo: podria haber bajas de activos sin registrar."
+                    "del período: podría haber bajas de activos sin registrar."
                 ),
                 "detail": accumulated_checks[-1],
             })
@@ -381,7 +402,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             "code": "cuentas_sin_comparativo",
             "level": "aviso",
             "message": (
-                "Hay cuentas presentes en un solo periodo. Se tratan como ausencia "
+                "Hay cuentas presentes en un solo período. Se tratan como ausencia "
                 "confirmada igual a cero para el comparativo."
             ),
             "detail": {"cuentas": missing_rows},
@@ -408,7 +429,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             "cambio_capital_trabajo": total_wc,
         },
         "fcl_detail": {
-            "formula": "flujo de operacion - compras de activos fijos - dividendos pagados",
+            "formula": "flujo de operación - compras de activos fijos - dividendos pagados",
             "substitution": f"{operating_total} - {capex_fixed} - {dividends_paid}",
             "valor": free_cash_flow,
         },
@@ -426,7 +447,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             "conciliacion": {
                 "diferencia": difference,
                 "conciliado": reconciled,
-                "formula": "efectivo inicial + operacion + inversion + financiamiento - efectivo final",
+                "formula": "efectivo inicial + operación + inversión + financiamiento - efectivo final",
             },
             "acumuladas": accumulated_checks,
         },

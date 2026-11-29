@@ -29,6 +29,15 @@ test.describe('lectura sobre el caso base', () => {
     // La columna comparativa trae 2024 calculado, no escrito a mano.
     const ventas2024 = page.getByTestId('line-ventas_netas').locator('td').nth(1);
     await expect(ventas2024).toHaveText('8,575,000.00');
+
+    // Sin subtotales que repiten una sola cuenta; las cuentas reales sí se muestran.
+    for (const key of ['ventas_brutas', 'devoluciones', 'ingresos_no_operativos', 'intereses',
+      'otros_no_operativos']) {
+      await expect(page.getByTestId(`line-${key}`)).toHaveCount(0);
+    }
+    await expect(importe(page, 'ing:4.4.01').locator('input')).toHaveValue('9,540,000.00');
+    await expect(importe(page, 'int:6.3.01').locator('input')).toHaveValue('214,000.00');
+    await expect(importe(page, 'ono:6.7.01').locator('input')).toHaveValue('38,000.00');
   });
 
   test('cada resultado muestra su fórmula y sus cuentas fuente', async ({ page }) => {
@@ -37,8 +46,9 @@ test.describe('lectura sobre el caso base', () => {
 
     const traza = page.getByTestId('trace');
     await expect(traza).toContainText('UAII');
-    await expect(traza).toContainText('Fórmula: utilidad bruta - gastos de operacion');
-    await expect(traza).toContainText('Sustitución: 3040000.00 - 2522000.00');
+    await expect(traza).toContainText('Fórmula: utilidad bruta - gastos de operación');
+    // Formato legible: separador de miles, signo menos y resultado.
+    await expect(traza).toContainText('Sustitución: 3,040,000 − 2,522,000 = 518,000');
     await expect(traza).toContainText('Resultado derivado: solo lectura.');
 
     // Una partida de detalle declara su cuenta fuente y que es editable.
@@ -54,7 +64,7 @@ test.describe('lectura sobre el caso base', () => {
       await expect(kpi(page, 'kpi-isr')).toHaveText('69,500.00');
       await expect(page.getByTestId('line-isr').getByRole('textbox')).toHaveCount(0);
       await expect(page.getByTestId('line-isr'))
-        .toContainText('Calculado automaticamente; no editable.');
+        .toContainText('Calculado automáticamente; no editable.');
       await expect(page.getByText('Referencia original 69,500.00')).toBeVisible();
       await expect(page.getByText('diferencia 0.00')).toBeVisible();
     });
@@ -74,6 +84,11 @@ test.describe('lectura sobre el caso base', () => {
       await expect(retenidas).toContainText('Esperado 1,976,250.00');
       await expect(retenidas).toContainText('registrado 1,976,250.00');
       await expect(retenidas).toContainText('diferencia 0.00');
+
+      // Fórmula desplegable con separador de miles y resultado.
+      await page.getByTestId('line-activos_totales').getByRole('button', { name: 'ƒ' }).click();
+      await expect(page.getByTestId('trace')).toContainText(
+        'Sustitución: 3,204,750 + 4,123,000 + 466,000 = 7,793,750');
     });
 
   test('T13 · el flujo de efectivo concilia con Caja y bancos y muestra el FCL',
@@ -87,6 +102,14 @@ test.describe('lectura sobre el caso base', () => {
       await expect(importe(page, 'conciliacion')).toHaveText('0.00');
       await expect(page.getByText('El flujo concilia exactamente con Caja y bancos.'))
         .toBeVisible();
+
+      // Fórmulas desplegables: miles, signos negativos y resultado.
+      await page.getByTestId('line-flujo_operacion').getByRole('button', { name: 'ƒ' }).click();
+      await expect(page.getByTestId('trace')).toContainText(
+        'Sustitución: 208,500 + 426,000 + −440,000 = 194,500');
+      await page.getByTestId('line-op_wc:1.1.10').getByRole('button', { name: 'ƒ' }).click();
+      await expect(page.getByTestId('trace')).toContainText(
+        'Sustitución: −(−40,000 − −32,000) = 8,000');
     });
 
   test('T12 · el flujo de 2024 reproduce las cifras del enunciado', async ({ page }) => {

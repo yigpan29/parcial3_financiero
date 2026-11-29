@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api } from '../api';
 import { Alert } from '../components/common';
-import { formatMoney, formatPercent } from '../format';
+import { formatMoney, formatPercent, unitSuffix } from '../format';
 import { useApp } from '../state';
 
 interface Props {
@@ -228,69 +228,71 @@ export function Parameters({ onChanged }: Props) {
               <button className="primary small" onClick={saveProducts}>Guardar productos</button>
             </div>
           </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Producto</th>
-                <th className="num" style={{ width: 120 }}>Unidades</th>
-                <th className="num" style={{ width: 120 }}>Precio</th>
-                <th className="num" style={{ width: 130 }}>Importe</th>
-                <th style={{ width: 60 }} />
-              </tr>
-            </thead>
-            <tbody>
-              {products.map((row, index) => (
-                <tr key={index}>
-                  <td>
-                    <input
-                      value={row.product}
-                      className="w-100"
-                      onChange={(event) => setProducts((current) => current.map(
-                        (item, position) => (position === index
-                          ? { ...item, product: event.target.value } : item),
-                      ))}
-                    />
-                  </td>
-                  <td className="num input-cell">
-                    <input
-                      className="cell-input"
-                      value={row.quantity}
-                      onChange={(event) => setProducts((current) => current.map(
-                        (item, position) => (position === index
-                          ? { ...item, quantity: event.target.value } : item),
-                      ))}
-                    />
-                  </td>
-                  <td className="num input-cell">
-                    <input
-                      className="cell-input"
-                      value={row.unit_price}
-                      onChange={(event) => setProducts((current) => current.map(
-                        (item, position) => (position === index
-                          ? { ...item, unit_price: event.target.value } : item),
-                      ))}
-                    />
-                  </td>
-                  <td className="num calc-cell">
-                    {formatMoney(Number(row.quantity) * Number(row.unit_price))}
-                  </td>
-                  <td>
-                    <button
-                      className="ghost small"
-                      onClick={() => setProducts((current) => current.filter(
-                        (_item, position) => position !== index,
-                      ))}
-                    >
-                      Quitar
-                    </button>
-                  </td>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th className="num" style={{ width: 120 }}>Unidades</th>
+                  <th className="num" style={{ width: 120 }}>Precio</th>
+                  <th className="num" style={{ width: 130 }}>Importe</th>
+                  <th style={{ width: 60 }} />
                 </tr>
-              ))}
-              {!products.length ? (
-                <tr><td colSpan={5} className="muted">Sin productos capturados.</td></tr>
-              ) : null}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {products.map((row, index) => (
+                  <tr key={index}>
+                    <td>
+                      <input
+                        value={row.product}
+                        className="w-100"
+                        onChange={(event) => setProducts((current) => current.map(
+                          (item, position) => (position === index
+                            ? { ...item, product: event.target.value } : item),
+                        ))}
+                      />
+                    </td>
+                    <td className="num input-cell">
+                      <input
+                        className="cell-input"
+                        value={row.quantity}
+                        onChange={(event) => setProducts((current) => current.map(
+                          (item, position) => (position === index
+                            ? { ...item, quantity: event.target.value } : item),
+                        ))}
+                      />
+                    </td>
+                    <td className="num input-cell">
+                      <input
+                        className="cell-input"
+                        value={row.unit_price}
+                        onChange={(event) => setProducts((current) => current.map(
+                          (item, position) => (position === index
+                            ? { ...item, unit_price: event.target.value } : item),
+                        ))}
+                      />
+                    </td>
+                    <td className="num calc-cell">
+                      {formatMoney(Number(row.quantity) * Number(row.unit_price))}
+                    </td>
+                    <td>
+                      <button
+                        className="ghost small"
+                        onClick={() => setProducts((current) => current.filter(
+                          (_item, position) => position !== index,
+                        ))}
+                      >
+                        Quitar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {!products.length ? (
+                  <tr><td colSpan={5} className="muted">Sin productos capturados.</td></tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
           <p className="footnote">
             La suma se compara con las ventas brutas contables en Indicadores
             complementarios; la diferencia se muestra siempre.
@@ -302,39 +304,41 @@ export function Parameters({ onChanged }: Props) {
             <h2>Referencias de industria</h2>
             <button className="primary small" onClick={saveIndustry}>Guardar referencias</button>
           </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Razón</th>
-                <th className="num" style={{ width: 130 }}>Valor</th>
-                <th style={{ width: 110 }}>Unidad</th>
-              </tr>
-            </thead>
-            <tbody>
-              {industry.map((row, index) => {
-                const definition = meta?.ratios.find((item) => item.key === row.ratio_key);
-                return (
-                  <tr key={row.ratio_key}>
-                    <td>
-                      {definition?.label ?? row.ratio_key}
-                      <div className="formula">{definition?.formula ?? ''}</div>
-                    </td>
-                    <td className="num input-cell">
-                      <input
-                        className="cell-input"
-                        value={row.value}
-                        onChange={(event) => setIndustry((current) => current.map(
-                          (item, position) => (position === index
-                            ? { ...item, value: event.target.value } : item),
-                        ))}
-                      />
-                    </td>
-                    <td className="muted">{row.unit}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Razón</th>
+                  <th className="num" style={{ width: 130 }}>Valor</th>
+                  <th style={{ width: 110 }}>Unidad</th>
+                </tr>
+              </thead>
+              <tbody>
+                {industry.map((row, index) => {
+                  const definition = meta?.ratios.find((item) => item.key === row.ratio_key);
+                  return (
+                    <tr key={row.ratio_key}>
+                      <td>
+                        {definition?.label ?? row.ratio_key}
+                        <div className="formula">{definition?.formula ?? ''}</div>
+                      </td>
+                      <td className="num input-cell">
+                        <input
+                          className="cell-input"
+                          value={row.value}
+                          onChange={(event) => setIndustry((current) => current.map(
+                            (item, position) => (position === index
+                              ? { ...item, value: event.target.value } : item),
+                          ))}
+                        />
+                      </td>
+                      <td className="muted">{unitSuffix(row.unit) || row.unit}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           <p className="footnote">
             Los porcentajes se guardan como fracción (0.045 = 4.50%).
           </p>
@@ -397,42 +401,44 @@ export function Parameters({ onChanged }: Props) {
             Registrar
           </button>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th style={{ width: 100 }}>Cuenta</th>
-              <th>Descripción</th>
-              <th style={{ width: 130 }}>Sección</th>
-              <th style={{ width: 120 }}>Tipo</th>
-              <th className="num" style={{ width: 140 }}>Importe</th>
-              <th style={{ width: 70 }} />
-            </tr>
-          </thead>
-          <tbody>
-            {movements.map((row) => (
-              <tr key={String(row.id)}>
-                <td className="code">{row.account_code}</td>
-                <td>{row.account_name}{row.note ? ` · ${row.note}` : ''}</td>
-                <td>{row.section}</td>
-                <td>{row.movement_type}</td>
-                <td className="num">{formatMoney(row.amount)}</td>
-                <td>
-                  <button
-                    className="ghost small"
-                    onClick={() => void removeMovement(Number(row.id))}
-                  >
-                    Quitar
-                  </button>
-                </td>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style={{ width: 100 }}>Cuenta</th>
+                <th>Descripción</th>
+                <th style={{ width: 130 }}>Sección</th>
+                <th style={{ width: 120 }}>Tipo</th>
+                <th className="num" style={{ width: 140 }}>Importe</th>
+                <th style={{ width: 70 }} />
               </tr>
-            ))}
-            {!movements.length ? (
-              <tr><td colSpan={6} className="muted">
-                Sin movimientos declarados: las compras se infieren del cambio de saldo bruto.
-              </td></tr>
-            ) : null}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {movements.map((row) => (
+                <tr key={String(row.id)}>
+                  <td className="code">{row.account_code}</td>
+                  <td>{row.account_name}{row.note ? ` · ${row.note}` : ''}</td>
+                  <td>{row.section}</td>
+                  <td>{row.movement_type}</td>
+                  <td className="num">{formatMoney(row.amount)}</td>
+                  <td>
+                    <button
+                      className="ghost small"
+                      onClick={() => void removeMovement(Number(row.id))}
+                    >
+                      Quitar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {!movements.length ? (
+                <tr><td colSpan={6} className="muted">
+                  Sin movimientos declarados: las compras se infieren del cambio de saldo bruto.
+                </td></tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
       </div>
     </>
   );

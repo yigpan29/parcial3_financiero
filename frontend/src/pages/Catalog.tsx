@@ -112,7 +112,8 @@ export function Catalog() {
             placeholder="Buscar por código, nombre original o nombre de Altamira"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            style={{ minWidth: 300 }}
+            title="Buscar por código, nombre original o nombre de Altamira"
+            style={{ minWidth: 'min(360px, 100%)', flex: '1 1 320px' }}
           />
           <select value={root} onChange={(event) => setRoot(event.target.value)}>
             <option value="">Todos los grupos</option>

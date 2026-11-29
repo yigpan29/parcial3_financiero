@@ -106,28 +106,30 @@ export function CashFlow() {
         <div className="card">
           <h2>Coherencia de las cuentas acumuladas</h2>
           {accumulated.length ? (
-            <table>
-              <thead>
-                <tr>
-                  <th>Concepto</th>
-                  <th className="num">Variación acumulada</th>
-                  <th className="num">Gasto del período</th>
-                  <th className="num">Diferencia</th>
-                </tr>
-              </thead>
-              <tbody>
-                {accumulated.map((row) => (
-                  <tr key={row.concepto}>
-                    <td>{row.concepto}</td>
-                    <td className="num">{formatMoney(row.variacion_acumulada)}</td>
-                    <td className="num">{formatMoney(row.gasto_del_periodo)}</td>
-                    <td className={`num ${row.conciliado ? '' : 'neg'}`}>
-                      {formatMoney(row.diferencia)}
-                    </td>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Concepto</th>
+                    <th className="num">Variación acumulada</th>
+                    <th className="num">Gasto del período</th>
+                    <th className="num">Diferencia</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {accumulated.map((row) => (
+                    <tr key={row.concepto}>
+                      <td>{row.concepto}</td>
+                      <td className="num">{formatMoney(row.variacion_acumulada)}</td>
+                      <td className="num">{formatMoney(row.gasto_del_periodo)}</td>
+                      <td className={`num ${row.conciliado ? '' : 'neg'}`}>
+                        {formatMoney(row.diferencia)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : <p className="muted">Sin depreciación ni amortización en el período.</p>}
           <p className="footnote">
             Si la variación de una cuenta acumulada no coincide con el gasto del período,

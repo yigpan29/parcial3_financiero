@@ -158,18 +158,19 @@ def test_contracuentas_restan_dentro_de_su_rubro(data):
 # ---------------------------------------------------------------- T15
 def test_variacion_horizontal_con_base_cero_y_negativa():
     """Base cero: relativa N/D por division entre cero, absoluta visible.
-    Base negativa: politica pendiente, se aplica la propuesta (N/D con monto)."""
+    Base negativa: la relativa se mide sobre |base| y conserva el signo de la
+    variacion absoluta."""
     from app.engine.analysis import _horizontal
 
     absolute, relative, reason = _horizontal(Decimal("100"), Decimal("0"))
     assert absolute == Decimal("100")
     assert relative is None
-    assert "division entre cero" in reason
+    assert "división entre cero" in reason
 
     absolute, relative, reason = _horizontal(Decimal("50"), Decimal("-100"))
     assert absolute == Decimal("150")
-    assert relative is None
-    assert "pendiente de" in reason
+    assert relative == Decimal("1.5")
+    assert reason is None
 
     absolute, relative, reason = _horizontal(Decimal("80"), Decimal("100"))
     assert absolute == Decimal("-20")
@@ -194,7 +195,7 @@ def test_cuenta_presente_solo_en_un_periodo_aparece_en_el_analisis():
     assert row["amount_base"] is None
     assert row["variacion_absoluta"] == Decimal("25000.00")
     assert row["variacion_relativa"] is None
-    assert "division entre cero" in row["variacion_reason"]
+    assert "división entre cero" in row["variacion_reason"]
     assert row["solo_en"] == "objetivo"
     assert row["vertical_target"] is not None
 

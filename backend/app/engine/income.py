@@ -80,7 +80,7 @@ def compute_income(data: Dataset, year: int) -> dict:
             "detail": {},
         })
 
-    eps, eps_reason = safe_div(net_income, D(period.shares), denominator_name="numero de acciones")
+    eps, eps_reason = safe_div(net_income, D(period.shares), denominator_name="número de acciones")
 
     # ---------------- armado del reporte ----------------
     lines.append(line("h_ingresos", BUCKET_LABELS["ingreso_operativo"], None, kind="grupo"))
@@ -119,13 +119,13 @@ def compute_income(data: Dataset, year: int) -> dict:
     lines.append(line("h_opex", BUCKET_LABELS["gasto_operativo"], None, kind="grupo"))
     lines += detail_lines(opex_rows, prefix="gop")
     lines.append(line(
-        "gastos_operativos", "Total gastos de operacion", opex, kind="subtotal",
+        "gastos_operativos", "Total gastos de operación", opex, kind="subtotal",
         formula="suma de gastos operativos",
         sources=[c.code for c, _a in opex_rows],
     ))
     lines.append(line(
         "uaii", "UAII (utilidad antes de intereses e impuestos)", ebit, kind="total",
-        formula="utilidad bruta - gastos de operacion",
+        formula="utilidad bruta - gastos de operación",
         substitution=f"{gross_profit} - {opex}",
         note="Los intereses no afectan la UAII.",
     ))
@@ -144,26 +144,26 @@ def compute_income(data: Dataset, year: int) -> dict:
         sources=[c.code for c, _a in interest_rows],
     ))
     lines.append(line(
-        "otros_no_operativos", "Otras perdidas y gastos no operativos", other_non_op,
+        "otros_no_operativos", "Otras pérdidas y gastos no operativos", other_non_op,
         kind="subtotal", sources=[c.code for c, _a in other_non_op_rows],
     ))
     lines.append(line(
         "uai", "UAI (utilidad antes de impuestos)", ebt, kind="total",
-        formula="UAII + ingresos no operativos - intereses - otras perdidas no operativas",
+        formula="UAII + ingresos no operativos - intereses - otras pérdidas no operativas",
         substitution=f"{ebit} + {other_income} - {interest} - {other_non_op}",
     ))
     lines.append(line(
         "isr", f"Impuesto sobre la renta ({(tax_rate * 100).normalize()}%)", isr, kind="subtotal",
         formula="UAI x tasa (cero si la UAI no es positiva)",
         substitution=f"{taxable} x {tax_rate}",
-        note="Calculado automaticamente; no editable.",
+        note="Calculado automáticamente; no editable.",
     ))
     lines.append(line(
         "utilidad_neta", "Utilidad neta", net_income, kind="total",
         formula="UAI - ISR", substitution=f"{ebt} - {isr}",
     ))
     lines.append(line(
-        "upa", "Utilidad por accion (UPA)", eps, kind="total",
+        "upa", "Utilidad por acción (UPA)", eps, kind="total",
         formula="utilidad neta / acciones comunes",
         substitution=f"{net_income} / {period.shares}",
         note=eps_reason,

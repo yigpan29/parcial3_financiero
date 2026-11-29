@@ -64,6 +64,67 @@ export function unitSuffix(unit: string): string {
   return '';
 }
 
+// Diferencia contra la industria: las razones en porcentaje se restan en
+// puntos porcentuales (pp); las demás conservan su unidad (veces o días).
+export function formatDifference(value: Num, unit: string, fallback = ND): string {
+  if (unit === 'porcentaje') return formatPoints(value, fallback);
+  return formatRatio(value, fallback);
+}
+
+// Tono de una diferencia según la dirección favorable de la razón, no según su
+// signo: en el PPC o en deudas/activos una diferencia positiva es desfavorable.
+export function differenceTone(value: Num, direction: string): 'pos' | 'neg' | '' {
+  const number = toNumber(value);
+  if (number === null || number === 0) return '';
+  const favorable = direction === 'menor' ? number < 0 : number > 0;
+  return favorable ? 'pos' : 'neg';
+}
+
+// Clase de color para una variación ya calificada por el backend según la
+// naturaleza de la partida: favorable (verde), desfavorable (rojo) o neutral.
+export function toneClass(tone: string | null | undefined): 'pos' | 'neg' | '' {
+  if (tone === 'favorable') return 'pos';
+  if (tone === 'desfavorable') return 'neg';
+  return '';
+}
+
+// Resultado de una sustitución: el porcentaje ya lleva su símbolo, así que no
+// se le agrega la unidad otra vez.
+export function formatResult(value: Num, unit: string): string {
+  const text = formatByUnit(value, unit);
+  if (unit === 'porcentaje' || text === ND) return text;
+  return `${text} ${unitSuffix(unit)}`.trim();
+}
+
+// Importe de una sustitución: separador de miles; sin decimales si es entero y
+// con hasta dos decimales si no lo es (0.250000 -> 0.25; 1.0425 -> 1.04).
+function formatTraceNumber(raw: string): string {
+  const number = Number(raw);
+  if (!Number.isFinite(number)) return raw;
+  return number.toLocaleString('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: Number.isInteger(number) ? 0 : 2,
+  });
+}
+
+// Sustitución legible de una fórmula: "9311000.00 - 6271000.00" ->
+// "9,311,000 − 6,271,000". Solo cambia la presentación: los números, los signos
+// y el orden de la operación son los mismos que calculó el backend.
+export function formatSubstitution(text: string, result?: Num): string {
+  if (!text) return text;
+  const pretty = text
+    // Signo negativo de un número o de un paréntesis: -40000 -> −40000.
+    .replace(/(^|[\s(])-(?=[\d(])/g, '$1−')
+    // Resta entre términos.
+    .replace(/ - /g, ' − ')
+    .replace(/ x /g, ' × ')
+    .replace(/\d+(?:\.\d+)?/g, (match) => formatTraceNumber(match));
+  const value = toNumber(result);
+  if (value === null) return pretty;
+  const shown = formatTraceNumber(String(Math.abs(value)));
+  return `${pretty} = ${value < 0 ? '−' : ''}${shown}`;
+}
+
 export function isNegative(value: Num): boolean {
   const number = toNumber(value);
   return number !== null && number < 0;

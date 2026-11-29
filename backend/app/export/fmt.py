@@ -59,7 +59,17 @@ def fmt_ratio(value) -> str:
     return f"{_two(number):,.2f}"
 
 
+def fmt_points(value) -> str:
+    """Diferencia entre porcentajes, en puntos porcentuales: -0.0226 -> "-2.26 pp"."""
+    number = as_decimal(value)
+    if number is None:
+        return ND if value in (None, "") else str(value)
+    return f"{_two(number * 100):,.2f} pp"
+
+
 def fmt_cell(value, kind: str, unit: Optional[str] = None) -> str:
+    if kind == "unit_points":
+        return fmt_points(value) if unit == "porcentaje" else fmt_ratio(value)
     if kind == "unit":
         if unit == "porcentaje":
             return fmt_percent(value)
@@ -85,7 +95,7 @@ def numeric_for_excel(value, kind: str, unit: Optional[str] = None):
     if number is None:
         return None
     effective = kind
-    if kind == "unit":
+    if kind in ("unit", "unit_points"):
         effective = "percent" if unit == "porcentaje" else "ratio"
     if effective == "percent":
         return float(_two(number * 100))

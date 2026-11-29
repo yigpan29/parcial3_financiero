@@ -52,9 +52,10 @@ export function SaveIndicator() {
     error: saveMessage || 'Error al guardar',
   };
   return (
-    <span className={`save-state ${saveState}`} aria-live="polite" data-testid="save-state">
+    <span className={`save-state ${saveState}`} aria-live="polite" data-testid="save-state"
+          title={labels[saveState]}>
       <span className="pip" />
-      {labels[saveState]}
+      <span className="save-label">{labels[saveState]}</span>
     </span>
   );
 }
