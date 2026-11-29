@@ -31,6 +31,8 @@ Operaciones del plan (``seed/migracion_altamira.json``):
               cuenta nueva, se le trasladan los saldos y la cuenta anterior
               deja de representar a la cuenta del caso
   rename      el codigo anterior queda libre: se renumera la misma fila
+  rename_group renumera el mismo grupo identificado por nombre, origen y tipo,
+              sin numero de cuenta del caso; conserva su id y sus subcuentas
   drop_group  grupo de la extension anterior que el mapeo ya no contempla; se
               elimina solo si quedo sin subcuentas y sin saldos
 """
@@ -198,12 +200,78 @@ def _apply_round(session: Session, ronda: dict, *, force: bool = False) -> dict:
         "movimientos_trasladados": 0,
     }
 
+    # Los grupos no tienen case_number: un null no prueba su identidad.
+    # Comprobarla antes de cambiar datos o retirar restricciones. Si el grupo
+    # ya esta en destino, el origen puede pertenecer legitimamente a otra
+    # cuenta (por ejemplo Valores negociables en 1.1.12).
+    def matches_group(account: Optional[models.Account], op: dict) -> bool:
+        return (account is not None and account.is_group
+                and account.origin == op["origin"] and account.name == op["name"]
+                and account.case_number is None)
+
+    def validate_group_descendants(group: models.Account, op: dict) -> None:
+        # Proyectar solo renumeraciones que realmente pasaran las guardas de
+        # identidad. Nunca inferir un cambio de codigo para una personalizada.
+        future_codes = {group.id: op["to"]}
+        for candidate in operations:
+            if candidate["op"] != "rename":
+                continue
+            account = by_code.get(candidate["from"])
+            if (account is not None and account.origin != "personalizada"
+                    and account.case_number == candidate["case_number"]):
+                future_codes[account.id] = candidate["to"]
+
+        by_id = {account.id: account for account in by_code.values()}
+        descendants = {account.id: account for account in by_code.values()
+                       if account.code.startswith(group.code + ".")}
+        pending = [group.id]
+        visited = {group.id}
+        while pending:
+            parent_id = pending.pop()
+            for account in by_code.values():
+                if account.parent_id == parent_id and account.id not in visited:
+                    visited.add(account.id)
+                    descendants[account.id] = account
+                    pending.append(account.id)
+
+        for account in sorted(descendants.values(), key=lambda account: account.code):
+            code = future_codes.get(account.id, account.code)
+            parent = by_id.get(account.parent_id)
+            parent_code = future_codes.get(parent.id, parent.code) if parent else None
+            if (not code.startswith(op["to"] + ".")
+                    or parent_code != code.rsplit(".", 1)[0]):
+                raise RecodeError(
+                    f"No se puede renumerar el grupo {op['from']} a {op['to']}: "
+                    f"la subcuenta {account.code} no tiene un traslado validado "
+                    "que conserve la jerarquia; revise su codificacion sin "
+                    "renumerar cuentas personalizadas automaticamente")
+
+    already_renamed_groups = set()
+    for op in operations:
+        if op["op"] != "rename_group":
+            continue
+        source = by_code.get(op["from"])
+        if matches_group(source, op):
+            validate_group_descendants(source, op)
+            continue
+        if matches_group(by_code.get(op["to"]), op):
+            already_renamed_groups.add(op["from"])
+        elif source is not None:
+            raise RecodeError(
+                f"No se puede renumerar el grupo {op['from']} a {op['to']}: "
+                f"la identidad no coincide con {op['name']} del origen {op['origin']} "
+                "sin numero de cuenta del caso")
+
     # ---------------- fase 1: liberar los codigos anteriores ----------------
     session.execute(
         text("ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_code_format"))
     staged: Dict[str, models.Account] = {}
+    staged_drop_groups: Dict[str, models.Account] = {}
     for op in operations:
         if op["op"] == "split":
+            continue
+        if op["op"] == "rename_group" and op["from"] in already_renamed_groups:
+            report["omitidas"].append({**op, "motivo": "el grupo ya esta en el codigo de destino"})
             continue
         source_code = op["code"] if op["op"] == "drop_group" else op["from"]
         account = by_code.get(source_code)
@@ -218,7 +286,7 @@ def _apply_round(session: Session, ronda: dict, *, force: bool = False) -> dict:
             report["omitidas"].append({
                 **op, "motivo": "el codigo ya corresponde a otra cuenta"})
             continue
-        if op["op"] != "drop_group" and account.case_number != op["case_number"]:
+        if op["op"] not in ("drop_group", "rename_group") and account.case_number != op["case_number"]:
             # Identidad contable distinta: no se toca.
             report["omitidas"].append({
                 **op,
@@ -227,7 +295,10 @@ def _apply_round(session: Session, ronda: dict, *, force: bool = False) -> dict:
             })
             continue
         account.code = TEMP + source_code
-        staged[source_code] = account
+        if op["op"] == "drop_group":
+            staged_drop_groups[source_code] = account
+        else:
+            staged[source_code] = account
     session.flush()
 
     # ---------------- fase 2: aplicar las operaciones ----------------
@@ -308,7 +379,7 @@ def _apply_round(session: Session, ronda: dict, *, force: bool = False) -> dict:
             report["movimientos_trasladados"] += moved["movimientos"]
             continue
 
-        if kind == "rename":
+        if kind in ("rename", "rename_group"):
             source = staged.get(op["from"])
             if source is None:
                 continue
@@ -323,7 +394,9 @@ def _apply_round(session: Session, ronda: dict, *, force: bool = False) -> dict:
             models.record_audit(
                 session, "accounts", source.id, "recodificar", field="code",
                 old_value=op["from"], new_value=op["to"],
-                context=f"cuenta {op['case_number']} del caso Altamira")
+                context=(f"grupo {op['name']} del origen {op['origin']}: se conserva su identidad"
+                         if kind == "rename_group" else
+                         f"cuenta {op['case_number']} del caso Altamira"))
             report["rename"].append(op)
             continue
 
@@ -368,7 +441,9 @@ def _apply_round(session: Session, ronda: dict, *, force: bool = False) -> dict:
     for op in operations:
         if op["op"] != "drop_group":
             continue
-        account = staged.get(op["code"])
+        # Un codigo reutilizado puede haber sido staged por un rename de
+        # otra identidad. Solo retirar grupos cuyo drop_group fue validado.
+        account = staged_drop_groups.get(op["code"])
         if account is None:
             continue
         children = session.scalars(
