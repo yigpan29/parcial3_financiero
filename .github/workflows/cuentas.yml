@@ -17,7 +17,7 @@ jobs:
         run: docker compose -f compose.test.yaml up --build -d --wait db api web
       - name: Pruebas Python y API PostgreSQL
         run: docker compose -f compose.test.yaml run --build --rm pytest
-      - name: Compilacion y pruebas de segmentos del frontend
+      - name: Compilacion y todas las pruebas del frontend
         run: docker compose -f compose.test.yaml run --build --rm frontend_checks
       - name: Persistencia tras reinicios e inicializacion
         run: python3 scripts/check_persistence.py
