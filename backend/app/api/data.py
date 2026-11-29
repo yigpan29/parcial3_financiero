@@ -349,7 +349,7 @@ def get_balances(period_id: int, session: Session = Depends(get_session),
             "subcuentas_con_saldo": relative["descendants"],
             "generales_con_saldo": relative["ancestors"],
             "readonly": account.report_bucket == "isr",
-            "readonly_reason": ("El ISR es calculado automaticamente y no es editable."
+            "readonly_reason": ("El ISR es calculado automáticamente y no es editable."
                                 if account.report_bucket == "isr" else None),
         })
     rows.sort(key=lambda r: store.code_sort_key(r["code"]))
@@ -410,7 +410,7 @@ def put_balances(period_id: int, payload: BalancesIn, session: Session = Depends
         account = db_accounts.get(code)
         if account is not None and account.report_bucket == "isr":
             errors.append({**reference, "field": "debit",
-                           "message": ("El ISR es calculado automaticamente al "
+                           "message": ("El ISR es calculado automáticamente al "
                                        f"{(Decimal(period.tax_rate) * 100).normalize()}% y no "
                                        "admite edicion.")})
             continue

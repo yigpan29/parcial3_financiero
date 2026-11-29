@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { ReportLine, RowError } from '../api';
-import { formatMoney, isNumericInput, normalizeInput, toNumber } from '../format';
+import {
+  formatMoney, formatSubstitution, isNumericInput, normalizeInput, toNumber,
+} from '../format';
 
 interface Props {
   lines: ReportLine[];
@@ -187,7 +189,10 @@ export function ReportTable({
           {selected.formula
             ? <div className="formula">Fórmula: {selected.formula}</div> : null}
           {selected.substitution
-            ? <div className="formula">Sustitución: {selected.substitution}</div> : null}
+            ? <div className="formula">
+                Sustitución: {formatSubstitution(selected.substitution, selected.amount)}
+              </div>
+            : null}
           {selected.sources.length
             ? <div className="formula">Cuentas fuente: {selected.sources.join(', ')}</div>
             : null}

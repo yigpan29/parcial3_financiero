@@ -48,7 +48,7 @@ def trial_balance_check(data: Dataset, year: int) -> dict:
     if not period.is_trial_balance:
         return _check(
             "balanza", "Balanza: Debe = Haber", NA,
-            "El periodo no proviene de una balanza; se valida Activos = Pasivos + Capital.",
+            "El período no proviene de una balanza; se valida Activos = Pasivos + Capital.",
             detail, "suma Debe - suma Haber",
         )
     if abs(difference) <= TOLERANCE:
@@ -73,7 +73,7 @@ def overlap_check(data: Dataset, year: int) -> dict:
     if not rows:
         return _check(
             "duplicidad", "Saldos generales sin duplicar sus subcuentas", OK,
-            "Ninguna cuenta general tiene subcuentas con saldo en el periodo.", {},
+            "Ninguna cuenta general tiene subcuentas con saldo en el período.", {},
             "saldo de la cuenta general vs. saldos de sus subcuentas",
         )
 
@@ -127,16 +127,16 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
     retained = balance["checks"]["retenidas"]
     if retained is None:
         checks.append(_check(
-            "retenidas", "Conciliacion de utilidades retenidas", NA,
-            "No hay periodo anterior cargado para conciliar.", {},
+            "retenidas", "Conciliación de utilidades retenidas", NA,
+            "No hay período anterior cargado para conciliar.", {},
             "saldo inicial + utilidad neta - dividendos decretados",
         ))
     else:
         checks.append(_check(
-            "retenidas", "Conciliacion de utilidades retenidas",
+            "retenidas", "Conciliación de utilidades retenidas",
             OK if retained["conciliado"] else WARN,
-            "Las retenidas concilian con el periodo anterior." if retained["conciliado"]
-            else "Las retenidas no concilian con el periodo anterior.",
+            "Las retenidas concilian con el período anterior." if retained["conciliado"]
+            else "Las retenidas no concilian con el período anterior.",
             retained, "saldo inicial + utilidad neta - dividendos decretados",
         ))
 
@@ -145,7 +145,7 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
     if isr["referencia"] is None:
         checks.append(_check(
             "isr", "ISR calculado al " + str((D(isr["tasa"]) * 100).normalize()) + "%", OK,
-            "ISR calculado automaticamente. No hay referencia historica cargada.",
+            "ISR calculado automáticamente. No hay referencia histórica cargada.",
             isr, "UAI x tasa",
         ))
     else:
@@ -160,16 +160,16 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
 
     if base_year is None:
         checks.append(_check(
-            "caja", "Conciliacion de efectivo (flujo indirecto)", NA,
-            "Se requiere el periodo anterior para construir el flujo de efectivo.", {},
-            "efectivo inicial + operacion + inversion + financiamiento - efectivo final",
+            "caja", "Conciliación de efectivo (flujo indirecto)", NA,
+            "Se requiere el período anterior para construir el flujo de efectivo.", {},
+            "efectivo inicial + operación + inversión + financiamiento - efectivo final",
         ))
         cashflow = None
     else:
         cashflow = compute_cashflow(data, year, base_year)
         conciliation = cashflow["checks"]["conciliacion"]
         checks.append(_check(
-            "caja", "Conciliacion de efectivo (flujo indirecto)",
+            "caja", "Conciliación de efectivo (flujo indirecto)",
             OK if conciliation["conciliado"] else ERROR,
             "El flujo concilia con el saldo de Caja y bancos." if conciliation["conciliado"]
             else "El flujo de efectivo no concilia con Caja y bancos.",
@@ -191,7 +191,7 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
             OK if (has_products and product["conciliado"]) else (NA if not has_products else WARN),
             "Las ventas por producto coinciden con las ventas brutas contables."
             if (has_products and product["conciliado"]) else (
-                "No hay unidades y precios capturados para el periodo." if not has_products
+                "No hay unidades y precios capturados para el período." if not has_products
                 else "Las ventas por producto difieren de las ventas brutas contables."
             ),
             {"total_productos": product["total_productos"],
@@ -275,11 +275,11 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
         "status": ERROR if has_error else (WARN if has_warning else OK),
         "message": (
             "Resultados provisionales: hay conciliaciones fallidas. Se pueden guardar y "
-            "consultar, pero el periodo no puede marcarse como validado ni emitir "
+            "consultar, pero el período no puede marcarse como validado ni emitir "
             "reportes definitivos."
             if has_error else
             "Hay avisos que conviene revisar." if has_warning else
-            "Todas las conciliaciones estan correctas."
+            "Todas las conciliaciones están correctas."
         ),
     }
 
@@ -330,7 +330,7 @@ def validate_balance_row(
     warnings: List[dict] = []
 
     if account is None:
-        return ([{"field": "code", "message": f"La cuenta {code} no existe en el catalogo."}],
+        return ([{"field": "code", "message": f"La cuenta {code} no existe en el catálogo."}],
                 warnings, ZERO, ZERO)
     if not account.allows_balance:
         return ([{"field": "code",
@@ -379,7 +379,7 @@ def validate_balance_row(
             warnings.append({
                 "field": "code",
                 "message": ("La cuenta tiene rubro o tratamiento financiero sin confirmar: "
-                            "no podra validarse el periodo hasta completarlo."
+                            "no podrá validarse el período hasta completarlo."
                             + (f" {account.note}" if account.note else "")),
             })
 
@@ -405,7 +405,7 @@ def validate_balance_row(
             warnings.append({
                 "field": "code",
                 "message": (f"La cuenta general {', '.join(ancestors_with_balance)} tambien "
-                            "tiene saldo en el periodo. Revise que el importe no quede "
+                            "tiene saldo en el período. Revise que el importe no quede "
                             "contabilizado dos veces."),
             })
 

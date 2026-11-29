@@ -26,7 +26,7 @@ def dividends_declared(data: Dataset, year: int) -> tuple[Decimal, str]:
         return total, "cuenta " + ", ".join(a.code for a, _v in rows)
     param = data.periods[year].dividends_declared_param
     if param is not None:
-        return D(param), "parametro del periodo"
+        return D(param), "parámetro del período"
     return ZERO, "sin dato"
 
 
@@ -93,7 +93,7 @@ def compute_balance(data: Dataset, year: int, base_year: Optional[int] = None) -
     section("activo_fijo", BUCKET_LABELS["activo_fijo"], fixed, total_fixed,
             formula="activos fijos brutos - depreciacion acumulada")
     section("otros_activos", BUCKET_LABELS["otros_activos"], other, total_other,
-            formula="intangibles - amortizacion acumulada + inversiones")
+            formula="intangibles - amortización acumulada + inversiones")
     lines.append(line(
         "activos_totales", "TOTAL ACTIVOS", total_assets, kind="total",
         formula="activos circulantes + activos fijos netos + otros activos",
@@ -155,7 +155,7 @@ def compute_balance(data: Dataset, year: int, base_year: Optional[int] = None) -
         if period.is_trial_balance:
             expected = previous
             actual = retained_initial
-            label = "retenidas iniciales vs. cierre del periodo anterior"
+            label = "retenidas iniciales vs. cierre del período anterior"
         else:
             expected = previous + (net_income or ZERO) - dividends
             actual = retained_initial
@@ -173,7 +173,7 @@ def compute_balance(data: Dataset, year: int, base_year: Optional[int] = None) -
             warnings.append({
                 "code": "retenidas_descuadradas",
                 "level": "aviso",
-                "message": "Las utilidades retenidas no concilian con el periodo anterior.",
+                "message": "Las utilidades retenidas no concilian con el período anterior.",
                 "detail": retained_check,
             })
 

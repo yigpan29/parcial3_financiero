@@ -118,6 +118,7 @@ export default function App() {
           <label htmlFor="escenario">Escenario</label>
           <select
             id="escenario"
+            title={scenario ? `${scenario.name}${scenario.is_base ? ' (base)' : ''}` : undefined}
             value={scenario?.id ?? ''}
             onChange={(event) => selectScenario(Number(event.target.value))}
           >

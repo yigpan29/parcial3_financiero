@@ -40,8 +40,9 @@ NOTE = ParagraphStyle("nota", parent=BASE["Normal"], fontSize=7.6,
 
 
 def _escape(text: str) -> str:
-    return (str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-            .replace("\n", "<br/>"))
+    # Las fuentes estandar de reportlab no tienen el signo menos tipografico (U+2212).
+    return (str(text).replace("−", "-").replace("&", "&amp;").replace("<", "&lt;")
+            .replace(">", "&gt;").replace("\n", "<br/>"))
 
 
 def _table(block: dict, width: float) -> Table:
@@ -55,7 +56,10 @@ def _table(block: dict, width: float) -> Table:
         unit = row.get("_unit")
         cells = []
         for column in columns:
-            text = fmt_cell(row.get(column["key"]), column["type"], unit)
+            raw = row.get(column["key"])
+            # Encabezado de grupo: sin importe, celda vacia (no "N/D").
+            text = ("" if kind == "grupo" and raw is None
+                    else fmt_cell(raw, column["type"], unit))
             style = CELL_RIGHT if column.get("align") == "right" else CELL
             prefix = ""
             if kind in ("total", "subtotal") or (kind == "grupo"):
@@ -64,6 +68,11 @@ def _table(block: dict, width: float) -> Table:
             if prefix:
                 content = f"<b>{content}</b>"
             cells.append(Paragraph(content, style))
+            fill = (row.get("_fills") or {}).get(column["key"])
+            if fill:
+                position = columns.index(column)
+                styles.append(("BACKGROUND", (position, index), (position, index),
+                               colors.HexColor("#" + fill)))
         data.append(cells)
         if kind in ("total", "subtotal"):
             styles.append(("BACKGROUND", (0, index), (-1, index), colors.HexColor("#F3F4F6")))
@@ -109,7 +118,7 @@ def render(report: dict) -> bytes:
     if report.get("scenario"):
         story.append(Paragraph("Escenario: " + _escape(report["scenario"]), SUBTITLE))
     story.append(Paragraph(
-        f"Calculado: {_escape(report['calculated_at'])} | version de calculo "
+        f"Calculado: {_escape(report['calculated_at'])} | versión de cálculo "
         f"{_escape(report['calc_version'])}", SUBTITLE))
     if report["provisional"]:
         story.append(Paragraph(
@@ -118,14 +127,25 @@ def render(report: dict) -> bytes:
         story.append(Paragraph(_escape(warning), WARNING))
     story.append(Spacer(1, 6))
 
+    compact = bool(report.get("compacto"))
     for index, block in enumerate(report["blocks"]):
-        if index:
-            story.append(PageBreak())
-        story.append(Paragraph(_escape(block["title"]), SECTION))
+        parts = [Paragraph(_escape(block["title"]), SECTION)]
         if block["rows"]:
-            story.append(_table(block, width))
-        for note in block["notes"]:
-            story.append(Paragraph(_escape(note), NOTE))
+            parts.append(_table(block, width))
+        parts.extend(Paragraph(_escape(note), NOTE) for note in block["notes"])
+        if not compact:
+            # Un bloque por pagina (comportamiento original de los demas modulos).
+            if index:
+                story.append(PageBreak())
+            story.extend(parts)
+            continue
+        # Modo compacto: los bloques se suceden en la misma pagina. Titulo, tabla y
+        # notas se mantienen juntos; si no caben, el bloque pasa a la pagina
+        # siguiente y una tabla mas larga que una pagina se divide repitiendo su
+        # encabezado.
+        if index:
+            story.append(Spacer(1, 8))
+        story.append(KeepTogether(parts))
 
     document.build(story)
     return stream.getvalue()

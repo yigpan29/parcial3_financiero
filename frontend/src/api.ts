@@ -212,6 +212,11 @@ export interface AnalysisRow {
   vertical_target?: string | null;
   vertical_base?: string | null;
   vertical_reason?: string | null;
+  vertical_aplica?: boolean;
+  variacion_nota?: string | null;
+  catalog_label?: string | null;
+  direccion_favorable?: string | null;
+  tono?: 'favorable' | 'desfavorable' | 'neutral';
   solo_en?: string | null;
 }
 
@@ -228,11 +233,24 @@ export interface RatioRow {
   difference: string | null;
   deviation: string | null;
   status: 'favorable' | 'aceptable' | 'desfavorable' | 'no_calculable';
+  status_base?: 'favorable' | 'aceptable' | 'desfavorable' | 'no_calculable';
+  difference_base?: string | null;
+  deviation_base?: string | null;
   trend: string;
   substitution: string;
   substitution_base: string;
+  substitution_display?: string;
+  substitution_base_display?: string;
   reason: string | null;
   reason_base: string | null;
+  provisional?: boolean;
+  provisional_base?: boolean;
+}
+
+export interface RatioAlert {
+  code: string;
+  level: string;
+  message: string;
 }
 
 export interface Warning {
@@ -260,12 +278,17 @@ export interface AnalysisResult {
     working_capital: any[]; checks: any; warnings: Warning[];
   };
   ratios: null | {
-    ratios: RatioRow[]; dupont: any; comments: { category: string; text: string }[];
+    ratios: RatioRow[]; dupont: any;
+    comments: { category: string; text: string; puntos?: string[] }[];
     metrics: any;
+    provisional?: boolean;
+    criterio_semaforo?: string;
+    alertas?: RatioAlert[];
   };
   analysis: null | {
     income_rows: AnalysisRow[]; balance_rows: AnalysisRow[]; charts: any;
     legend: Record<string, string>;
+    datos_disponibles?: { resultados_base: boolean; balance_base: boolean; mensaje: string | null };
   };
   extras: null | Record<string, any>;
   validation: Validation;

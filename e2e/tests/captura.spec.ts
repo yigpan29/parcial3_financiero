@@ -68,17 +68,55 @@ test('un valor no numérico se marca junto a la celda y no se guarda',
 });
 
 test('pegar un rango desde Excel mapeado por código guarda el lote completo',
-  async ({ page }) => {
+  async ({ page, request, sandbox }) => {
+    // Saldos del período en la base de datos antes de pegar.
+    const periodId = sandbox.periods[2025];
+    type Row = { code: string; debit: string; credit: string };
+    const balances = async (): Promise<Map<string, Row>> => {
+      const body = await (await request.get(`/api/periods/${periodId}/balances`)).json();
+      return new Map((body.rows as Row[]).map((row) => [row.code, row]));
+    };
+    const before = await balances();
+    expect(Number(before.get('1.1.07')?.debit)).toBe(72000);
+    expect(Number(before.get('6.1.11')?.debit)).toBe(104000);
+
     await pasteRange(
       cell(page, 'Debe', 'Gastos pagados por anticipado'),
       '1.1.07\t80000\t0\n6.1.11\t120000\t0',
     );
 
+    // Persistencia real: se consulta la base de datos hasta que el lote aparece
+    // guardado (espera por condición, no por tiempo). No se depende del mensaje
+    // "Guardado", que es transitorio (dura 2.5 s) y puede desaparecer antes de
+    // que termine el recálculo de la pantalla.
+    await expect.poll(async () => {
+      const rows = await balances();
+      return [Number(rows.get('1.1.07')?.debit), Number(rows.get('6.1.11')?.debit)];
+    }, { message: 'el lote pegado no llegó a la base de datos' }).toEqual([80000, 120000]);
+
+    // El pegado no tocó ninguna otra cuenta ni creó o quitó filas.
+    const after = await balances();
+    expect([...after.keys()].sort()).toEqual([...before.keys()].sort());
+    for (const [code, row] of before) {
+      if (code === '1.1.07' || code === '6.1.11') continue;
+      expect(after.get(code), `la cuenta ${code} cambió al pegar`).toEqual(row);
+    }
+    expect(Number(after.get('1.1.07')?.credit)).toBe(0);
+    expect(Number(after.get('6.1.11')?.credit)).toBe(0);
+
+    // La pantalla muestra los valores guardados y recalcula la diferencia:
+    // 72,000 -> 80,000 y 104,000 -> 120,000 suman 24,000 de más en el Debe.
     await expect(cell(page, 'Debe', 'Gastos pagados por anticipado'))
       .toHaveValue('80,000.00');
     await expect(cell(page, 'Debe', 'Mantenimiento')).toHaveValue('120,000.00');
-    await expect(page.getByTestId('save-state')).toContainText('Guardado');
-    // 72,000 -> 80,000 y 104,000 -> 120,000 suman 24,000 de más en el Debe.
+    await expect(kpi(page, 'kpi-diferencia')).toHaveText('24,000.00');
+
+    // Los valores sobreviven a la recarga de la página.
+    await page.reload();
+    await useScenario(page, sandbox.name);
+    await expect(cell(page, 'Debe', 'Gastos pagados por anticipado'))
+      .toHaveValue('80,000.00');
+    await expect(cell(page, 'Debe', 'Mantenimiento')).toHaveValue('120,000.00');
     await expect(kpi(page, 'kpi-diferencia')).toHaveText('24,000.00');
   });
 

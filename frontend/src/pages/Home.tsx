@@ -4,6 +4,14 @@ import { ValidationPanel } from '../components/ValidationPanel';
 import { formatByUnit, formatMoney } from '../format';
 import { useApp } from '../state';
 
+// Mismas etiquetas del semáforo que en el módulo de razones.
+const STATUS_LABELS: Record<string, string> = {
+  favorable: 'Favorable',
+  aceptable: 'Aceptable',
+  desfavorable: 'Desfavorable',
+  no_calculable: 'N/D',
+};
+
 export function Home() {
   const { result, loading, targetYear, baseYear, scenario } = useApp();
 
@@ -69,7 +77,8 @@ export function Home() {
           : null}
         <div className="card">
           <h2>Semáforo de las 13 razones</h2>
-          <div className="table-wrap" style={{ maxHeight: 300 }}>
+          {/* Altura suficiente para ver las 13 razones sin desplazarse. */}
+          <div className="table-wrap" style={{ maxHeight: 480 }}>
             <table>
               <thead>
                 <tr>
@@ -85,7 +94,7 @@ export function Home() {
                     <td>{ratio.label}</td>
                     <td className="num">{formatByUnit(ratio.value, ratio.unit)}</td>
                     <td className="num">{formatByUnit(ratio.industry, ratio.unit)}</td>
-                    <td><Badge status={ratio.status}>{ratio.status.replace('_', ' ')}</Badge></td>
+                    <td><Badge status={ratio.status}>{STATUS_LABELS[ratio.status] ?? ratio.status}</Badge></td>
                   </tr>
                 ))}
                 {!ratios.length ? (

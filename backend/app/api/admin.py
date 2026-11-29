@@ -86,26 +86,26 @@ def meta():
         ],
         "politicas": {
             "isr": "Calculado al 25% sobre la UAI positiva; no editable por UI ni API.",
-            "isr_perdidas": "UAI no positiva: ISR cero, sin credito fiscal (propuesta, pendiente 17).",
-            "base_negativa": "Variacion relativa N/D con monto visible (propuesta, pendiente 21).",
+            "isr_perdidas": "UAI no positiva: ISR cero, sin crédito fiscal (propuesta, pendiente 17).",
+            "base_negativa": "Variación % = variación absoluta / |base|; su signo coincide con el de la variación absoluta.",
             "celda_vacia": "Una celda vacia se guarda como cero; la ausencia de la fila es dato faltante.",
             "semaforo": "Favorable si iguala o mejora la referencia; amarillo hasta 10%; rojo sobre 10%.",
-            "redondeo": "Dos decimales al presentar; precision superior en el calculo interno.",
+            "redondeo": "Dos decimales al presentar; precisión superior en el cálculo interno.",
             "cuentas_generales": (
-                "El caso Altamira presenta muchas cuentas de forma general: el ultimo nivel "
-                "de codificacion no es obligatorio. Una cuenta general admite saldo directo "
+                "El caso Altamira presenta muchas cuentas de forma general: el último nivel "
+                "de codificación no es obligatorio. Una cuenta general admite saldo directo "
                 "y conserva sus subcuentas; tener subcuentas no la vuelve invalida."),
             "duplicidad": (
                 "Si el saldo de una cuenta general ya incluye el de sus subcuentas, estas no "
                 "se vuelven a sumar. Cuando no se puede determinar, se avisa y se pide "
                 "aclaracion sin eliminar ni modificar importes."),
             "nombres": (
-                "Nombre principal: el del catalogo original del Excel. Debajo, en tipografia "
+                "Nombre principal: el del catálogo original del Excel. Debajo, en tipografía "
                 "secundaria, el nombre que usa Altamira cuando es distinto. Ambos nombres son "
                 "la misma cuenta contable y se pueden buscar."),
             "codigos": (
-                "La sugerencia automatica propone el siguiente codigo del grupo. Los codigos "
-                "que quedaron libres por la recodificacion se ofrecen aparte y nunca se "
+                "La sugerencia automática propone el siguiente código del grupo. Los códigos "
+                "que quedaron libres por la recodificación se ofrecen aparte y nunca se "
                 "reutilizan de forma automatica."),
         },
     })
