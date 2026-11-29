@@ -1,0 +1,37 @@
+name: Cuentas - PostgreSQL y navegador
+on:
+  push:
+    branches: [main, Cod_Cuentas]
+  pull_request:
+    branches: [main]
+concurrency:
+  group: cuentas-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Levantar entorno aislado
+        run: docker compose -f compose.test.yaml up --build -d --wait db api web
+      - name: Pruebas Python y API PostgreSQL
+        run: docker compose -f compose.test.yaml run --build --rm pytest
+      - name: Compilacion y pruebas de segmentos del frontend
+        run: docker compose -f compose.test.yaml run --build --rm frontend_checks
+      - name: Persistencia tras reinicios e inicializacion
+        run: python3 scripts/check_persistence.py
+      - name: Pruebas de navegador
+        run: docker compose -f compose.test.yaml run --build --rm e2e
+      - name: Logs de los servicios
+        if: failure()
+        run: docker compose -f compose.test.yaml logs --no-color
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-results
+          path: .test-artifacts/
+          if-no-files-found: ignore
+      - name: Detener entorno de pruebas
+        if: always()
+        run: docker compose -f compose.test.yaml down

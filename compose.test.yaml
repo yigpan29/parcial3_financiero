@@ -1,0 +1,90 @@
+# Entorno independiente: nunca usa altamira_db_data ni los puertos de produccion.
+name: altamira-cuentas-tests
+
+x-test-db: &test-db
+  POSTGRES_DB: altamira_test
+  POSTGRES_USER: altamira_test
+  POSTGRES_PASSWORD: pruebas_locales_aisladas
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+  TZ: America/Panama
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment: *test-db
+    volumes:
+      - test_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U altamira_test -d altamira_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  init:
+    build: ./backend
+    environment: *test-db
+    command: ["python", "-m", "app.initdb"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    environment: *test-db
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:${TEST_API_PORT:-18000}:8000"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 2s
+      timeout: 6s
+      retries: 30
+
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${TEST_WEB_PORT:-18080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
+      interval: 2s
+      timeout: 6s
+      retries: 30
+
+  pytest:
+    profiles: ["checks"]
+    build: ./backend
+    environment: *test-db
+    command: ["python", "-m", "pytest", "-ra"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  frontend_checks:
+    profiles: ["checks"]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.tests
+
+  e2e:
+    profiles: ["checks"]
+    build: ./e2e
+    shm_size: 1gb
+    environment:
+      WEB_URL: http://web
+      CI: "1"
+    depends_on:
+      web:
+        condition: service_healthy
+    volumes:
+      - ./.test-artifacts/playwright-report:/tests/playwright-report
+      - ./.test-artifacts/test-results:/tests/test-results
+
+volumes:
+  test_db_data:

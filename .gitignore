@@ -9,3 +9,6 @@ frontend/dist/
 .DS_Store
 *.log
 tsconfig.tsbuildinfo
+.test-artifacts/
+e2e/playwright-report/
+e2e/test-results/
