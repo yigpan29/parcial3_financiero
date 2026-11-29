@@ -386,6 +386,14 @@
           "name": "Estimación para cuentas incobrables"
         },
         {
+          "op": "rename_group",
+          "case_number": null,
+          "from": "1.1.12",
+          "to": "1.1.11",
+          "name": "Inventarios industriales",
+          "origin": "extension_altamira"
+        },
+        {
           "op": "rename",
           "case_number": 30,
           "from": "1.1.12.01",

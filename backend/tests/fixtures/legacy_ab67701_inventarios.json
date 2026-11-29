@@ -1,0 +1,307 @@
+{
+  "source_commit": "ab67701ceab6b6aac04e9eabba4920f47132edda",
+  "description": "Subconjunto exacto del catalogo y balanza historicos, previo a ronda002; no es una reconstruccion desde los seeds finales.",
+  "accounts": [
+    {
+      "code": "1",
+      "name": "ACTIVOS",
+      "parent_code": null,
+      "is_group": true,
+      "origin": "excel_original",
+      "source_code": "1",
+      "source_sheet": "Reales",
+      "source_row": 4,
+      "alias": null,
+      "case_number": null,
+      "nature": "deudora",
+      "is_contra": false,
+      "active": true,
+      "report_bucket": null,
+      "tags": [],
+      "mapping_confirmed": true,
+      "cashflow_bucket": null
+    },
+    {
+      "code": "1.1",
+      "name": "Activos Corriente",
+      "parent_code": "1",
+      "is_group": true,
+      "origin": "excel_original",
+      "source_code": "1.1",
+      "source_sheet": "Reales",
+      "source_row": 5,
+      "alias": null,
+      "case_number": null,
+      "nature": "deudora",
+      "is_contra": false,
+      "active": true,
+      "report_bucket": null,
+      "tags": [],
+      "mapping_confirmed": true,
+      "cashflow_bucket": null
+    },
+    {
+      "code": "1.1.11",
+      "name": "Estimación para cuentas incobrables",
+      "parent_code": "1.1",
+      "is_group": false,
+      "origin": "extension_altamira",
+      "source_code": null,
+      "source_sheet": null,
+      "source_row": null,
+      "alias": null,
+      "case_number": 19,
+      "nature": "acreedora",
+      "is_contra": true,
+      "active": true,
+      "report_bucket": "activo_corriente",
+      "tags": [
+        "contra_cxc"
+      ],
+      "mapping_confirmed": true,
+      "cashflow_bucket": "operacion"
+    },
+    {
+      "code": "1.1.12",
+      "name": "Inventarios industriales",
+      "parent_code": "1.1",
+      "is_group": true,
+      "origin": "extension_altamira",
+      "source_code": null,
+      "source_sheet": null,
+      "source_row": null,
+      "alias": null,
+      "case_number": null,
+      "nature": "deudora",
+      "is_contra": false,
+      "active": true,
+      "report_bucket": null,
+      "tags": [],
+      "mapping_confirmed": true,
+      "cashflow_bucket": null
+    },
+    {
+      "code": "1.1.12.01",
+      "name": "Inventario de materia prima",
+      "parent_code": "1.1.12",
+      "is_group": false,
+      "origin": "extension_altamira",
+      "source_code": null,
+      "source_sheet": null,
+      "source_row": null,
+      "alias": null,
+      "case_number": 30,
+      "nature": "deudora",
+      "is_contra": false,
+      "active": true,
+      "report_bucket": "activo_corriente",
+      "tags": [
+        "inventario"
+      ],
+      "mapping_confirmed": true,
+      "cashflow_bucket": "operacion"
+    },
+    {
+      "code": "1.1.12.02",
+      "name": "Inventario de productos en proceso",
+      "parent_code": "1.1.12",
+      "is_group": false,
+      "origin": "extension_altamira",
+      "source_code": null,
+      "source_sheet": null,
+      "source_row": null,
+      "alias": null,
+      "case_number": 31,
+      "nature": "deudora",
+      "is_contra": false,
+      "active": true,
+      "report_bucket": "activo_corriente",
+      "tags": [
+        "inventario"
+      ],
+      "mapping_confirmed": true,
+      "cashflow_bucket": "operacion"
+    },
+    {
+      "code": "1.1.12.03",
+      "name": "Inventario de productos terminados",
+      "parent_code": "1.1.12",
+      "is_group": false,
+      "origin": "extension_altamira",
+      "source_code": null,
+      "source_sheet": null,
+      "source_row": null,
+      "alias": null,
+      "case_number": 32,
+      "nature": "deudora",
+      "is_contra": false,
+      "active": true,
+      "report_bucket": "activo_corriente",
+      "tags": [
+        "inventario"
+      ],
+      "mapping_confirmed": true,
+      "cashflow_bucket": "operacion"
+    },
+    {
+      "code": "1.1.13",
+      "name": "Valores negociables",
+      "parent_code": "1.1",
+      "is_group": false,
+      "origin": "extension_altamira",
+      "source_code": null,
+      "source_sheet": null,
+      "source_row": null,
+      "alias": null,
+      "case_number": 49,
+      "nature": "deudora",
+      "is_contra": false,
+      "active": true,
+      "report_bucket": "activo_corriente",
+      "tags": [
+        "valores_negociables"
+      ],
+      "mapping_confirmed": true,
+      "cashflow_bucket": "inversion"
+    }
+  ],
+  "balances": [
+    {
+      "code": "1.1.11",
+      "debit": "0.00",
+      "credit": "40000.00",
+      "case_number": 19
+    },
+    {
+      "code": "1.1.12.01",
+      "debit": "540000.00",
+      "credit": "0.00",
+      "case_number": 30
+    },
+    {
+      "code": "1.1.12.02",
+      "debit": "165000.00",
+      "credit": "0.00",
+      "case_number": 31
+    },
+    {
+      "code": "1.1.12.03",
+      "debit": "735000.00",
+      "credit": "0.00",
+      "case_number": 32
+    },
+    {
+      "code": "1.1.13",
+      "debit": "60000.00",
+      "credit": "0.00",
+      "case_number": 49
+    }
+  ],
+  "dividend_accounts": [
+    {
+      "code": "2",
+      "name": "PASIVOS",
+      "parent_code": null,
+      "is_group": true,
+      "origin": "excel_original",
+      "source_code": "2",
+      "source_sheet": "Reales",
+      "source_row": 4,
+      "alias": null,
+      "case_number": null,
+      "nature": "acreedora",
+      "is_contra": false,
+      "active": true,
+      "report_bucket": null,
+      "tags": [],
+      "mapping_confirmed": true,
+      "cashflow_bucket": null
+    },
+    {
+      "code": "2.1",
+      "name": "Pasivos corrientes",
+      "parent_code": "2",
+      "is_group": true,
+      "origin": "excel_original",
+      "source_code": "2.1.",
+      "source_sheet": "Reales",
+      "source_row": 5,
+      "alias": null,
+      "case_number": null,
+      "nature": "acreedora",
+      "is_contra": false,
+      "active": true,
+      "report_bucket": null,
+      "tags": [],
+      "mapping_confirmed": true,
+      "cashflow_bucket": null
+    },
+    {
+      "code": "2.1.09",
+      "name": "Dividendos por pagar",
+      "parent_code": "2.1",
+      "is_group": false,
+      "origin": "extension_altamira",
+      "source_code": null,
+      "source_sheet": null,
+      "source_row": null,
+      "alias": null,
+      "case_number": 15,
+      "nature": "acreedora",
+      "is_contra": false,
+      "active": true,
+      "report_bucket": "pasivo_corriente",
+      "tags": [
+        "dividendos_por_pagar"
+      ],
+      "mapping_confirmed": true,
+      "cashflow_bucket": "financiamiento"
+    },
+    {
+      "code": "2.1.11",
+      "name": "Gastos acumulados por pagar",
+      "parent_code": "2.1",
+      "is_group": false,
+      "origin": "extension_altamira",
+      "source_code": null,
+      "source_sheet": null,
+      "source_row": null,
+      "alias": null,
+      "case_number": 23,
+      "nature": "acreedora",
+      "is_contra": false,
+      "active": true,
+      "report_bucket": "pasivo_corriente",
+      "tags": [
+        "acumulados"
+      ],
+      "mapping_confirmed": true,
+      "cashflow_bucket": "operacion"
+    }
+  ],
+  "dividend_balances": [
+    {
+      "year": 2023,
+      "code": "2.1.09",
+      "debit": "0.00",
+      "credit": "40000.00",
+      "presentation_amount": "40000.00",
+      "case_number": 15
+    },
+    {
+      "year": 2024,
+      "code": "2.1.09",
+      "debit": "0.00",
+      "credit": "46000.00",
+      "presentation_amount": "46000.00",
+      "case_number": 15
+    },
+    {
+      "year": 2025,
+      "code": "2.1.09",
+      "debit": "0.00",
+      "credit": "40000.00",
+      "case_number": 15
+    }
+  ]
+}

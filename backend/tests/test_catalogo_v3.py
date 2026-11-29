@@ -363,7 +363,13 @@ def test_el_plan_de_migracion_no_hace_reemplazos_globales():
     }
 
     base = next(r for r in plan["rondas"] if r["version"] == "002_recodificacion_altamira")
-    operaciones = [o for o in base["operaciones"] if o["op"] != "drop_group"]
+    estructurales = [o for o in base["operaciones"] if o["op"] == "rename_group"]
+    assert estructurales == [{
+        "op": "rename_group", "from": "1.1.12", "to": "1.1.11",
+        "name": "Inventarios industriales", "origin": "extension_altamira",
+        "case_number": None,
+    }]
+    operaciones = [o for o in base["operaciones"] if o["op"] not in ("drop_group", "rename_group")]
     assert len(operaciones) == 27
     assert sum(1 for o in operaciones if o["op"] == "merge") == 7
     assert sum(1 for o in operaciones if o["op"] == "rename") == 19
