@@ -41,6 +41,21 @@ def validate_new_account_code(code: str) -> list[dict]:
     return []
 
 
+def validate_new_group_code(code: str) -> list[dict]:
+    """Los padres nuevos son agrupadores de dos o tres niveles, sin saldo."""
+    errors = validate_code(code)
+    if errors:
+        return errors
+    parts = code.split(".")
+    if len(parts) not in (2, 3):
+        return [{"field": "code", "message": (
+            "Un grupo nuevo requiere dos segmentos; una cuenta principal agrupadora, tres. "
+            "Las raices 1 a 6 ya existen y las subcuentas con saldo requieren cuatro.")}]
+    if any(not 1 <= int(part) <= 99 for part in parts[1:]):
+        return [{"field": "code", "message": "Los segmentos del grupo deben estar entre 1 y 99."}]
+    return []
+
+
 def next_child_codes(prefix: str, children: Iterable[str]) -> tuple[str | None, list[str]]:
     """No reutiliza huecos automaticamente ni propone segmentos mayores a 99."""
     if validate_code(prefix) or len(prefix.split(".")) >= 4:

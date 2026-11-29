@@ -16,6 +16,7 @@ from . import models
 from .engine.account_rules import BUCKET_ROOTS, prepare_account_patch, validate_account_mapping
 from .engine.account_codes import (
     CANONICAL_RE, canonical_code, next_child_codes, validate_code, validate_new_account_code,
+    validate_new_group_code,
 )
 from .engine.dataset import (
     BUCKET_LABELS,
@@ -200,7 +201,8 @@ def classify_code(session: Session, code: str) -> dict:
     inherited = None
     probe = parent
     while probe is not None:
-        if probe.report_bucket:
+        if probe.report_bucket and (probe.origin != "personalizada"
+                                    or (probe.mapping_confirmed and not probe.needs_review)):
             inherited = probe.report_bucket
             break
         probe = by_id.get(probe.parent_id) if probe.parent_id else None
@@ -215,11 +217,16 @@ def classify_code(session: Session, code: str) -> dict:
         family_buckets = sorted({
             candidate.report_bucket for candidate in family if candidate.report_bucket
         })
-        if len(family_buckets) == 1:
+        conclusive_family = parent.origin != "personalizada" or all(
+            candidate.mapping_confirmed and not candidate.needs_review for candidate in family)
+        if len(family_buckets) == 1 and conclusive_family:
             sibling_bucket = family_buckets[0]
     # Si la familia reparte sus cuentas en varios rubros, el codigo no basta
     # para saber en cual cae la cuenta nueva: no se adivina, se pide elegir.
-    ambiguous = inherited is None and len(family_buckets) > 1
+    unknown_custom_group = bool(
+        parent and parent.origin == "personalizada" and inherited is None
+        and sibling_bucket is None and len(BUCKET_ROOTS.get(segments[0], ())) > 1)
+    ambiguous = inherited is None and (len(family_buckets) > 1 or unknown_custom_group)
 
     section = ".".join(segments[:2])
     section_buckets = {
@@ -252,6 +259,7 @@ def classify_code(session: Session, code: str) -> dict:
     if ambiguous:
         # El flujo depende del rubro que se elija: se completa despues.
         cashflow = None
+        tags = []
     if not cashflow:
         cashflow = next((CASHFLOW_BY_TAG[t] for t in tags if t in CASHFLOW_BY_TAG), None)
     if not cashflow:
@@ -289,6 +297,7 @@ def classify_code(session: Session, code: str) -> dict:
         # ambiguo: el grupo usa varios rubros y el usuario debe elegir uno.
         "bucket_source": bucket_source,
         "bucket_ambiguous": ambiguous,
+        "bucket_reason": "grupo_sin_clasificacion" if unknown_custom_group and len(family_buckets) <= 1 else "varios_rubros" if ambiguous else None,
         "bucket_options": family_buckets if ambiguous else [],
         "bucket_choices": bucket_choices,
         "cashflow_bucket": cashflow,
@@ -369,7 +378,7 @@ def suggest_next_code(session: Session, prefix: str) -> dict:
     }
 
 
-def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], dict]:
+def validate_new_account(session: Session, payload: dict, *, group_creation: bool = False) -> Tuple[List[dict], dict]:
     """Valida en backend la creacion de una cuenta (RF-02)."""
     errors: List[dict] = []
     code = canonical_code(payload.get("code", ""))
@@ -394,7 +403,10 @@ def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], d
         })
         return errors, classification
 
-    errors += validate_new_account_code(code)
+    errors += validate_new_group_code(code) if group_creation else validate_new_account_code(code)
+    if not group_creation and payload.get("is_group"):
+        errors.append({"field": "is_group", "message": (
+            "Los agrupadores se crean expresamente desde Crear grupo, con dos o tres segmentos.")})
     if not classification["hierarchy_active"] and classification["parent_exists"]:
         errors.append({"field": "code", "message": (
             "La cuenta principal o uno de sus grupos esta inactivo. "
@@ -433,10 +445,14 @@ def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], d
         if classification.get("bucket_ambiguous"):
             options = classification["bucket_options"]
             labels = ", ".join(BUCKET_LABELS.get(b, b) for b in options)
+            message = (f"La cuenta principal {classification['parent_code']} todavia no tiene "
+                       "una familia con clasificacion concluyente: elija el rubro de la cuenta nueva."
+                       if classification.get("bucket_reason") == "grupo_sin_clasificacion" else
+                       f"Las cuentas de {classification['parent_code']} usan mas de un "
+                       f"rubro ({labels}): elija el rubro de la cuenta nueva.")
             errors.append({
                 "field": "report_bucket",
-                "message": (f"Las cuentas de {classification['parent_code']} usan mas de un "
-                            f"rubro ({labels}): elija el rubro de la cuenta nueva."),
+                "message": message,
                 "options": classification["bucket_choices"],
             })
         else:
@@ -491,8 +507,31 @@ def validate_new_account(session: Session, payload: dict) -> Tuple[List[dict], d
         "mapping_confirmed": is_group or bool(bucket and cashflow),
         "kind": "grupo" if is_group else ("general" if allows_children else "especifica"),
     }
+    if group_creation:
+        # Los padres definen la jerarquia, no una partida financiera. El
+        # mapeo se resolvera para cada subcuenta que realmente reciba saldo.
+        classification["resolved"].update({
+            "nature": expected_nature, "is_contra": False, "is_group": True,
+            "allows_children": True, "balance_scope": None,
+            "report_bucket": None, "cashflow_bucket": None, "tags": [],
+            "mapping_confirmed": True, "kind": "grupo",
+        })
     errors += validate_account_mapping(code, {"name": name, **classification["resolved"]})
     return errors, classification
+
+
+def validate_new_group(session: Session, payload: dict) -> Tuple[List[dict], dict]:
+    return validate_new_account(session, {**payload, "is_group": True}, group_creation=True)
+
+
+def lock_account_hierarchy(session: Session, code: str, *, include_self: bool = False) -> None:
+    """Serializa altas y ediciones concurrentes de los padres existentes."""
+    parts = canonical_code(code).split(".")
+    ancestors = [".".join(parts[:index]) for index in range(1, len(parts) + int(include_self))]
+    if ancestors:
+        list(session.scalars(select(models.Account).where(models.Account.code.in_(ancestors))
+                             .order_by(models.Account.code).with_for_update(of=models.Account)
+                             .execution_options(populate_existing=True)))
 
 
 def validate_account_patch(account: models.Account, changes: dict) -> Tuple[dict, List[dict]]:

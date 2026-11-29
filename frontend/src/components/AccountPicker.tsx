@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccountInfo, ApiError, api } from '../api';
 import { useApp } from '../state';
 import { Alert } from './common';
+import { GroupCreator } from './GroupCreator';
 import { CodeSegments, ROOT_NAMES, canonicalPart, codePrefix, editSegment, splitCode } from '../accountCode';
 
 interface Props {
@@ -30,6 +31,7 @@ interface Classification {
   report_bucket: string | null;
   /** El grupo reparte sus cuentas en varios rubros: el usuario debe elegir uno. */
   bucket_ambiguous?: boolean;
+  bucket_reason?: string | null;
   /** Rubros que ya usa el grupo. */
   bucket_options?: string[];
   /** Rubros entre los que se puede elegir (los del grupo primero). */
@@ -149,6 +151,18 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
     setTags([]);
     setIsContra(false);
     setConvertParent(false);
+  };
+
+  const groupCreated = async (account: AccountInfo) => {
+    // La seleccion del padre recien creado es explicita y no altera saldos.
+    setCatalog((current) => [...current.filter((a) => a.code !== account.code), account]);
+    changeCode(account.code + (account.level === 2 ? '..' : '.'));
+    try {
+      const payload = await api.accounts({ include_inactive: true, limit: 5000 });
+      setCatalog(payload.accounts);
+    } catch {
+      setCatalogError('El grupo se creó; vuelve a abrir el formulario para actualizar todo el catálogo.');
+    }
   };
 
   useEffect(() => {
@@ -271,9 +285,15 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
     [meta, rootCode],
   );
   const cashflowOptions = useMemo(
-    () => Object.entries(meta?.cashflow_buckets ?? {}),
-    [meta],
+    () => Object.entries(meta?.cashflow_buckets ?? {}).filter(([key]) => (
+      meta?.cashflows_by_bucket[bucket || classification?.report_bucket || '']?.includes(key)
+    )),
+    [meta, bucket, classification],
   );
+  const shownCashflow = cashflow || ((!bucket || bucket === classification?.report_bucket)
+    ? classification?.cashflow_bucket : null);
+  const shownNature = classification && isContra !== classification.is_contra
+    ? (classification.nature === 'deudora' ? 'acreedora' : 'deudora') : classification?.nature;
 
   const canCreate = Boolean(
     code.trim() && name.trim() && classification && !classification.exists
@@ -397,7 +417,8 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
             original sin saldo también aparecen; agregarlas no les asigna ningún importe.
           </p>
         </>
-      ) : (
+      ) : (<>
+        <GroupCreator catalog={catalog} disabled={busy || creating || catalogLoading} onCreated={groupCreated} />
         <form className="account-create" onSubmit={(event) => {
           event.preventDefault();
           void create();
@@ -521,16 +542,16 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                           ? (meta?.report_buckets[bucket || classification.report_bucket || ''] ?? bucket)
                           : 'por elegir'}</strong></span>
                       <span>Flujo: <strong>{
-                        cashflow || classification.cashflow_bucket
-                          ? (meta?.cashflow_buckets[cashflow || classification.cashflow_bucket || ''] ?? cashflow)
-                          : 'según el rubro'}</strong></span>
+                        shownCashflow ? (meta?.cashflow_buckets[shownCashflow] ?? shownCashflow)
+                          : 'Automático según el rubro elegido'}</strong></span>
+                      <span>Naturaleza: <strong>{shownNature}</strong>{isContra ? ' · contracuenta' : ''}</span>
                     </div>
                     {classification.bucket_ambiguous ? (
                       <div className="account-bucket-choice">
                         <Alert level="aviso" title="Elige el rubro de esta cuenta">
-                          Las cuentas de {classification.parent_code} no pertenecen a un solo
-                          rubro, así que el código no basta para decidirlo. Los primeros de la
-                          lista son los que ya usa este grupo.
+                          {classification.bucket_reason === 'grupo_sin_clasificacion'
+                            ? `La cuenta principal ${classification.parent_code} todavía no tiene una familia con clasificación concluyente. Elige el rubro antes de guardar.`
+                            : `Las cuentas de ${classification.parent_code} usan varios rubros. Elige uno; los primeros de la lista son los que ya usa el grupo.`}
                         </Alert>
                         <label>
                           Rubro financiero
@@ -648,7 +669,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
             </button>
             <span className="muted" style={{ fontSize: 12 }}>Se agregará al período actual sin saldo inicial.</span>
           </div>
-        </form>
+        </form></>
       )}
     </div>
   );

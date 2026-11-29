@@ -56,6 +56,7 @@ export interface Meta {
   report_bucket_roots: Record<string, string[]>;
   debit_side_buckets: string[];
   cashflow_buckets: Record<string, string>;
+  cashflows_by_bucket: Record<string, string[]>;
   input_types: Record<string, string>;
   tags: string[];
   /** grupo | general | especifica */
@@ -325,6 +326,10 @@ export const api = {
       `/accounts/classify?code=${encodeURIComponent(code)}`),
   createAccount: (body: Record<string, unknown>) =>
     request<Record<string, unknown>>('/accounts', {
+      method: 'POST', body: JSON.stringify(body),
+    }),
+  createGroup: (body: { code: string; name: string; convert_parent_to_general: boolean }) =>
+    request<{ account: AccountInfo }>('/accounts/groups', {
       method: 'POST', body: JSON.stringify(body),
     }),
   patchAccount: (id: number, body: Record<string, unknown>) =>

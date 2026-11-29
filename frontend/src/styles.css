@@ -370,6 +370,10 @@ td input.cell-input:focus { outline: none; }
 .account-code-preview strong { font-family: var(--mono); font-size: 18px; }
 .account-code-preview small { flex-basis: 100%; color: var(--text-dim); }
 .account-suggestion { margin-bottom: 14px; }
+.account-group-creator { padding: 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.account-group-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px !important; }
+.account-group-fields label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.account-group-fields input, .account-group-fields select { width: 100%; min-width: 0; }
 .account-location { padding: 12px; margin-bottom: 12px; border: 1px solid var(--border-strong);
   border-radius: var(--radius); background: var(--surface); }
 .account-breadcrumb { color: var(--text-dim); margin: 5px 0 10px; overflow-wrap: anywhere; }
@@ -381,6 +385,7 @@ td input.cell-input:focus { outline: none; }
 @media (max-width: 600px) {
   .account-create-fields { grid-template-columns: 1fr; }
   .account-guide { grid-template-columns: 1fr; }
+  .account-group-fields { grid-template-columns: 1fr; }
   .account-code-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .tabs { display: flex; gap: 6px; margin-bottom: 12px; }

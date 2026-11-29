@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from .. import models, store
 from ..db import get_session
 from ..engine import CALC_VERSION, RATIO_DEFS
-from ..engine.account_rules import BUCKET_ROOTS, CASHFLOW_LABELS, TAGS
+from ..engine.account_rules import BUCKET_ROOTS, CASHFLOW_LABELS, CASHFLOWS_BY_BUCKET, TAGS
 from ..engine.dataset import (
     BALANCE_SCOPE_LABELS,
     BUCKET_LABELS,
@@ -49,6 +49,7 @@ def meta():
         "report_bucket_roots": BUCKET_ROOTS,
         "debit_side_buckets": sorted(DEBIT_SIDE_BUCKETS),
         "cashflow_buckets": CASHFLOW_LABELS,
+        "cashflows_by_bucket": CASHFLOWS_BY_BUCKET,
         "input_types": INPUT_TYPE_LABELS,
         "tags": TAGS,
         "account_kinds": KIND_LABELS,
