@@ -28,26 +28,85 @@ HANDLED = {
 
 
 def _accounts_for(data: Dataset, base_year: int, year: int, *cf_buckets: str) -> List:
-    wanted = set(cf_buckets)
-    out = []
-    for code, account in data.accounts.items():
-        if account.is_group or (account.cashflow_bucket or "") not in wanted:
-            continue
-        if data.has_balance(year, code) or data.has_balance(base_year, code):
-            out.append(account)
+    # La representacion puede cambiar entre periodos: saldo general en uno y
+    # detalle en el otro. Cada extremo excluye sus propias duplicidades.
+    codes = {a.code for period_year in (base_year, year)
+             for a in data.by_cashflow(period_year, *cf_buckets) if not a.is_group}
+    out = [data.accounts[code] for code in codes]
     out.sort(key=lambda a: sort_key(a.code))
     return out
 
 
 def _delta(data: Dataset, base_year: int, year: int, code: str) -> Decimal:
-    return data.presentation(year, code) - data.presentation(base_year, code)
+    return data.effective_presentation(year, code) - data.effective_presentation(base_year, code)
 
 
-def _movements(data: Dataset, year: int, code: str, section: str) -> List:
-    return [
-        m for m in data.periods[year].movements
-        if m.account_code == code and m.section == section
-    ]
+def _balance_family(data: Dataset, base_year: int, year: int, account) -> str:
+    """Unidad economica cuando algun extremo usa un saldo general inclusivo."""
+    family = account.code
+    parent_code = account.parent_code
+    while parent_code:
+        parent = data.account(parent_code)
+        if parent is None:
+            break
+        if (parent.allows_balance and parent.balance_scope == "incluye_subcuentas"
+                and (data.has_balance(base_year, parent.code) or data.has_balance(year, parent.code))):
+            family = parent.code
+        parent_code = parent.parent_code
+    return family
+
+
+def _flow_families(data: Dataset, base_year: int, year: int, section: str,
+                   ignore_tags=()) -> list:
+    """Asocia saldos comparables y declaraciones de una misma familia.
+
+    La declaracion sustituye la inferencia de la familia completa, incluso si
+    fue registrada en el detalle excluido del balance o sin un saldo propio.
+    Los movimientos son eventos: no se deduplican por alcance ni por importe.
+    """
+    accounts = {a.code: a for a in _accounts_for(data, base_year, year, section)
+                if not a.has_tag(*ignore_tags)}
+    movements = []
+    for movement in data.periods[year].movements:
+        account = data.account(movement.account_code)
+        if (movement.section == section and account is not None
+                and account.allows_balance and not account.has_tag(*ignore_tags)):
+            accounts[account.code] = account
+            movements.append(movement)
+    groups = {}
+    for account in sorted(accounts.values(), key=lambda a: sort_key(a.code)):
+        family = _balance_family(data, base_year, year, account)
+        if family not in groups:
+            groups[family] = (data.account(family), [], [])
+        groups[family][1].append(account)
+    for movement in movements:
+        family = _balance_family(data, base_year, year, data.account(movement.account_code))
+        groups[family][2].append(movement)
+    return [groups[code] for code in sorted(groups, key=sort_key)]
+
+
+def _warn_movement_overlap(data: Dataset, families: list, section: str, warnings: list):
+    for family, _, movements in families:
+        codes = {m.account_code for m in movements}
+        overlaps = False
+        for code in codes:
+            parent = data.account(code).parent_code
+            while parent:
+                if parent in codes:
+                    overlaps = True
+                    break
+                account = data.account(parent)
+                parent = account.parent_code if account else None
+        if overlaps:
+            warnings.append({
+                "code": "movimientos_general_y_detalle", "level": "aviso",
+                "message": (
+                    "Hay movimientos declarados en una cuenta general y su detalle. "
+                    "Se conservan todos: revise si alguno representa el mismo evento."
+                ),
+                "detail": {"familia": family.code, "seccion": section,
+                           "cuentas": sorted(codes, key=sort_key)},
+            })
 
 
 def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
@@ -68,7 +127,7 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
     non_cash = _accounts_for(data, base_year, year, "ajuste_no_monetario")
     total_non_cash = ZERO
     for account in non_cash:
-        amount = data.presentation(year, account.code)
+        amount = data.effective_presentation(year, account.code)
         total_non_cash += amount
         lines.append(line(
             "op_nm:" + account.code, "(+) " + account.display_name, amount,
@@ -88,8 +147,8 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
         # La etiqueta solo describe el movimiento; el importe no cambia. "Aumento" o
         # "disminucion" se refiere al saldo de la cuenta en valor absoluto, para que
         # una contracuenta (que se presenta en negativo) que crece diga "Aumento".
-        new_size = abs(data.presentation(year, account.code))
-        old_size = abs(data.presentation(base_year, account.code))
+        new_size = abs(data.effective_presentation(year, account.code))
+        old_size = abs(data.effective_presentation(base_year, account.code))
         sign = "(+)" if effect > 0 else "(-)"
         if delta == 0:
             label = "Sin variación de " + account.display_name
@@ -108,22 +167,25 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             # texto mostrado iguale al importe de la linea.
             substitution=(
                 ("-(" if is_asset else "")
-                + f"{data.presentation(year, account.code)} - "
-                + f"{data.presentation(base_year, account.code)}"
+                + f"{data.effective_presentation(year, account.code)} - "
+                + f"{data.effective_presentation(base_year, account.code)}"
                 + (")" if is_asset else "")),
         ))
 
     extra_operating = ZERO
-    for movement in target.movements:
-        if movement.section != "operacion" or movement.non_cash:
-            continue
-        extra_operating += movement.amount
-        lines.append(line(
-            "op_mov:" + movement.account_code + ":" + movement.movement_type,
-            "Movimiento declarado: " + (movement.note or movement.movement_type),
-            movement.amount, kind="detalle", level=1, sources=[movement.account_code],
-            formula="movimiento complementario registrado por el usuario",
-        ))
+    operating_families = _flow_families(data, base_year, year, "operacion")
+    _warn_movement_overlap(data, operating_families, "operacion", warnings)
+    for _, _, movements in operating_families:
+        for index, movement in enumerate(movements):
+            if movement.non_cash:
+                continue
+            extra_operating += movement.amount
+            lines.append(line(
+                "op_mov:" + movement.account_code + ":" + str(index),
+                "Movimiento declarado: " + (movement.note or movement.movement_type),
+                movement.amount, kind="detalle", level=1, sources=[movement.account_code],
+                formula="movimiento complementario registrado por el usuario",
+            ))
 
     operating_total = net_income + total_non_cash + total_wc + extra_operating
     lines.append(line(
@@ -135,38 +197,44 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
 
     # ------------------------------------------------ inversion
     lines.append(line("h_inv", "Flujo de efectivo de inversión", None, kind="grupo"))
-    investing = _accounts_for(data, base_year, year, "inversion")
+    investing = _flow_families(data, base_year, year, "inversion")
+    _warn_movement_overlap(data, investing, "inversion", warnings)
     investing_total = ZERO
     capex_fixed = ZERO
     declared_investments = False
-    for account in investing:
-        movements = _movements(data, year, account.code, "inversion")
-        delta = _delta(data, base_year, year, account.code)
+    for account, members, movements in investing:
+        initial = sum((data.effective_presentation(base_year, a.code) for a in members), ZERO)
+        final = sum((data.effective_presentation(year, a.code) for a in members), ZERO)
+        delta = final - initial
         if movements:
             declared_investments = True
             effect = sum((m.amount for m in movements if not m.non_cash), ZERO)
-            formula = "movimientos declarados de la cuenta"
-            substitution = " + ".join(str(m.amount) for m in movements if not m.non_cash)
+            formula = "movimientos declarados de la familia; sustituyen su variacion de saldo"
+            substitution = " + ".join(str(m.amount) for m in movements if not m.non_cash) or "0 (sin efectivo)"
         else:
             effect = -delta
             formula = "-(saldo bruto final - saldo bruto inicial)"
-            substitution = f"-({data.presentation(year, account.code)} - {data.presentation(base_year, account.code)})"
+            substitution = f"-({final} - {initial})"
         investing_total += effect
-        if account.has_tag("activo_fijo_bruto"):
-            if movements:
-                capex_fixed += sum(
-                    (-m.amount for m in movements
-                     if not m.non_cash and m.movement_type == "compra"), ZERO
-                )
-            elif delta > 0:
-                capex_fixed += delta
+        if movements:
+            capex_fixed += sum(
+                (-m.amount for m in movements if not m.non_cash and m.movement_type == "compra"
+                 and (account.has_tag("activo_fijo_bruto")
+                      or data.account(m.account_code).has_tag("activo_fijo_bruto"))), ZERO
+            )
+        else:
+            # Un cambio de representacion no es una adquisicion. Las bajas de
+            # otras familias tampoco reducen las compras inferidas de esta.
+            fixed_delta = sum((_delta(data, base_year, year, a.code)
+                               for a in members if a.has_tag("activo_fijo_bruto")), ZERO)
+            capex_fixed += max(fixed_delta, ZERO)
         if effect == 0:
             label = "Sin variación de " + account.display_name
         else:
             label = ("(-) Compra de " if effect < 0 else "(+) Recuperación de ") + account.display_name
         lines.append(line(
             "inv:" + account.code, label, effect, kind="detalle", level=1,
-            account_code=account.code, sources=[account.code],
+            account_code=account.code, sources=[a.code for a in members],
             secondary_label=account.secondary_name,
             formula=formula, substitution=substitution,
         ))
@@ -187,19 +255,21 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
 
     # ------------------------------------------------ financiamiento
     lines.append(line("h_fin", "Flujo de efectivo de financiamiento", None, kind="grupo"))
-    financing = [
-        a for a in _accounts_for(data, base_year, year, "financiamiento")
-        if not a.has_tag("dividendos_por_pagar", "dividendos_declarados")
-    ]
+    financing = _flow_families(data, base_year, year, "financiamiento",
+                               ("dividendos_por_pagar", "dividendos_declarados"))
+    _warn_movement_overlap(data, financing, "financiamiento", warnings)
     financing_total = ZERO
-    for account in financing:
-        movements = _movements(data, year, account.code, "financiamiento")
+    for account, members, movements in financing:
+        initial = sum((data.effective_presentation(base_year, a.code) for a in members), ZERO)
+        final = sum((data.effective_presentation(year, a.code) for a in members), ZERO)
         if movements:
             effect = sum((m.amount for m in movements if not m.non_cash), ZERO)
-            formula = "movimientos declarados de la cuenta"
+            formula = "movimientos declarados de la familia; sustituyen su variacion de saldo"
+            substitution = " + ".join(str(m.amount) for m in movements if not m.non_cash) or "0 (sin efectivo)"
         else:
-            effect = _delta(data, base_year, year, account.code)
+            effect = final - initial
             formula = "+(saldo final - saldo inicial) del pasivo o del capital"
+            substitution = f"{final} - {initial}"
         financing_total += effect
         if effect == 0:
             label = "Sin variación de " + account.display_name
@@ -207,9 +277,9 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             label = ("(+) Aumento de " if effect > 0 else "(-) Pago de ") + account.display_name
         lines.append(line(
             "fin:" + account.code, label, effect, kind="detalle", level=1,
-            account_code=account.code, sources=[account.code], formula=formula,
+            account_code=account.code, sources=[a.code for a in members], formula=formula,
             secondary_label=account.secondary_name,
-            substitution=f"{data.presentation(year, account.code)} - {data.presentation(base_year, account.code)}",
+            substitution=substitution,
         ))
 
     declared, dividends_source = dividends_declared(data, year)

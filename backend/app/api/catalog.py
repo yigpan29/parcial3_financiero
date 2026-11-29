@@ -6,6 +6,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import models, store
@@ -16,7 +17,7 @@ from ..engine.dataset import (
     KIND_HELP,
     KIND_LABELS,
 )
-from ..schemas import AccountIn, AccountPatch
+from ..schemas import AccountIn, AccountPatch, GroupIn
 from ..serialize import clean
 
 router = APIRouter(prefix="/api", tags=["catalogo"])
@@ -25,6 +26,18 @@ ROOT_LABELS = {
     "1": "Activos", "2": "Pasivos", "3": "Capital (Patrimonio)",
     "4": "Ingresos", "5": "Costos", "6": "Gastos",
 }
+
+
+def _locked_account(session: Session, account_id: int) -> models.Account:
+    account = session.get(models.Account, account_id)
+    if account is None:
+        raise HTTPException(404, "La cuenta no existe")
+    store.lock_account_hierarchy(session, account.code, include_self=True)
+    # Otra transaccion pudo cambiarla o eliminarla antes de obtener el lock.
+    account = session.get(models.Account, account_id, populate_existing=True)
+    if account is None:
+        raise HTTPException(404, "La cuenta no existe")
+    return account
 
 
 def account_dict(account: models.Account, parent_code: Optional[str] = None,
@@ -135,12 +148,34 @@ def classify(code: str, session: Session = Depends(get_session)):
     return clean({"errors": [], "classification": store.classify_code(session, canonical)})
 
 
+@router.post("/accounts/groups", status_code=201)
+def create_group(payload: GroupIn, session: Session = Depends(get_session)):
+    data = payload.model_dump()
+    store.lock_account_hierarchy(session, payload.code)
+    errors, classification = store.validate_new_group(session, data)
+    if errors:
+        raise HTTPException(422, clean({"errors": errors, "classification": classification}))
+    try:
+        account = store.create_account(session, data, classification)
+    except IntegrityError:
+        session.rollback()
+        raise HTTPException(409, "No se pudo crear el grupo: el codigo o la jerarquia cambiaron. Actualice el catalogo.") from None
+    by_id = {a.id: a.code for a in store.all_accounts(session)}
+    return clean({"account": account_dict(account, by_id.get(account.parent_id)),
+                  "classification": classification})
+
+
 @router.post("/accounts", status_code=201)
 def create_account(payload: AccountIn, session: Session = Depends(get_session)):
+    store.lock_account_hierarchy(session, payload.code)
     errors, classification = store.validate_new_account(session, payload.model_dump())
     if errors:
         raise HTTPException(422, clean({"errors": errors, "classification": classification}))
-    account = store.create_account(session, payload.model_dump(), classification)
+    try:
+        account = store.create_account(session, payload.model_dump(), classification)
+    except IntegrityError:
+        session.rollback()
+        raise HTTPException(409, "No se pudo crear la cuenta: el codigo o la jerarquia cambiaron. Actualice el catalogo.") from None
 
     added_to_period = None
     if payload.add_to_period_id is not None:
@@ -165,11 +200,11 @@ def create_account(payload: AccountIn, session: Session = Depends(get_session)):
 @router.patch("/accounts/{account_id}")
 def patch_account(account_id: int, payload: AccountPatch,
                   session: Session = Depends(get_session)):
-    account = session.get(models.Account, account_id)
-    if account is None:
-        raise HTTPException(404, "La cuenta no existe")
+    account = _locked_account(session, account_id)
 
-    data = payload.model_dump(exclude_unset=True)
+    data, errors = store.validate_account_patch(account, payload.model_dump(exclude_unset=True))
+    if errors:
+        raise HTTPException(422, clean({"errors": errors}))
     has_history = store.account_has_history(session, account)
 
     if "name" in data and data["name"] and has_history and account.origin == "excel_original":
@@ -187,10 +222,6 @@ def patch_account(account_id: int, payload: AccountPatch,
             raise HTTPException(422, (
                 f"{account.code} tiene subcuentas: no puede dejar de admitirlas. "
                 "Desactive o reubique primero las subcuentas."))
-    if "balance_scope" in data and data["balance_scope"] is not None:
-        if data["balance_scope"] not in ("propio", "incluye_subcuentas", "indeterminado"):
-            raise HTTPException(422, (
-                "El alcance del saldo debe ser propio, incluye_subcuentas o indeterminado."))
 
     # Campos que admiten vaciarse: enviar null los deja sin valor. Los demas
     # son obligatorios y un null se ignora.
@@ -224,9 +255,7 @@ def patch_account(account_id: int, payload: AccountPatch,
 @router.delete("/accounts/{account_id}")
 def deactivate_account(account_id: int, session: Session = Depends(get_session)):
     """Sin historial se elimina; con historial se desactiva y conserva relaciones."""
-    account = session.get(models.Account, account_id)
-    if account is None:
-        raise HTTPException(404, "La cuenta no existe")
+    account = _locked_account(session, account_id)
     children = session.scalars(
         select(models.Account.id).where(models.Account.parent_id == account.id).limit(1)).first()
     if children:

@@ -118,11 +118,11 @@ def test_sugerencia_de_codigo_por_prefijo(client):
     assert payload["nature"] == "deudora"
     assert payload["suggested_code"].startswith("6.")
     assert any(group["code"] == "6.1" for group in payload["subgroups"])
-    # El grupo 6 llega hasta 6.10: la sugerencia sigue el orden numerico, no el
-    # alfabetico del texto (6.10 va despues de 6.6, no antes de 6.2).
-    assert payload["suggested_code"] == "6.11"
-    # Los huecos de la numeracion se ofrecen aparte y nunca se reutilizan solos.
-    assert "6.7" in payload["codigos_libres"]
+    # El catalogo actual del grupo 6 contiene todos los hijos de 6.1 a 6.7.
+    # La sugerencia continua con 6.8, sin reutilizar numeros existentes.
+    assert payload["suggested_code"] == "6.8"
+    # No hay huecos en la numeracion actual del grupo.
+    assert payload["codigos_libres"] == []
 
     missing = client.get("/api/accounts/suggest", params={"prefix": "9"}).json()
     assert missing["found"] is False
@@ -132,7 +132,7 @@ def test_sugerencia_de_codigo_por_prefijo(client):
 def test_crear_cuenta_valida_y_disponible_en_otros_periodos(client, sandbox):
     period_2025 = period_of(sandbox, 2025)
     # El codigo libre lo da la propia sugerencia del catalogo (decision 2).
-    code = client.get("/api/accounts/suggest", params={"prefix": "1.1"}).json()["suggested_code"]
+    code = client.get("/api/accounts/suggest", params={"prefix": "1.1.05"}).json()["suggested_code"]
 
     response = client.post("/api/accounts", json={
         "code": code,
@@ -179,10 +179,10 @@ def test_crear_cuenta_valida_y_disponible_en_otros_periodos(client, sandbox):
 # ---------------------------------------------------------------- T06
 @pytest.mark.parametrize("payload,expected", [
     ({"code": "1.1.03", "name": "Duplicada"}, "ya existe"),
-    ({"code": "1.9.99", "name": "Padre inexistente"}, "no existe"),
+    ({"code": "1.9.99.01", "name": "Padre inexistente"}, "no existe"),
     ({"code": "7.1.01", "name": "Raiz invalida"}, "Codigo invalido"),
     ({"code": "1.1.03.99", "name": "Padre especifico"}, "cuenta especifica"),
-    ({"code": "6.1.20", "name": "Rubro incompatible", "report_bucket": "activo_corriente"},
+    ({"code": "6.1.01.99", "name": "Rubro incompatible", "report_bucket": "activo_corriente"},
      "no es compatible"),
 ])
 def test_rechazo_de_cuentas_invalidas(client, payload, expected):
@@ -416,7 +416,7 @@ def test_cuenta_nueva_con_impacto_en_flujo(client, sandbox):
     """Una cuenta de balance sin clasificacion de flujo se detecta y avisa."""
     period_2024 = period_of(sandbox, 2024)
     period_2025 = period_of(sandbox, 2025)
-    code = client.get("/api/accounts/suggest", params={"prefix": "1.1"}).json()["suggested_code"]
+    code = client.get("/api/accounts/suggest", params={"prefix": "1.1.04"}).json()["suggested_code"]
     created = client.post("/api/accounts", json={
         "code": code, "name": "Otro activo corriente de prueba",
         "report_bucket": "activo_corriente", "tags": [],

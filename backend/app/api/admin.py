@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from .. import models, store
 from ..db import get_session
 from ..engine import CALC_VERSION, RATIO_DEFS
+from ..engine.account_rules import BUCKET_ROOTS, CASHFLOW_LABELS, CASHFLOWS_BY_BUCKET, TAGS
 from ..engine.dataset import (
     BALANCE_SCOPE_LABELS,
     BUCKET_LABELS,
@@ -21,33 +22,6 @@ from ..seedstore import SeedError, catalog_problems, reset_case
 from ..serialize import clean
 
 router = APIRouter(prefix="/api", tags=["administracion"])
-
-CASHFLOW_LABELS = {
-    "operacion": "Operación",
-    "inversion": "Inversión",
-    "financiamiento": "Financiamiento",
-    "conciliacion_caja": "Conciliación de efectivo",
-    "ajuste_no_monetario": "Ajuste no monetario",
-    "sin_flujo": "Sin flujo propio",
-    "cierre_sin_flujo": "Cierre sin flujo directo",
-    "utilidad_neta": "Integra la utilidad neta",
-}
-
-# Etiquetas financieras del anexo B.2, ampliadas con las del mapeo v3. Son las
-# que usan las razones financieras y el flujo de efectivo.
-TAGS = [
-    "caja", "valores_negociables", "cxc", "contra_cxc", "inventario", "anticipos",
-    "proveedores", "acumulados", "isr_por_pagar", "deuda", "capital_comun",
-    "capital_adicional", "retenidas", "resultado_ejercicio", "reserva_legal",
-    "dividendos_declarados", "dividendos_por_pagar",
-    "activo_fijo_bruto", "depreciacion_acumulada", "intangibles_brutos",
-    "amortizacion_acumulada", "inversion_largo", "ventas_brutas", "devoluciones",
-    "materiales", "mano_obra", "costos_indirectos", "intereses", "arrendamientos",
-    "depreciacion", "amortizacion", "depreciacion_amortizacion",
-    "sueldos", "sueldos_ventas", "honorarios", "servicios", "seguros", "mantenimiento",
-    "fletes", "publicidad", "otros_gastos",
-    "isr_gasto", "ingreso_financiero", "perdidas",
-]
 
 
 @router.get("/health")
@@ -72,8 +46,10 @@ def meta():
     return clean({
         "version_calculo": CALC_VERSION,
         "report_buckets": BUCKET_LABELS,
+        "report_bucket_roots": BUCKET_ROOTS,
         "debit_side_buckets": sorted(DEBIT_SIDE_BUCKETS),
         "cashflow_buckets": CASHFLOW_LABELS,
+        "cashflows_by_bucket": CASHFLOWS_BY_BUCKET,
         "input_types": INPUT_TYPE_LABELS,
         "tags": TAGS,
         "account_kinds": KIND_LABELS,
@@ -92,8 +68,9 @@ def meta():
             "semaforo": "Favorable si iguala o mejora la referencia; amarillo hasta 10%; rojo sobre 10%.",
             "redondeo": "Dos decimales al presentar; precisión superior en el cálculo interno.",
             "cuentas_generales": (
-                "El caso Altamira presenta muchas cuentas de forma general: el último nivel "
-                "de codificación no es obligatorio. Una cuenta general admite saldo directo "
+                "Las cuentas existentes del caso pueden tener menos de cuatro segmentos. "
+                "Las cuentas específicas nuevas requieren cuatro; los agrupadores organizan "
+                "los niveles anteriores. Una cuenta general admite saldo directo "
                 "y conserva sus subcuentas; tener subcuentas no la vuelve invalida."),
             "duplicidad": (
                 "Si el saldo de una cuenta general ya incluye el de sus subcuentas, estas no "

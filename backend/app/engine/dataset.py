@@ -361,6 +361,12 @@ class Dataset:
         period = self.periods.get(year)
         return bool(period and code in period.balances)
 
+    def effective_presentation(self, year: int, code: str) -> Decimal:
+        """Saldo que participa en los reportes, sin duplicar una cuenta general."""
+        if code in self.duplicated_codes(year):
+            return ZERO
+        return self.presentation(year, code)
+
     def by_bucket(self, year: int, *buckets: str) -> List[tuple]:
         wanted = set(buckets)
         return [

@@ -497,24 +497,23 @@ def test_actualizar_desde_seeds_conserva_ids_saldos_y_ediciones_posteriores(cata
     session.execute(text("INSERT INTO schema_migrations VALUES ('003_realineacion_catalogo_v3')"))
 
     keep = models.Account(code="1.1.98", name="Cuenta propia", nature="deudora")
-    remove = models.Account(code="1.1.99", name="Otros activos corrientes del usuario",
-                            nature="deudora")
-    session.add_all([keep, remove])
+    same_name = models.Account(code="1.1.99", name="Otros activos corrientes del usuario",
+                               nature="deudora")
+    session.add_all([keep, same_name])
     session.flush()
     period = session.scalar(select(models.Period.id))
     session.add(models.Balance(period_id=period, account_id=keep.id, debit=Decimal("75")))
+    session.add(models.Balance(period_id=period, account_id=same_name.id, debit=Decimal("12")))
     session.flush()
     before = [(b.id, b.period_id, b.account_id, b.debit, b.credit)
               for b in session.scalars(select(models.Balance).order_by(models.Balance.id))]
-    session.add(models.Balance(period_id=period, account_id=remove.id, debit=Decimal("12")))
-    session.flush()
-    removed_id = remove.id
+    same_name_id = same_name.id
 
     assert realign_catalog(session)["accion"] == "aplicada"
     after = [(b.id, b.period_id, b.account_id, b.debit, b.credit)
              for b in session.scalars(select(models.Balance).order_by(models.Balance.id))]
     assert after == before
-    assert session.get(models.Account, removed_id) is None
+    assert session.get(models.Account, same_name_id).name == "Otros activos corrientes del usuario"
     assert session.get(models.Account, keep.id).name == "Cuenta propia"
     for row in seed_accounts():
         if row.case_number is not None:
@@ -524,8 +523,8 @@ def test_actualizar_desde_seeds_conserva_ids_saldos_y_ediciones_posteriores(cata
     assert by_case[16].parent_id == session.scalar(
         select(models.Account.id).where(models.Account.code == "2.1.08"))
     audit = session.scalar(select(models.AuditLog).where(
-        models.AuditLog.entity_id == str(removed_id), models.AuditLog.action == "eliminar"))
-    assert json.loads(audit.old_value)["saldos"][0]["debit"] == "12.00"
+        models.AuditLog.entity_id == str(same_name_id), models.AuditLog.action == "eliminar"))
+    assert audit is None
     session.commit()
 
     by_case[21].alias = "Nombre editado despues de actualizar"
@@ -553,11 +552,11 @@ def test_actualizar_seeds_no_ocupa_el_codigo_de_una_cuenta_personalizada(catalog
 
 
 @pytest.mark.parametrize("code,bucket,flow,tag", [
-    ("6.1.14", "gasto_operativo", "utilidad_neta", None),
-    ("2.1.11", "pasivo_corriente", "operacion", None),
+    ("6.1.01.01", "gasto_operativo", "utilidad_neta", None),
+    ("2.1.01.01", "pasivo_corriente", "operacion", None),
     ("1.1.01.04", "activo_corriente", "conciliacion_caja", "caja"),
     ("2.1.08.02", "pasivo_corriente", "financiamiento", "deuda"),
-    ("3.2.02", "patrimonio", "financiamiento", "capital_adicional"),
+    ("3.2.01.01", "patrimonio", "financiamiento", "capital_adicional"),
 ])
 def test_crear_solo_con_codigo_y_nombre_clasifica_y_ubica(
         catalog_session, code, bucket, flow, tag):
@@ -568,7 +567,7 @@ def test_crear_solo_con_codigo_y_nombre_clasifica_y_ubica(
     session = catalog_session
     upsert_catalog(session)
     # La entrada real de la API no exige rubro, flujo ni etiquetas.
-    payload = AccountIn(code=code, name="Cuenta nueva").model_dump()
+    payload = AccountIn(code=code, name="Cuenta nueva", convert_parent_to_general=True).model_dump()
     errors, classification = store.validate_new_account(session, payload)
     assert errors == []
     created = store.create_account(session, payload, classification)
@@ -659,12 +658,25 @@ def test_grupo_con_varios_rubros_pide_elegir_el_rubro(
 @pytest.mark.parametrize("code,usados,elegido,flujo", GRUPOS_DUDOSOS)
 def test_rubro_elegido_en_grupo_dudoso_se_guarda_y_queda_confirmado(
         catalog_session, code, usados, elegido, flujo):
-    from app import store
+    from app import models, store
     from app.schemas import AccountIn
     from app.seedstore import upsert_catalog
 
     session = catalog_session
     upsert_catalog(session)
+    # El alta actual exige cuatro segmentos. Prepara una cuenta principal
+    # de tres niveles cuya familia reparte los rubros de este escenario.
+    ancestor = store.accounts_by_code(session)[code.rsplit(".", 1)[0]]
+    nature = "deudora" if code[0] in "156" else "acreedora"
+    parent = models.Account(code=code, name="Grupo mixto de prueba", parent_id=ancestor.id,
+                            is_group=True, allows_children=True, nature=nature)
+    session.add(parent)
+    session.flush()
+    for index, bucket in enumerate(sorted(usados), 1):
+        session.add(models.Account(code=f"{code}.{index:02}", name=f"Detalle {index}",
+                                   parent_id=parent.id, nature=nature, report_bucket=bucket))
+    session.flush()
+    code += ".03"
     payload = AccountIn(code=code, name="Cuenta nueva", report_bucket=elegido).model_dump()
     errors, classification = store.validate_new_account(session, payload)
     assert errors == []

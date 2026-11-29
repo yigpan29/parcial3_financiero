@@ -41,6 +41,15 @@ class AccountIn(BaseModel):
     convert_parent_to_general: bool = False
 
 
+class GroupIn(BaseModel):
+    """Alta explicita de un agrupador; nunca agrega filas ni importes al periodo."""
+    model_config = {"extra": "forbid"}
+
+    code: str
+    name: str
+    convert_parent_to_general: bool = False
+
+
 class AccountPatch(BaseModel):
     name: Optional[str] = None
     alias: Optional[str] = None
