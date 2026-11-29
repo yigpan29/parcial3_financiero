@@ -70,7 +70,7 @@ def test_alta_bloquea_cambios_del_padre_hasta_revalidar_hijos(operation):
         used = set(session.scalars(select(models.Account.code).where(models.Account.parent_id == group.id)))
         code = next(f'1.1.{number:02}' for number in range(99, 0, -1) if f'1.1.{number:02}' not in used)
         parent = models.Account(code=code, name=f'Padre concurrente {token}', parent_id=group.id,
-            is_group=False, allows_children=True, balance_scope='desglosado', nature='deudora',
+            is_group=False, allows_children=True, balance_scope='propio', nature='deudora',
             report_bucket='activo_corriente', cashflow_bucket='operacion', mapping_confirmed=True,
             needs_review=False, origin='personalizada')
         session.add(parent)
