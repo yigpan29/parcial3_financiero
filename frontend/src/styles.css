@@ -58,6 +58,88 @@ h3 { font-size: 14px; }
 p { margin: 0 0 8px; }
 a { color: var(--accent); }
 
+.statement-page { max-width: 860px; margin-inline: auto; }
+.statement-page .page-head { flex-wrap: wrap; }
+.statement-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.statement-kpis .kpi { min-width: 0; }
+.statement-kpis .kpi .value { overflow-wrap: anywhere; }
+.financial-statement {
+  min-width: 0;
+  margin-bottom: 18px;
+  padding: clamp(10px, 3vw, 30px);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--accent);
+  border-radius: var(--radius);
+}
+.statement-heading { text-align: center; margin-bottom: 20px; }
+.statement-heading p { margin-bottom: 3px; color: var(--text-dim); }
+.statement-heading .statement-company {
+  color: var(--text);
+  font-weight: 650;
+  font-size: 12px;
+  letter-spacing: .07em;
+}
+.statement-heading h2 { margin-block: 5px; font-size: clamp(18px, 3vw, 25px); }
+.statement-currency { font-size: 12px; }
+.statement-comparison {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.statement-comparison input { accent-color: var(--accent); }
+.statement-table table { width: 100%; table-layout: fixed; }
+.statement-table th, .statement-table td { padding: 6px 8px; }
+.statement-table th { position: static; background: transparent; }
+.statement-table th:first-child, .statement-table td:first-child { overflow-wrap: anywhere; }
+.statement-table th.num { width: clamp(100px, 18vw, 150px); }
+.statement-table .num { font-variant-numeric: tabular-nums; }
+.statement-table th.statement-actions { width: 34px; }
+.statement-table td.statement-actions { padding: 0; text-align: right; }
+.statement-table .calc-cell { background: transparent; }
+.statement-table .statement-indent { padding-left: 20px; color: var(--text-dim); }
+.statement-table .grupo td {
+  background: transparent;
+  color: var(--accent);
+  padding-top: 13px;
+  border-bottom: 1px solid var(--border-strong);
+}
+.statement-table .subtotal td { background: transparent; border-top: 1px solid var(--border-strong); }
+.statement-table .total td { border-top: 1px solid var(--accent); border-bottom: 3px double var(--border-strong); }
+.statement-table .cell-input { width: 100%; min-width: 0; font: inherit; }
+.statement-table .statement-trace td { padding: 5px 0; }
+.statement-trace .formula { white-space: normal; overflow-wrap: anywhere; }
+.statement-notes { margin-block: 14px 8px; color: var(--text-dim); }
+.statement-notes summary { cursor: pointer; font-weight: 600; }
+.statement-notes p { margin: 6px 0; }
+.financial-statement .alert { margin-top: 12px; }
+
+@media (max-width: 600px) {
+  .statement-page { margin-inline: -10px; }
+  .statement-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .statement-kpis .kpi { padding: 8px; }
+  .statement-kpis .kpi .value { font-size: clamp(12px, 3.5vw, 17px); }
+  .statement-page .page-head .grow { min-width: 0; flex-basis: 100%; }
+  .statement-table table { font-size: 12px; }
+  .statement-table th, .statement-table td { padding: 5px 3px; }
+  .statement-table th.num { width: 30%; }
+  .statement-table td.num, .statement-table td.num input.cell-input {
+    font-family: var(--sans);
+    font-size: clamp(9px, 2.8vw, 12px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .statement-table .statement-indent { padding-left: 8px; }
+  .statement-table th.statement-actions { width: 24px; }
+  .statement-table td.statement-actions button { padding-inline: 4px; }
+}
+
 button {
   font: inherit;
   color: inherit;

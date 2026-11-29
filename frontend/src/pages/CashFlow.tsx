@@ -1,143 +1,118 @@
+import { useEffect, useState } from 'react';
+import { api, type AnalysisResult } from '../api';
+import { Alert, ExportButtons, Kpi, PageHead, ProvisionalBanner, Spinner, WarningList } from '../components/common';
 import {
-  Alert, ExportButtons, Kpi, PageHead, ProvisionalBanner, Spinner, WarningList,
-} from '../components/common';
+  FinancialStatement, StatementComparison, financialAmount, includeBaseDetails,
+} from '../components/FinancialStatement';
 import { ReportTable } from '../components/ReportTable';
 import { formatMoney } from '../format';
 import { useApp } from '../state';
 
 export function CashFlow() {
-  const { result, loading, targetYear, baseYear } = useApp();
+  const { result, loading, targetYear, baseYear, scenario } = useApp();
+  const [showComparison, setShowComparison] = useState(false);
+  const [comparison, setComparison] = useState<{
+    key: string; result?: AnalysisResult; error?: boolean;
+  } | null>(null);
+  const current = result && result.scenario?.id === scenario?.id && result.meta.year === targetYear
+    && (baseYear === null || result.meta.base_year === baseYear) ? result : null;
+  const compareYear = showComparison ? current?.meta.base_year ?? null : null;
+  const scenarioId = scenario?.id;
+  const comparisonKey = compareYear && scenarioId ? `${scenarioId}/${compareYear}` : null;
+
+  useEffect(() => {
+    if (!comparisonKey || !compareYear || !scenarioId) return;
+    let active = true;
+    api.analysis(scenarioId, compareYear).then(
+      (payload) => { if (active) setComparison({ key: comparisonKey, result: payload }); },
+      () => { if (active) setComparison({ key: comparisonKey, error: true }); },
+    );
+    return () => { active = false; };
+  }, [comparisonKey, compareYear, scenarioId, current?.meta.calculado_en]);
 
   if (loading && !result) return <Spinner />;
   if (!result || !targetYear) return <PageHead title="Flujo de efectivo" />;
+  if (!current) return <Spinner />;
 
-  if (!result.cashflow) {
-    return (
-      <>
-        <PageHead title="Flujo de efectivo" />
-        <Alert level="aviso" title="Falta el período comparativo">
-          El flujo de efectivo por el método indirecto requiere los saldos del período
-          anterior. Seleccione un período de comparación en la barra superior.
-        </Alert>
-      </>
-    );
-  }
-
-  const flow = result.cashflow;
-  const totals = flow.totals;
-  const accumulated = (flow.checks.acumuladas ?? []) as {
+  const flow = current.cashflow;
+  const view = current.statements;
+  const compared = comparison?.key === comparisonKey ? comparison : null;
+  const base = compareYear ? compared?.result?.statements?.cashflow ?? [] : null;
+  const free = view?.free_cash;
+  const baseFree = compared?.result?.statements?.free_cash;
+  const accumulated = (flow?.checks.acumuladas ?? []) as {
     concepto: string; variacion_acumulada: string; gasto_del_periodo: string;
     diferencia: string; conciliado: boolean;
   }[];
 
   return (
-    <>
-      <PageHead
-        title="Flujo de efectivo (método indirecto)"
-        description={
-          `Período ${targetYear} contra ${baseYear}. El efectivo considera solo Caja y bancos. `
-          + 'No se crean ajustes artificiales para cuadrar la conciliación.'
-        }
-      >
-        <ExportButtons module="flujo" />
+    <div className="statement-page">
+      <PageHead title="Flujo de efectivo (método indirecto)">
+        {current.meta.base_year ? (
+          <StatementComparison checked={showComparison} onChange={setShowComparison} />
+        ) : null}
+        <ExportButtons module="flujo" comparative={Boolean(compareYear)} />
       </PageHead>
-
-      <ProvisionalBanner validation={result.validation} />
-      <WarningList warnings={flow.warnings} />
-
-      <div className="grid-3">
-        <Kpi testId="kpi-flujo-operacion" label="Flujo de operación"
-             value={formatMoney(totals.flujo_operacion)} />
-        <Kpi label="Flujo de inversión" value={formatMoney(totals.flujo_inversion)} />
-        <Kpi label="Flujo de financiamiento" value={formatMoney(totals.flujo_financiamiento)} />
-        <Kpi label="Cambio neto de efectivo" value={formatMoney(totals.cambio_caja)} />
-        <Kpi testId="kpi-caja-final" label="Caja final registrada"
-             value={formatMoney(totals.caja_final_registrada)}
-             sub={`Calculada ${formatMoney(totals.caja_final_calculada)}`} />
-        <Kpi testId="kpi-fcl" label="Flujo de caja libre (FCL)" value={formatMoney(totals.fcl)}
-             sub={flow.fcl_detail.formula} />
-      </div>
-
-      <Alert level={flow.checks.conciliacion.conciliado ? 'ok' : 'error'}
-             title="Conciliación del efectivo">
-        {flow.checks.conciliacion.formula} = {formatMoney(flow.checks.conciliacion.diferencia)}
-        {flow.checks.conciliacion.conciliado
-          ? ' · El flujo concilia exactamente con Caja y bancos.'
-          : ' · Revise movimientos faltantes o cuentas sin clasificación de flujo.'}
-      </Alert>
-
-      <div className="card">
-        <h2>Detalle del flujo {targetYear}</h2>
-        <ReportTable lines={flow.lines} year={targetYear} />
-      </div>
-
-      <div className="grid-2">
-        <div className="card">
-          <h2>Cambios en el capital de trabajo</h2>
-          <div className="table-wrap" style={{ maxHeight: 360 }}>
-            <table>
-              <thead>
-                <tr>
-                  <th style={{ width: 90 }}>Código</th>
-                  <th>Cuenta</th>
-                  <th className="num">Variación</th>
-                  <th className="num">Efecto</th>
-                </tr>
-              </thead>
-              <tbody>
-                {flow.working_capital.map((row: Record<string, string>) => (
-                  <tr key={row.code}>
-                    <td className="code">{row.code}</td>
-                    <td>
-                      {row.name}
-                      {row.secondary_name
-                        ? <div className="alt-name">{row.secondary_name}</div>
-                        : null}
-                    </td>
-                    <td className="num">{formatMoney(row.variacion)}</td>
-                    <td className="num">{formatMoney(row.efecto)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <ProvisionalBanner validation={current.validation} />
+      {flow && <WarningList warnings={flow.warnings} />}
+      {flow && (
+        <div className="statement-kpis">
+          <Kpi label="Flujo de operación" value={financialAmount(flow.totals.flujo_operacion, 'flujo_operacion')} />
+          <Kpi label="Flujo de inversión" value={financialAmount(flow.totals.flujo_inversion, 'flujo_inversion')} />
+          <Kpi label="Flujo de financiamiento" value={financialAmount(flow.totals.flujo_financiamiento, 'flujo_financiamiento')} />
         </div>
-
-        <div className="card">
-          <h2>Coherencia de las cuentas acumuladas</h2>
-          {accumulated.length ? (
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Concepto</th>
-                    <th className="num">Variación acumulada</th>
-                    <th className="num">Gasto del período</th>
-                    <th className="num">Diferencia</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {accumulated.map((row) => (
-                    <tr key={row.concepto}>
-                      <td>{row.concepto}</td>
-                      <td className="num">{formatMoney(row.variacion_acumulada)}</td>
-                      <td className="num">{formatMoney(row.gasto_del_periodo)}</td>
-                      <td className={`num ${row.conciliado ? '' : 'neg'}`}>
-                        {formatMoney(row.diferencia)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : <p className="muted">Sin depreciación ni amortización en el período.</p>}
-          <p className="footnote">
-            Si la variación de una cuenta acumulada no coincide con el gasto del período,
-            puede haber bajas de activos sin registrar: declare los movimientos
-            complementarios en Captura de datos.
-          </p>
-        </div>
-      </div>
-    </>
+      )}
+      <FinancialStatement title="Estado de flujo de efectivo" year={targetYear} base={compareYear}
+        method="Método indirecto">
+        {flow ? (
+          <>
+            {compareYear && !compared && <p role="status">Cargando comparativo…</p>}
+            {compared?.error && <Alert level="error" title="Error al cargar el comparativo">
+              Vuelva a seleccionar el comparativo.
+            </Alert>}
+            {compared?.result && !compared.result.cashflow && (
+              <Alert level="aviso" title={`Comparativo ${compareYear} sin datos suficientes`}>
+                Se muestran como N/D los importes de ese ejercicio.
+              </Alert>
+            )}
+            <ReportTable lines={includeBaseDetails(view?.cashflow ?? flow.lines, base)} baseLines={base}
+              year={targetYear} baseYear={compareYear} amountLabel={compareYear ? undefined : 'USD'}
+              formal exactTrace formatAmount={financialAmount} />
+            <Alert level={flow.checks.conciliacion.conciliado ? 'ok' : 'error'}
+              title="Conciliación del efectivo">
+              {flow.checks.conciliacion.formula} = {formatMoney(flow.checks.conciliacion.diferencia)}
+              {flow.checks.conciliacion.conciliado
+                ? ' · El flujo concilia exactamente con Caja y bancos.'
+                : ' · Revise movimientos faltantes o cuentas sin clasificación de flujo.'}
+            </Alert>
+            {accumulated.length > 0 && (
+              <details className="statement-notes">
+                <summary>Coherencia de las cuentas acumuladas</summary>
+                <ul>{accumulated.map((row) => (
+                  <li key={row.concepto}>
+                    {row.concepto} · Variación {formatMoney(row.variacion_acumulada)}
+                    {' · '}gasto {formatMoney(row.gasto_del_periodo)}
+                    {' · '}diferencia {formatMoney(row.diferencia)}
+                  </li>
+                ))}</ul>
+              </details>
+            )}
+          </>
+        ) : (
+          <Alert level="aviso" title="Flujo de efectivo no disponible">
+            {current.validation.checks.find((check) => check.key === 'caja')?.message}
+          </Alert>
+        )}
+      </FinancialStatement>
+      {free && (
+        <section className="financial-statement" aria-label="Flujo de efectivo libre">
+          <h2>Flujo de efectivo libre</h2>
+          <p className="muted">FEL = Flujo de operación − Compra de activos fijos − Dividendos pagados.</p>
+          <ReportTable lines={[free]} baseLines={compareYear ? baseFree ? [baseFree] : [] : null}
+            year={targetYear} baseYear={compareYear} amountLabel={compareYear ? undefined : 'USD'}
+            formal exactTrace formatAmount={financialAmount} />
+        </section>
+      )}
+    </div>
   );
 }

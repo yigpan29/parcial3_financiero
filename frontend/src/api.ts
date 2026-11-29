@@ -192,6 +192,7 @@ export interface BalancesPayload {
 }
 
 export interface ReportLine {
+  comparative_label?: string;
   key: string;
   label: string;
   /** Nombre que usa Altamira, cuando difiere del nombre original. */
@@ -304,6 +305,15 @@ export interface AnalysisResult {
   validation: Validation;
   warnings: Warning[];
   scenario?: { id: number; name: string; is_base: boolean };
+  statements?: {
+    income: ReportLine[];
+    income_base: ReportLine[];
+    balance: ReportLine[];
+    balance_base: ReportLine[];
+    retained: ReportLine[];
+    cashflow: ReportLine[];
+    free_cash: ReportLine | null;
+  };
   periods?: number[];
   preview?: boolean;
 }
@@ -426,10 +436,11 @@ export const api = {
     request<Record<string, unknown>>('/admin/reset?confirm=RESTABLECER', { method: 'POST' }),
 
   exportUrl: (scenarioId: number, module: string, format: 'xlsx' | 'pdf',
-              target: number, base?: number | null) => {
+              target: number, base?: number | null, comparative?: boolean) => {
     const search = new URLSearchParams({ target: String(target) });
     if (base) search.set('base', String(base));
-    if (module === 'resultados' && base === null) search.set('comparative', 'false');
+    if (comparative !== undefined) search.set('comparative', String(comparative));
+    else if (module === 'resultados' && base === null) search.set('comparative', 'false');
     return `/api/exports/${scenarioId}/${module}.${format}?${search.toString()}`;
   },
 };

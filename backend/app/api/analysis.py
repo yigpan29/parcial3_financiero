@@ -13,6 +13,7 @@ from .. import store
 from ..db import get_session
 from ..engine import compute_all, previous_year
 from ..engine.dataset import Balance as EngineBalance
+from ..engine.statement_view import statement_views
 from ..engine.validation import parse_amount
 from ..schemas import BalanceRowIn
 from ..serialize import clean
@@ -34,6 +35,8 @@ def _resolve_years(dataset, target: int, base: Optional[int]):
         base = previous_year(dataset, target)
     elif base not in dataset.periods:
         raise HTTPException(404, f"El periodo base {base} no existe en el escenario")
+    elif base == target:
+        raise HTTPException(422, "El ejercicio comparativo debe ser distinto del seleccionado.")
     return target, base
 
 
@@ -48,6 +51,7 @@ def analysis(
     dataset = store.load_dataset(session, scenario.id)
     target, base = _resolve_years(dataset, target, base)
     result = compute_all(dataset, target, base)
+    result["statements"] = statement_views(result, dataset)
     result["scenario"] = {"id": scenario.id, "name": scenario.name, "is_base": scenario.is_base}
     result["periods"] = sorted(dataset.periods)
     return clean(result)
@@ -78,6 +82,7 @@ def preview(payload: PreviewIn, session: Session = Depends(get_session)):
         period.balances[code] = EngineBalance(code=code, debit=debit, credit=credit)
 
     result = compute_all(dataset, target, base)
+    result["statements"] = statement_views(result, dataset)
     result["preview"] = True
     result["scenario"] = {"id": scenario.id, "name": scenario.name, "is_base": scenario.is_base}
     return clean(result)

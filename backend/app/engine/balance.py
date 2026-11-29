@@ -41,6 +41,14 @@ def retained_final(data: Dataset, year: int) -> Decimal:
     return initial + net - dividends
 
 
+def retained_opening(data: Dataset, year: int) -> Decimal:
+    """Saldo que se arrastra tras trasladar a acumuladas el resultado separado."""
+    retained = retained_final(data, year)
+    if data.periods[year].is_closed:
+        retained += data.sum_tag(year, "resultado_ejercicio")
+    return retained
+
+
 def compute_balance(data: Dataset, year: int, base_year: Optional[int] = None) -> dict:
     period = data.periods[year]
     warnings: list[dict] = []
@@ -63,8 +71,14 @@ def compute_balance(data: Dataset, year: int, base_year: Optional[int] = None) -
     total_liab = total_cur_liab + total_lt_liab
 
     retained_rows = [(a, v) for a, v in equity_rows if a.has_tag("retenidas")]
-    other_equity_rows = [(a, v) for a, v in equity_rows if not a.has_tag("retenidas")]
-    retained_initial = sum((v for _a, v in retained_rows), ZERO)
+    result_rows = [(a, v) for a, v in equity_rows if a.has_tag("resultado_ejercicio")]
+    other_equity_rows = [(a, v) for a, v in equity_rows
+                         if not a.has_tag("retenidas", "resultado_ejercicio")]
+    retained_recorded = sum((v for _a, v in retained_rows), ZERO)
+    posted_result = sum((v for _a, v in result_rows), ZERO)
+    capital = sum((v for a, v in other_equity_rows if a.has_tag("capital_comun")), ZERO)
+    additions = sum((v for a, v in other_equity_rows if a.has_tag("capital_adicional")), ZERO)
+    reserves = sum((v for a, v in other_equity_rows if a.has_tag("reserva_legal")), ZERO)
     total_other_equity = sum((v for _a, v in other_equity_rows), ZERO)
 
     net_income: Optional[Decimal] = None
@@ -72,12 +86,27 @@ def compute_balance(data: Dataset, year: int, base_year: Optional[int] = None) -
     if period.input_type != "balance_cerrado":
         net_income = compute_income(data, year)["totals"]["utilidad_neta"]
 
+    conflicts = []
     if period.is_trial_balance:
-        retained_close = retained_initial + (net_income or ZERO) - dividends
+        retained_close = retained_final(data, year)
         total_equity = total_other_equity + retained_close
+        conflicts = [a.code for a, v in result_rows if v]
+        if conflicts:
+            warnings.append({
+                "code": "resultado_ya_registrado_precierre", "level": "error",
+                "message": "El precierre contiene resultado ya contabilizado. Indique el tipo de período correcto o revise los saldos de cierre. El resultado se muestra una sola vez.",
+                "detail": {"cuentas": conflicts, "importe_registrado": posted_result},
+            })
     else:
-        retained_close = retained_initial
-        total_equity = total_other_equity + retained_initial
+        retained_close = retained_recorded
+        total_equity = total_other_equity + retained_close + posted_result
+        if net_income is not None and any(v for _, v in result_rows) and abs(net_income - posted_result) > TOLERANCE:
+            conflicts = [a.code for a, v in result_rows if v]
+            warnings.append({
+                "code": "resultado_cierre_no_concilia", "level": "error",
+                "message": "El resultado contabilizado por separado difiere del estado de resultados.",
+                "detail": {"cuentas": conflicts, "registrado": posted_result, "calculado": net_income},
+            })
 
     # ---------------- lineas ----------------
     def section(key, label, rows, subtotal, formula=""):
@@ -124,13 +153,14 @@ def compute_balance(data: Dataset, year: int, base_year: Optional[int] = None) -
             "retenidas_cierre", "Utilidades retenidas al cierre", retained_close,
             kind="subtotal",
             formula="retenidas iniciales + utilidad neta - dividendos decretados",
-            substitution=f"{retained_initial} + {net_income or ZERO} - {dividends}",
+            substitution=f"{retained_recorded} + {net_income or ZERO} - {dividends}",
         ))
     else:
         lines.extend(detail_lines(retained_rows, prefix="retenidas"))
+        lines.extend(detail_lines(result_rows, prefix="resultado_registrado"))
     lines.append(line(
         "patrimonio", "Total capital contable", total_equity, kind="subtotal",
-        formula="capital social + aportes adicionales + utilidades retenidas",
+        formula="capital social + aportes + reservas + otros componentes + retenidas y resultado separado, si corresponde",
     ))
     lines.append(line(
         "pasivo_patrimonio", "TOTAL PASIVOS + CAPITAL", total_liab + total_equity, kind="total",
@@ -150,16 +180,24 @@ def compute_balance(data: Dataset, year: int, base_year: Optional[int] = None) -
         })
 
     retained_check = None
-    if base_year is not None and base_year in data.periods:
-        previous = retained_final(data, base_year)
+    previous_year = max((p for p in data.periods if p < year), default=None)
+    previous = retained_opening(data, previous_year) if previous_year == year - 1 else None
+    if previous is not None:
         if period.is_trial_balance:
             expected = previous
-            actual = retained_initial
+            actual = retained_recorded
             label = "retenidas iniciales vs. cierre del período anterior"
-        else:
-            expected = previous + (net_income or ZERO) - dividends
-            actual = retained_initial
+        elif net_income is not None:
+            expected = previous + net_income - dividends - posted_result
+            actual = retained_recorded
             label = "retenidas = saldo inicial + utilidad neta - dividendos"
+            if posted_result:
+                label += " - resultado mostrado por separado"
+        else:
+            expected = None
+    else:
+        expected = None
+    if expected is not None:
         diff = actual - expected
         retained_check = {
             "label": label,
@@ -167,7 +205,7 @@ def compute_balance(data: Dataset, year: int, base_year: Optional[int] = None) -
             "registrado": actual,
             "diferencia": diff,
             "conciliado": abs(diff) <= TOLERANCE,
-            "base_year": base_year,
+            "base_year": previous_year,
         }
         if abs(diff) > TOLERANCE:
             warnings.append({
@@ -189,14 +227,20 @@ def compute_balance(data: Dataset, year: int, base_year: Optional[int] = None) -
             "pasivos_corrientes": total_cur_liab,
             "pasivos_largo_plazo": total_lt_liab,
             "pasivos_totales": total_liab,
-            "capital_social": total_other_equity,
-            "retenidas_iniciales": retained_initial,
+            "capital_social": capital,
+            "aportes_adicionales": additions,
+            "reservas": reserves,
+            "otros_componentes_patrimoniales": total_other_equity - capital - additions - reserves,
+            "resultado_registrado_separado": posted_result if not period.is_trial_balance else ZERO,
+            "retenidas_iniciales": retained_recorded if period.is_trial_balance else previous,
             "retenidas_cierre": retained_close,
             "patrimonio": total_equity,
             "pasivo_patrimonio": total_liab + total_equity,
             "dividendos_decretados": dividends,
             "utilidad_neta": net_income,
         },
+        "retained_opening_year": previous_year if previous is not None else None,
+        "closing_conflicts": conflicts,
         "checks": {
             "cuadre": {
                 "diferencia": difference,

@@ -13,10 +13,13 @@ from sqlalchemy.orm import Session
 from .. import models, store
 from ..db import get_session
 from ..engine import compute_all, previous_year
+from ..engine.cashflow import statement_cashflow
+from ..engine.statement_view import cashflow_lines, free_cash_line, statement_views
 from ..engine.dataset import BUCKET_LABELS, INPUT_TYPE_LABELS
 from ..export import pdf as pdf_export
 from ..export import xlsx as xlsx_export
 from ..export.report import MODULES, build_report
+from ..export.statement import build_formal_report
 
 router = APIRouter(prefix="/api", tags=["exportacion"])
 
@@ -81,7 +84,7 @@ def export_module(
     file_format: str,
     target: int = Query(...),
     base: Optional[int] = Query(None),
-    comparative: bool = Query(True),
+    comparative: Optional[bool] = Query(None),
     session: Session = Depends(get_session),
 ):
     if module not in MODULES:
@@ -95,6 +98,10 @@ def export_module(
         raise HTTPException(404, f"El periodo {target} no existe en el escenario")
     if base is None:
         base = previous_year(dataset, target)
+    elif base not in dataset.periods:
+        raise HTTPException(404, f"El periodo base {base} no existe en el escenario")
+    elif base == target:
+        raise HTTPException(422, "El ejercicio comparativo debe ser distinto del seleccionado.")
 
     result = compute_all(dataset, target, base)
     result["scenario"] = {"id": scenario.id, "name": scenario.name}
@@ -104,7 +111,19 @@ def export_module(
         period = store.get_period(session, scenario.id, target)
         balances = _raw_balances(session, period)
 
-    report = build_report(result, module, balances, income_comparative=module != "resultados" or comparative)
+    if module in ("resultados", "balance", "flujo"):
+        show_comparison = comparative if comparative is not None else module == "balance"
+        period = store.get_period(session, scenario.id, target)
+        result["validated"] = period.validated and not result["validation"]["provisional"]
+        views = statement_views(result, dataset)
+        if module == "flujo" and show_comparison and base in dataset.periods:
+            base_flow = statement_cashflow(dataset, base)
+            if base_flow:
+                views["cashflow_base"] = cashflow_lines(base_flow, dataset)
+                views["free_cash_base"] = free_cash_line(base_flow)
+        report = build_formal_report(result, module, views, show_comparison)
+    else:
+        report = build_report(result, module, balances)
     payload = (xlsx_export.render(report) if file_format == "xlsx"
                else pdf_export.render(report))
     filename = f"altamira_{_slug(module)}_{target}.{file_format}"

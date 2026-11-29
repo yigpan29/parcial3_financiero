@@ -65,12 +65,16 @@ test.describe('lectura sobre el caso base', () => {
     await expect(importe(page, 'uai')).toHaveText('278,000.00');
     await expect(importe(page, 'isr')).toHaveText('69,500.00');
     await expect(importe(page, 'utilidad_neta')).toHaveText('208,500.00');
-    await expect(importe(page, 'upa')).toHaveText('1.0425');
+    await expect(importe(page, 'upa')).toHaveText('1.04');
+    await expect(page.getByTestId('line-ventas_netas').locator('td')).toHaveCount(3);
+    await page.getByTestId('line-upa').getByRole('button', { name: 'ƒ' }).click();
+    await expect(page.getByTestId('trace')).toContainText('1.0425');
 
     // La columna comparativa trae 2024 calculado, no escrito a mano.
+    await page.getByLabel('Mostrar comparativo').check();
     const ventas2024 = page.getByTestId('line-ventas_netas').locator('td').nth(1);
     await expect(ventas2024).toHaveText('8,575,000.00');
-    await expect(page.getByTestId('line-upa').locator('td').nth(1)).toHaveText('2.29125');
+    await expect(page.getByTestId('line-upa').locator('td').nth(1)).toHaveText('2.29');
 
     // Sin subtotales que repiten una sola cuenta; las cuentas reales sí se muestran.
     for (const key of ['ventas_brutas', 'devoluciones', 'ingresos_no_operativos', 'intereses',
@@ -101,7 +105,10 @@ test.describe('lectura sobre el caso base', () => {
 
   test('sin comparativo oculta el año anterior en la tabla y la exportación de resultados', async ({ page }) => {
     await openModule(page, 'resultados');
-    await page.locator('#comparativo').selectOption('');
+    await page.getByLabel('Mostrar comparativo').check();
+    await expect(page.getByRole('link', { name: 'Exportar PDF' }))
+      .toHaveAttribute('href', /comparative=true/);
+    await page.getByLabel('Mostrar comparativo').uncheck();
     await expect(page.getByTestId('line-ventas_netas').locator('td')).toHaveCount(3);
     await expect(page.getByRole('link', { name: 'Exportar PDF' }))
       .toHaveAttribute('href', /comparative=false/);
@@ -113,8 +120,10 @@ test.describe('lectura sobre el caso base', () => {
 
       await expect(kpi(page, 'kpi-isr')).toHaveText('69,500.00');
       await expect(page.getByTestId('line-isr').getByRole('textbox')).toHaveCount(0);
-      await expect(page.getByTestId('line-isr'))
+      await page.getByTestId('line-isr').getByRole('button', { name: 'ƒ' }).click();
+      await expect(page.getByTestId('trace'))
         .toContainText('Calculado automáticamente; no editable.');
+      await page.getByText('Detalle del impuesto sobre la renta', { exact: true }).click();
       await expect(page.getByText('Referencia original 69,500.00')).toBeVisible();
       await expect(page.getByText('diferencia 0.00')).toBeVisible();
     });
@@ -123,11 +132,19 @@ test.describe('lectura sobre el caso base', () => {
     async ({ page }) => {
       await openModule(page, 'balance');
 
-      await expect(kpi(page, 'kpi-activos-totales')).toHaveText('7,793,750.00');
-      await expect(kpi(page, 'kpi-patrimonio')).toHaveText('3,501,750.00');
+      await expect(importe(page, 'activos_totales')).toHaveText('7,793,750.00');
+      await expect(importe(page, 'patrimonio')).toHaveText('3,501,750.00');
       await expect(importe(page, 'retenidas_cierre')).toHaveText('2,101,750.00');
       await expect(importe(page, 'pasivo_patrimonio')).toHaveText('7,793,750.00');
       await expect(page.getByText('Activos igualan pasivos más capital.')).toBeVisible();
+      await expect(page.getByRole('article', { name: 'Balance general', exact: true }))
+        .toContainText('comparativo con 2024');
+      const estadoRetenido = page.getByRole('article', { name: 'Estado de utilidades retenidas' });
+      await expect(estadoRetenido.getByLabel('Importe de Saldo inicial de utilidades retenidas'))
+        .toHaveValue('1,976,250.00');
+      await expect(estadoRetenido.getByTestId('line-utilidad_neta_cierre')).toContainText('208,500.00');
+      await expect(estadoRetenido.getByTestId('line-dividendos_cierre')).toContainText('83,000.00');
+      await expect(estadoRetenido.getByTestId('line-ret_final')).toContainText('2,101,750.00');
 
       // La conciliación de retenidas compara contra el cierre del año anterior.
       const retenidas = page.locator('.alert', { hasText: 'Conciliación de utilidades retenidas' });
@@ -145,9 +162,9 @@ test.describe('lectura sobre el caso base', () => {
     async ({ page }) => {
       await openModule(page, 'flujo');
 
-      await expect(kpi(page, 'kpi-flujo-operacion')).toHaveText('194,500.00');
-      await expect(kpi(page, 'kpi-caja-final')).toHaveText('337,750.00');
-      await expect(kpi(page, 'kpi-fcl')).toHaveText('(669,500.00)');
+      await expect(importe(page, 'flujo_operacion')).toHaveText('194,500.00');
+      await expect(importe(page, 'caja_final_registrada')).toHaveText('337,750.00');
+      await expect(importe(page, 'fcl')).toHaveText('(669,500.00)');
       await expect(importe(page, 'cambio_caja')).toHaveText('(99,500.00)');
       await expect(importe(page, 'conciliacion')).toHaveText('0.00');
       await expect(page.getByText('El flujo concilia exactamente con Caja y bancos.'))
@@ -160,20 +177,48 @@ test.describe('lectura sobre el caso base', () => {
       await page.getByTestId('line-op_wc:1.1.10').getByRole('button', { name: 'ƒ' }).click();
       await expect(page.getByTestId('trace')).toContainText(
         'Sustitución: −(−40,000 − −32,000) = 8,000');
+      const row = page.getByTestId('line-flujo_operacion');
+      await expect(row.locator('td')).toHaveCount(3);
+      await page.getByLabel('Mostrar comparativo').check();
+      await expect(row.locator('td').nth(1)).toHaveText('734,250.00');
+      await expect(importe(page, 'flujo_operacion')).toHaveText('194,500.00');
+      const taxChange = page.getByTestId('line-op_wc:2.1.03.01');
+      await expect(taxChange).toContainText('Variación de Impuesto sobre la renta por pagar');
+      await expect(taxChange.locator('td').nth(1)).toHaveText('15,000.00');
+      await expect(importe(page, 'op_wc:2.1.03.01')).toHaveText('(22,000.00)');
+      await page.getByLabel('Mostrar comparativo').uncheck();
+      await expect(importe(page, 'caja_inicial')).toHaveText('437,250.00');
     });
 
   test('T12 · el flujo de 2024 reproduce las cifras del enunciado', async ({ page }) => {
     await openModule(page, 'flujo');
     await page.selectOption('#periodo', '2024');
 
-    await expect(kpi(page, 'kpi-flujo-operacion')).toHaveText('734,250.00');
-    await expect(kpi(page, 'kpi-caja-final')).toHaveText('437,250.00');
-    await expect(kpi(page, 'kpi-fcl')).toHaveText('227,250.00');
+    await expect(importe(page, 'flujo_operacion')).toHaveText('734,250.00');
+    await expect(importe(page, 'caja_final_registrada')).toHaveText('437,250.00');
+    await expect(importe(page, 'fcl')).toHaveText('227,250.00');
     await expect(importe(page, 'conciliacion')).toHaveText('0.00');
   });
 });
 
 test.describe('edición directa de partidas', () => {
+  test('la captura registra una operación sin efectivo y recalcula el flujo', async ({ page, sandbox }) => {
+    await openModule(page, 'captura');
+    await useScenario(page, sandbox.name);
+    const movements = page.locator('.card', { has: page.getByRole('heading', {
+      name: 'Movimientos complementarios de flujo de efectivo',
+    }) });
+    await movements.getByPlaceholder('Código de cuenta').fill('1.2.13');
+    await movements.getByPlaceholder('Importe con signo de efectivo').fill('-630000');
+    await movements.getByLabel('Sin efectivo').check();
+    await movements.getByRole('button', { name: 'Registrar', exact: true }).click();
+    await expect(movements.getByRole('cell', { name: 'compra · Sin efectivo' })).toBeVisible();
+    await goModule(page, 'Flujo de efectivo');
+    await expect(importe(page, 'flujo_inversion')).toHaveText('(145,000.00)');
+    await expect(importe(page, 'conciliacion')).toHaveText('630,000.00');
+    await expect(page.getByText('Resultados provisionales', { exact: true }).first()).toBeVisible();
+  });
+
   test('T26 · editar una partida del estado de resultados actualiza la captura',
     async ({ page, sandbox }) => {
       await openModule(page, 'resultados');
@@ -205,13 +250,13 @@ test.describe('edición directa de partidas', () => {
     async ({ page, sandbox }) => {
       await openModule(page, 'balance');
       await useScenario(page, sandbox.name);
-      await expect(kpi(page, 'kpi-activos-totales')).toHaveText('7,793,750.00');
+      await expect(importe(page, 'activos_totales')).toHaveText('7,793,750.00');
 
       const terrenos = page.getByLabel('Importe de Terrenos', { exact: true });
       await expect(terrenos).toHaveValue('650,000.00');
       await typeInCell(terrenos, '700000');
 
-      await expect(kpi(page, 'kpi-activos-totales')).toHaveText('7,843,750.00');
+      await expect(importe(page, 'activos_totales')).toHaveText('7,843,750.00');
       await expect(page.getByText('Descuadre: los resultados se muestran como provisionales.'))
         .toBeVisible();
       await expect(importe(page, 'retenidas_cierre')).toHaveText('2,101,750.00');

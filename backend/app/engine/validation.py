@@ -9,8 +9,8 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import List, Optional, Sequence
 
-from .balance import compute_balance, dividends_declared, retained_final
-from .cashflow import compute_cashflow
+from .balance import compute_balance
+from .cashflow import statement_cashflow
 from .dataset import Account, Dataset, sort_key
 from .extras import compute_extras
 from .income import compute_income
@@ -146,10 +146,14 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
     ))
 
     retained = balance["checks"]["retenidas"]
+    if balance["closing_conflicts"]:
+        checks.append(_check("cierre_patrimonio", "Consistencia del cierre patrimonial", ERROR,
+                             "Revise el resultado contabilizado y el tipo de período.",
+                             {"cuentas": balance["closing_conflicts"]}))
     if retained is None:
         checks.append(_check(
             "retenidas", "Conciliación de utilidades retenidas", NA,
-            "No hay período anterior cargado para conciliar.", {},
+            "Se necesita un cierre inmediato anterior y datos suficientes del ejercicio.", {},
             "saldo inicial + utilidad neta - dividendos decretados",
         ))
     else:
@@ -181,15 +185,17 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
             isr, "UAI x tasa",
         ))
 
-    if base_year is None:
+    cashflow = statement_cashflow(data, year)
+    if cashflow is None:
+        earlier = any(previous < year for previous in data.periods)
         checks.append(_check(
-            "caja", "Conciliación de efectivo (flujo indirecto)", NA,
-            "Se requiere el período anterior para construir el flujo de efectivo.", {},
+            "caja", "Conciliación de efectivo (flujo indirecto)", ERROR if earlier else NA,
+            ("El balance cerrado no suministra el estado de resultados requerido para el método indirecto."
+             if period.input_type == "balance_cerrado"
+             else "Se necesita el cierre del ejercicio inmediatamente anterior para calcular el flujo."), {},
             "efectivo inicial + operación + inversión + financiamiento - efectivo final",
         ))
-        cashflow = None
     else:
-        cashflow = compute_cashflow(data, year, base_year)
         conciliation = cashflow["checks"]["conciliacion"]
         checks.append(_check(
             "caja", "Conciliación de efectivo (flujo indirecto)",
@@ -201,6 +207,12 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
              "caja_final_calculada": cashflow["totals"]["caja_final_calculada"]},
             conciliation["formula"],
         ))
+        flow_errors = [warning for warning in cashflow["warnings"]
+                       if warning["level"] == "error" and warning["code"] != "flujo_no_concilia"]
+        if flow_errors:
+            checks.append(_check("soporte_flujo", "Soporte de los movimientos de efectivo", ERROR,
+                                 "Revise las operaciones que no se pueden confirmar a partir de los saldos.",
+                                 {"advertencias": flow_errors}))
 
     extras = compute_extras(data, year, base_year) if base_year is not None else None
     if extras is None:

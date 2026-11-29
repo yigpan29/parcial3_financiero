@@ -30,7 +30,7 @@ export function useBalanceIndex() {
  * guarda en el mismo registro de captura: nunca duplica datos.
  */
 export function useStatementEdit() {
-  const { meta, targetPeriod, reload, reportSave } = useApp();
+  const { meta, targetPeriod, reload, reloadScenarios, reportSave } = useApp();
   const { index, reloadIndex } = useBalanceIndex();
 
   const edit = useCallback(async (code: string, value: string): Promise<RowError[]> => {
@@ -56,7 +56,7 @@ export function useStatementEdit() {
       await api.putBalances(targetPeriod.id, [payload],
         'edición directa desde un estado financiero');
       reportSave('guardado');
-      await Promise.all([reload(), reloadIndex()]);
+      await Promise.all([reload(), reloadIndex(), reloadScenarios()]);
       return [];
     } catch (exception) {
       if (exception instanceof ApiError) {
@@ -67,7 +67,7 @@ export function useStatementEdit() {
       reportSave('error', String(exception));
       return [{ code, message: String(exception) }];
     }
-  }, [index, meta, reload, reloadIndex, reportSave, targetPeriod]);
+  }, [index, meta, reload, reloadIndex, reloadScenarios, reportSave, targetPeriod]);
 
   return { edit, index };
 }

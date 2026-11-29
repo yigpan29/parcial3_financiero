@@ -44,12 +44,27 @@ def render(report: dict) -> bytes:
         sheet = workbook.create_sheet(_sheet_title(f"{position}. {block['title']}", used_titles))
         row_index = 1
 
-        sheet.cell(row=row_index, column=1, value=report["title"]).font = TITLE_FONT
-        row_index += 1
-        sheet.cell(row=row_index, column=1, value=report["subtitle"])
-        row_index += 1
+        if report.get("company"):
+            heading = (report["company"], report["title"], report["subtitle"],
+                       report.get("method"), report["currency"])
+            for item in filter(None, heading):
+                sheet.merge_cells(start_row=row_index, start_column=1, end_row=row_index,
+                                  end_column=len(block["columns"]))
+                cell = sheet.cell(row=row_index, column=1, value=item)
+                cell.alignment = Alignment(horizontal="center")
+                if row_index <= 2:
+                    cell.font = TITLE_FONT
+                row_index += 1
+        else:
+            sheet.cell(row=row_index, column=1, value=report["title"]).font = TITLE_FONT
+            row_index += 1
+            sheet.cell(row=row_index, column=1, value=report["subtitle"])
+            row_index += 1
         if report.get("scenario"):
             sheet.cell(row=row_index, column=1, value=f"Escenario: {report['scenario']}")
+            row_index += 1
+        if report.get("approval_status"):
+            sheet.cell(row=row_index, column=1, value=report["approval_status"])
             row_index += 1
         sheet.cell(row=row_index, column=1,
                    value=f"Calculado: {report['calculated_at']} | versión {report['calc_version']}")
@@ -64,8 +79,9 @@ def render(report: dict) -> bytes:
             row_index += 1
         row_index += 1
 
-        sheet.cell(row=row_index, column=1, value=block["title"]).font = TITLE_FONT
-        row_index += 2
+        if not report.get("company") or position > 1:
+            sheet.cell(row=row_index, column=1, value=block["title"]).font = TITLE_FONT
+            row_index += 2
 
         header_row = row_index
         for column_index, column in enumerate(block["columns"], start=1):
@@ -83,7 +99,8 @@ def render(report: dict) -> bytes:
                 raw = row.get(column["key"])
                 column_type = row.get("_types", {}).get(column["key"], column["type"])
                 cell = sheet.cell(row=row_index, column=column_index)
-                if column_type in ("money", "income_money", "upa", "percent", "ratio", "number", "unit", "unit_points"):
+                if column_type in ("money", "income_money", "upa", "formal_upa", "integer",
+                                    "percent", "ratio", "number", "unit", "unit_points"):
                     numeric = numeric_for_excel(raw, column_type, unit)
                     effective = column_type
                     if column_type in ("unit", "unit_points"):
@@ -93,7 +110,9 @@ def render(report: dict) -> bytes:
                         cell.value = raw
                     else:
                         cell.value = numeric
-                    if column_type == "unit_points" and effective == "percent":
+                    if effective == "integer":
+                        cell.number_format = "#,##0"
+                    elif column_type == "unit_points" and effective == "percent":
                         cell.number_format = POINTS_FORMAT
                     elif effective == "upa":
                         cell.number_format = UPA_FORMAT
@@ -107,6 +126,8 @@ def render(report: dict) -> bytes:
                                                wrap_text=True, vertical="top")
                 if kind in ("total", "subtotal"):
                     cell.font = TOTAL_FONT
+                    if report.get("company"):
+                        cell.border = Border(top=THIN, bottom=THIN if kind == "total" else None)
                 elif kind == "grupo":
                     cell.font = GROUP_FONT
                 fill = (row.get("_fills") or {}).get(column["key"])

@@ -6,7 +6,7 @@ import io
 from typing import List
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_LEFT
+from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import landscape, letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
@@ -27,6 +27,8 @@ TITLE = ParagraphStyle("titulo", parent=BASE["Title"], fontSize=15, spaceAfter=4
                        alignment=TA_LEFT)
 SUBTITLE = ParagraphStyle("subtitulo", parent=BASE["Normal"], fontSize=9.5,
                           textColor=colors.HexColor("#374151"), spaceAfter=2)
+FORMAL_TITLE = ParagraphStyle("titulo_institucional", parent=TITLE, alignment=TA_CENTER)
+FORMAL_SUBTITLE = ParagraphStyle("subtitulo_institucional", parent=SUBTITLE, alignment=TA_CENTER)
 WARNING = ParagraphStyle("alerta", parent=BASE["Normal"], fontSize=9,
                          textColor=colors.HexColor("#92400E"), spaceAfter=2)
 SECTION = ParagraphStyle("seccion", parent=BASE["Heading2"], fontSize=11.5, spaceBefore=8,
@@ -45,7 +47,7 @@ def _escape(text: str) -> str:
             .replace(">", "&gt;").replace("\n", "<br/>"))
 
 
-def _table(block: dict, width: float) -> Table:
+def _table(block: dict, width: float, formal: bool = False) -> Table:
     columns = block["columns"]
     header = [Paragraph(f"<b>{_escape(c['label'])}</b>", HEAD) for c in columns]
     data: List[list] = [header]
@@ -77,6 +79,8 @@ def _table(block: dict, width: float) -> Table:
         data.append(cells)
         if kind in ("total", "subtotal"):
             styles.append(("BACKGROUND", (0, index), (-1, index), colors.HexColor("#F3F4F6")))
+            if formal:
+                styles.append(("LINEABOVE", (0, index), (-1, index), 0.6, colors.HexColor("#64748B")))
         elif kind == "grupo":
             styles.append(("BACKGROUND", (0, index), (-1, index), colors.HexColor("#E5E7EB")))
 
@@ -94,7 +98,7 @@ def _table(block: dict, width: float) -> Table:
     table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1F2937")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#D1D5DB")),
+        ("LINEBELOW" if formal else "GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#D1D5DB")),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("TOPPADDING", (0, 0), (-1, -1), 2),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
@@ -113,12 +117,21 @@ def render(report: dict) -> bytes:
         author="Sistema de analisis financiero Altamira",
     )
     width = document.width
-    story = [
-        Paragraph(_escape(report["title"]), TITLE),
-        Paragraph(_escape(report["subtitle"]), SUBTITLE),
-    ]
+    formal = bool(report.get("company"))
+    if formal:
+        story = [Paragraph(_escape(report["company"]), FORMAL_SUBTITLE),
+                 Paragraph(_escape(report["title"]), FORMAL_TITLE),
+                 Paragraph(_escape(report["subtitle"]), FORMAL_SUBTITLE)]
+        if report.get("method"):
+            story.append(Paragraph(_escape(report["method"]), FORMAL_SUBTITLE))
+        story.append(Paragraph(_escape(report["currency"]), FORMAL_SUBTITLE))
+    else:
+        story = [Paragraph(_escape(report["title"]), TITLE),
+                 Paragraph(_escape(report["subtitle"]), SUBTITLE)]
     if report.get("scenario"):
         story.append(Paragraph("Escenario: " + _escape(report["scenario"]), SUBTITLE))
+    if report.get("approval_status"):
+        story.append(Paragraph(_escape(report["approval_status"]), SUBTITLE))
     story.append(Paragraph(
         f"Calculado: {_escape(report['calculated_at'])} | versión de cálculo "
         f"{_escape(report['calc_version'])}", SUBTITLE))
@@ -131,10 +144,19 @@ def render(report: dict) -> bytes:
 
     compact = bool(report.get("compacto"))
     for index, block in enumerate(report["blocks"]):
-        parts = [Paragraph(_escape(block["title"]), SECTION)]
+        parts = [] if formal and index == 0 else [Paragraph(_escape(block["title"]), SECTION)]
         if block["rows"]:
-            parts.append(_table(block, width))
+            parts.append(_table(block, width, formal))
         parts.extend(Paragraph(_escape(note), NOTE) for note in block["notes"])
+        if formal:
+            if index and index < len(report["blocks"]) - 1:
+                story.append(Spacer(1, 10))
+                story.append(KeepTogether(parts))
+                continue
+            if index:
+                story.append(PageBreak())
+            story.extend(parts)
+            continue
         if not compact:
             # Un bloque por pagina (comportamiento original de los demas modulos).
             if index:

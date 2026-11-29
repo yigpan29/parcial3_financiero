@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import { ReportLine, RowError } from '../api';
 import {
   formatMoney, formatSubstitution, isNumericInput, normalizeInput,
@@ -14,11 +14,13 @@ interface Props {
   amountLabel?: string;
   formatAmount?: (amount: ReportLine['amount'], key: string, fallback?: string) => string;
   exactTrace?: boolean;
+  formal?: boolean;
 }
 
 export function ReportTable({
   lines, year, baseLines, baseYear, editable = false, onEdit, amountLabel,
   formatAmount = (amount, _key, fallback) => formatMoney(amount, fallback), exactTrace = false,
+  formal = false,
 }: Props) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const selected = lines.find((line) => line.key === selectedKey);
@@ -32,6 +34,7 @@ export function ReportTable({
     (baseLines ?? []).forEach((line) => map.set(line.key, line));
     return map;
   }, [baseLines]);
+  const selectedBase = selectedKey ? baseByKey.get(selectedKey) : undefined;
 
   const editableKeys = useMemo(
     () => lines.filter((line) => line.editable && line.account_code).map((line) => line.key),
@@ -74,16 +77,44 @@ export function ReportTable({
     inputs.current[next]?.select();
   };
 
+  const trace = selected ? (
+    <div className="trace" data-testid="trace">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <strong>{selected.label}</strong>
+        <button className="ghost small" onClick={() => setSelectedKey(null)}>Cerrar</button>
+      </div>
+      <div>Importe: {selected.amount === null ? 'N/D' : formatAmount(selected.amount, selected.key)}</div>
+      {selected.formula ? <div className="formula">Fórmula: {selected.formula}</div> : null}
+      {selected.substitution ? (
+        <div className="formula">
+          Sustitución: {formatSubstitution(selected.substitution, selected.amount, exactTrace)}
+        </div>
+      ) : null}
+      {selected.sources.length ? <div className="formula">Cuentas fuente: {selected.sources.join(', ')}</div> : null}
+      {selected.note ? <div className="muted">{selected.note}</div> : null}
+      {formal && selectedBase?.substitution && (
+        <div className="formula">
+          Sustitución {baseYear}: {formatSubstitution(selectedBase.substitution, selectedBase.amount, exactTrace)}
+        </div>
+      )}
+      <div className="muted" style={{ fontSize: 11 }}>
+        {selected.editable
+          ? 'Celda de entrada: se guarda en el registro de captura del período.'
+          : 'Resultado derivado: solo lectura.'}
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div>
-      <div className="table-wrap">
+      <div className={formal ? 'statement-table' : 'table-wrap'}>
         <table>
           <thead>
             <tr>
-              <th>Concepto</th>
-              {baseLines ? <th className="num" style={{ width: 160 }}>{baseYear}</th> : null}
-              <th className="num" style={{ width: 170 }}>{amountLabel ?? year}</th>
-              <th style={{ width: 54 }} />
+              <th scope="col">Concepto</th>
+              {baseLines ? <th scope="col" className="num" style={formal ? undefined : { width: 160 }}>{baseYear}</th> : null}
+              <th scope="col" className="num" style={formal ? undefined : { width: 170 }}>{amountLabel ?? year}</th>
+              <th scope="col" className="statement-actions" style={formal ? undefined : { width: 54 }} />
             </tr>
           </thead>
           <tbody>
@@ -93,21 +124,22 @@ export function ReportTable({
               const draft = drafts[line.key];
               const error = errors[line.key];
               return (
+                <Fragment key={line.key}>
                 <tr
-                  key={line.key}
                   data-testid={`line-${line.key}`}
                   data-kind={line.kind}
                   className={line.kind === 'grupo' ? 'grupo'
                     : line.kind === 'total' ? 'total'
                     : line.kind === 'subtotal' ? 'subtotal' : ''}
                 >
-                  <td style={{ paddingLeft: 10 + line.level * 16 }}>
+                  <td className={formal && line.level > 0 ? 'statement-indent' : undefined}
+                      style={formal ? undefined : { paddingLeft: 10 + line.level * 16 }}>
                     {line.label}
                     {/* Nombre usado en Altamira: misma cuenta, segunda línea. */}
                     {line.secondary_label
                       ? <div className="alt-name">{line.secondary_label}</div>
                       : null}
-                    {line.note
+                    {line.note && !formal
                       ? <div className="muted" style={{ fontSize: 11 }}>{line.note}</div>
                       : null}
                     {error ? <div className="cell-msg">{error}</div> : null}
@@ -129,6 +161,7 @@ export function ReportTable({
                         className="cell-input"
                         ref={(element) => { inputs.current[line.key] = element; }}
                         aria-label={`Importe de ${line.label}`}
+                        title={formal ? formatAmount(line.amount, line.key, '0.00') : undefined}
                         value={draft ?? formatAmount(line.amount, line.key, '0.00')}
                         onChange={(event) => setDrafts((current) => ({
                           ...current, [line.key]: event.target.value,
@@ -166,49 +199,30 @@ export function ReportTable({
                         : formatAmount(line.amount, line.key)}
                     </td>
                   )}
-                  <td>
+                  <td className="statement-actions">
                     {line.kind !== 'grupo' ? (
                       <button
                         className="ghost small"
                         title="Ver fórmula y origen de los datos"
-                        onClick={() => setSelectedKey(line.key)}
+                        aria-expanded={formal ? selectedKey === line.key : undefined}
+                        onClick={() => setSelectedKey(selectedKey === line.key ? null : line.key)}
                       >
                         ƒ
                       </button>
                     ) : null}
                   </td>
                 </tr>
+                {formal && selectedKey === line.key ? (
+                  <tr className="statement-trace"><td colSpan={baseLines ? 4 : 3}>{trace}</td></tr>
+                ) : null}
+                </Fragment>
               );
             })}
           </tbody>
         </table>
       </div>
 
-      {selected ? (
-        <div className="trace" style={{ marginTop: 10 }} data-testid="trace">
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <strong>{selected.label}</strong>
-            <button className="ghost small" onClick={() => setSelectedKey(null)}>Cerrar</button>
-          </div>
-          <div>Importe: {selected.amount === null ? 'N/D' : formatAmount(selected.amount, selected.key)}</div>
-          {selected.formula
-            ? <div className="formula">Fórmula: {selected.formula}</div> : null}
-          {selected.substitution
-            ? <div className="formula">
-                Sustitución: {formatSubstitution(selected.substitution, selected.amount, exactTrace)}
-              </div>
-            : null}
-          {selected.sources.length
-            ? <div className="formula">Cuentas fuente: {selected.sources.join(', ')}</div>
-            : null}
-          {selected.note ? <div className="muted">{selected.note}</div> : null}
-          <div className="muted" style={{ fontSize: 11 }}>
-            {selected.editable
-              ? 'Celda de entrada: se guarda en el registro de captura del período.'
-              : 'Resultado derivado: solo lectura.'}
-          </div>
-        </div>
-      ) : null}
+      {!formal && trace ? <div style={{ marginTop: 10 }}>{trace}</div> : null}
     </div>
   );
 }

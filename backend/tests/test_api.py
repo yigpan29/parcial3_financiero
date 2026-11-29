@@ -533,6 +533,88 @@ def test_exportacion_de_cada_modulo(client, base_scenario, module, file_format):
         assert response.content[:2] == b"PK"
 
 
+@pytest.mark.parametrize(("module", "comparative", "columns", "concept", "values"), [
+    ("resultados", False, ["USD"], "Ventas netas", [9311000]),
+    ("resultados", True, ["2024", "2025"], "Ventas netas", [8575000, 9311000]),
+    ("balance", True, ["2024", "2025"], "TOTAL DE ACTIVOS", [6985250, 7793750]),
+    ("flujo", False, ["USD"], "Flujo neto de operación", [194500]),
+    ("flujo", True, ["2024", "2025"], "Flujo neto de operación", [734250, 194500]),
+])
+def test_exportacion_formal_muestra_los_periodos_seleccionados(
+    client, base_scenario, module, comparative, columns, concept, values,
+):
+    from io import BytesIO
+    from openpyxl import load_workbook
+
+    response = client.get(f"/api/exports/{base_scenario['id']}/{module}.xlsx", params={
+        "target": 2025, "base": 2024, "comparative": str(comparative).lower(),
+    })
+    assert response.status_code == 200
+    workbook = load_workbook(BytesIO(response.content), data_only=True)
+    rows = list(workbook.active.values)
+    assert rows[0][0] == "INDUSTRIAS PLÁSTICAS ALTAMIRA, S.A."
+    assert list(next(row for row in rows if row[0] == "Concepto")[1:]) == columns
+    assert list(next(row for row in rows if row[0] == concept)[1:]) == values
+    if module == "resultados":
+        upa = next(row for row in workbook.active.rows if row[0].value == "Utilidad por acción (UPA)")
+        assert upa[-1].value == 1.0425
+        assert upa[-1].number_format == "#,##0.00;(#,##0.00)"
+    if module == "balance":
+        retained = list(workbook.worksheets[1].values)
+        assert next(row for row in retained if row[0] == "Saldo final de utilidades retenidas")[1] == 2101750
+        assert any("diferencia 0.00 USD" in str(row[0]) for row in rows)
+
+
+def test_edicion_actualiza_los_tres_estados_y_sus_exportaciones(client, sandbox):
+    from io import BytesIO
+    from openpyxl import load_workbook
+
+    sid = sandbox["id"]
+    target = period_of(sandbox, 2025)["id"]
+    payload = client.put(f"/api/periods/{target}/balances", json={"rows": [
+        {"code": "4.4.01", "credit": "9540100"},
+        {"code": "1.1.01.03", "debit": "337850"},
+        {"code": "2.1.03.01", "credit": "88025"},
+    ]})
+    assert payload.status_code == 200, payload.text
+    report = client.get(f"/api/analysis/{sid}?target=2025&base=2023").json()
+    assert report["cashflow"]["base_year"] == 2024
+    for key, amount in (("income", ("utilidad_neta", "208575")),
+                        ("balance", ("activos_totales", "7793850")),
+                        ("cashflow", ("flujo_operacion", "194600"))):
+        assert report[key]["totals"][amount[0]] == amount[1]
+    assert report["cashflow"]["checks"]["conciliacion"]["conciliado"]
+    for module, label, amount in (("resultados", "UTILIDAD NETA", 208575),
+                                  ("balance", "TOTAL DE ACTIVOS", 7793850),
+                                  ("flujo", "Flujo neto de operación", 194600)):
+        endpoint = f"/api/exports/{sid}/{module}"
+        params = {"target": 2025, "comparative": False}
+        workbook = load_workbook(BytesIO(client.get(endpoint + ".xlsx", params=params).content), data_only=True)
+        assert next(row for row in workbook.active.values if row[0] == label)[1] == amount
+        assert client.get(endpoint + ".pdf", params=params).content.startswith(b"%PDF-")
+
+
+def test_movimientos_invalida_el_periodo_y_los_dependientes(client, sandbox):
+    current = period_of(sandbox, 2025)["id"]
+    opening = period_of(sandbox, 2024)["id"]
+    endpoint = f"/api/periods/{opening}/movements"
+    assert client.post(f"/api/periods/{current}/validate").status_code == 200
+    incorrect = client.post(endpoint, json={"account_code": "1.2.13", "section": "inversion",
+                                           "movement_type": "compra", "amount": "25"})
+    assert incorrect.status_code == 422
+    assert client.get(f"/api/periods/{current}").json()["period"]["validated"]
+    movement = client.post(endpoint, json={"account_code": "1.2.13", "section": "inversion",
+                                          "movement_type": "compra", "amount": "-250000"})
+    assert movement.status_code == 201
+    registered, = movement.json()["items"]
+    assert registered["amount"] == "-250000"
+    assert not client.get(f"/api/periods/{current}").json()["period"]["validated"]
+    assert client.post(f"/api/periods/{current}/validate").status_code == 200
+    removed = client.delete(f"{endpoint}/{registered['id']}")
+    assert removed.status_code == 200 and removed.json()["items"] == []
+    assert not client.get(f"/api/periods/{current}").json()["period"]["validated"]
+
+
 # ---------------------------------------------------------------- T32
 def test_restablecer_caso_base(client, base_scenario):
     period = period_of(base_scenario, 2025)

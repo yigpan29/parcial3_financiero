@@ -1,15 +1,20 @@
+import { useState } from 'react';
 import {
-  Alert, CellLegend, ExportButtons, Kpi, PageHead, ProvisionalBanner, Spinner, WarningList,
+  CellLegend, ExportButtons, Kpi, PageHead, ProvisionalBanner, Spinner, WarningList,
 } from '../components/common';
+import {
+  FinancialStatement, StatementComparison, financialAmount, includeBaseDetails,
+} from '../components/FinancialStatement';
 import { ReportTable } from '../components/ReportTable';
 import { hideRedundantSubtotals } from '../reportLines';
-import { formatEarningsPerShare, formatIncomeMoney, formatPercent } from '../format';
+import { formatIncomeMoney, formatPercent } from '../format';
 import { useStatementEdit } from '../hooks';
 import { useApp } from '../state';
 
 export function Income() {
   const { result, loading, targetYear, baseYear, scenario } = useApp();
   const { edit } = useStatementEdit();
+  const [showComparison, setShowComparison] = useState(false);
 
   if (loading && !result) return <Spinner />;
   if (!result || !targetYear) return <PageHead title="Estado de resultados" />;
@@ -19,33 +24,34 @@ export function Income() {
   if (!result.income.available) {
     return (
       <>
-        <PageHead title="Estado de resultados"><ExportButtons module="resultados" /></PageHead>
-        <WarningList warnings={result.income.warnings} />
+        <PageHead title="Estado de resultados"><ExportButtons module="resultados" comparative={false} /></PageHead>
+        <FinancialStatement title="Estado de resultados" year={targetYear}>
+          <WarningList warnings={result.income.warnings} />
+        </FinancialStatement>
       </>
     );
   }
 
   const totals = result.income.totals;
   const isr = result.income.isr_detail;
-  const comparative = baseYear === null ? null : result.income_base?.lines ?? null;
+  const view = result.statements;
+  const compareYear = showComparison ? result.meta.base_year : null;
+  const comparative = compareYear ? view?.income_base ?? result.income_base?.lines ?? [] : null;
+  const lines = hideRedundantSubtotals(view?.income ?? result.income.lines, comparative);
 
   return (
-    <>
-      <PageHead
-        title="Estado de resultados"
-        description={
-          'Las partidas individuales son editables y se guardan en el mismo registro de '
-          + 'captura del período. Los subtotales, el ISR y la UPA son resultados derivados '
-          + 'de solo lectura.'
-        }
-      >
-        <ExportButtons module="resultados" />
+    <div className="statement-page">
+      <PageHead title="Estado de resultados">
+        {result.meta.base_year ? (
+          <StatementComparison checked={showComparison} onChange={setShowComparison} />
+        ) : null}
+        <ExportButtons module="resultados" comparative={Boolean(compareYear)} />
       </PageHead>
 
       <ProvisionalBanner validation={result.validation} />
       <WarningList warnings={result.income.warnings} />
 
-      <div className="grid-3">
+      <div className="statement-kpis">
         <Kpi label="Ventas netas" value={formatIncomeMoney(totals.ventas_netas)} />
         <Kpi label="Utilidad bruta" value={formatIncomeMoney(totals.utilidad_bruta)} />
         <Kpi testId="kpi-uaii" label="UAII" value={formatIncomeMoney(totals.uaii)} />
@@ -53,39 +59,30 @@ export function Income() {
         <Kpi testId="kpi-isr" label={`ISR (${formatPercent(isr.tasa)})`}
              value={formatIncomeMoney(totals.isr)} sub="calculado, no editable" />
         <Kpi testId="kpi-utilidad-neta" label="Utilidad neta"
-             value={formatIncomeMoney(totals.utilidad_neta)}
-             sub={`UPA ${formatEarningsPerShare(totals.upa)}`} />
+             value={formatIncomeMoney(totals.utilidad_neta)} />
       </div>
 
-      <Alert level={isr.diferencia && Number(isr.diferencia) !== 0 ? 'aviso' : 'ok'}
-             title="Impuesto sobre la renta">
-        {isr.referencia === null
-          ? `ISR calculado automáticamente: ${formatIncomeMoney(isr.calculado)} `
-            + `(${formatPercent(isr.tasa)} sobre la UAI positiva). Registre la contrapartida en Captura.`
-          : `Referencia original ${formatIncomeMoney(isr.referencia)} · calculado `
-            + `${formatIncomeMoney(isr.calculado)} · diferencia ${formatIncomeMoney(isr.diferencia)}. `
-            + 'Todos los módulos usan el ISR calculado; la referencia se conserva como dato '
-            + 'histórico inmutable.'}
-      </Alert>
-
-      <div className="card">
-        <h2>
-          Detalle {baseYear ? `comparativo ${baseYear} — ${targetYear}` : targetYear}
-        </h2>
+      <FinancialStatement title="Estado de resultados" year={targetYear} base={compareYear}>
         <ReportTable
-          // Sin subtotales que solo repiten una cuenta (presentación; los totales no cambian).
-          lines={hideRedundantSubtotals(result.income.lines, comparative)}
+          key={`${scenario?.id}-${targetYear}`}
+          lines={includeBaseDetails(lines, comparative)}
           baseLines={comparative}
           year={targetYear}
-          baseYear={baseYear}
-          formatAmount={(amount, key, fallback) => key === 'upa'
-            ? formatEarningsPerShare(amount) : formatIncomeMoney(amount, fallback)}
-          exactTrace
-          editable
-          onEdit={edit}
+          amountLabel={compareYear ? undefined : 'USD'}
+          baseYear={compareYear}
+          formatAmount={financialAmount}
+          formal exactTrace editable onEdit={edit}
         />
+        <details className="statement-notes">
+          <summary>Detalle del impuesto sobre la renta</summary>
+          <p>Gasto calculado {formatIncomeMoney(isr.calculado)} al {formatPercent(isr.tasa)} sobre la UAI positiva.</p>
+          {isr.referencia === null ? <p>No hay referencia histórica para el período.</p> : (
+            <p>Referencia original {formatIncomeMoney(isr.referencia)} · diferencia {formatIncomeMoney(isr.diferencia)}.</p>
+          )}
+          <p>Registre la contrapartida del devengo o pago en Captura.</p>
+        </details>
         <CellLegend />
-      </div>
-    </>
+      </FinancialStatement>
+    </div>
   );
 }

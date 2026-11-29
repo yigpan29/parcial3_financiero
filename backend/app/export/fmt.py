@@ -81,13 +81,13 @@ def fmt_cell(value, kind: str, unit: Optional[str] = None) -> str:
         return fmt_money(value)
     if kind == "upa":
         return fmt_money(value, digits=6)
-    if kind in ("money", "income_money"):
+    if kind in ("money", "income_money", "formal_upa"):
         return fmt_money(value)
     if kind == "percent":
         return fmt_percent(value)
     if kind == "ratio":
         return fmt_ratio(value)
-    if kind == "number":
+    if kind in ("number", "integer"):
         return fmt_number(value)
     if value is None:
         return ""
@@ -104,6 +104,10 @@ def numeric_for_excel(value, kind: str, unit: Optional[str] = None):
         effective = "percent" if unit == "porcentaje" else "ratio"
     if effective == "percent":
         return float(_two(number * 100))
+    if effective in ("integer", "formal_upa"):
+        if len(number.normalize().as_tuple().digits) > 15:
+            return fmt_cell(number, effective)
+        return int(number) if effective == "integer" else float(number)
     if effective in ("income_money", "upa"):
         digits = 6 if effective == "upa" else 2
         rounded = number.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP)

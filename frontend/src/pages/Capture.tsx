@@ -11,7 +11,7 @@ import { useApp } from '../state';
 import { Parameters } from './Parameters';
 
 export function Capture() {
-  const { targetPeriod, scenario, reload, reportSave, meta } = useApp();
+  const { targetPeriod, scenario, reload, reloadScenarios, reportSave, meta } = useApp();
   const [payload, setPayload] = useState<BalancesPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +41,7 @@ export function Capture() {
     try {
       await api.putBalances(targetPeriod.id, rows, context);
       reportSave('guardado');
-      await Promise.all([load(), reload()]);
+      await Promise.all([load(), reload(), reloadScenarios()]);
       return [];
     } catch (exception) {
       if (exception instanceof ApiError) {
@@ -53,7 +53,7 @@ export function Capture() {
       reportSave('error', String(exception));
       return [{ message: String(exception) }];
     }
-  }, [load, reload, reportSave, targetPeriod]);
+  }, [load, reload, reloadScenarios, reportSave, targetPeriod]);
 
   const onRemove = useCallback(async (row: BalanceRow) => {
     if (!targetPeriod) return;
@@ -68,12 +68,12 @@ export function Capture() {
       await api.removeRow(targetPeriod.id, row.code);
       reportSave('guardado');
       setNotice(`Fila ${row.code} quitada del período y módulos recalculados.`);
-      await Promise.all([load(), reload()]);
+      await Promise.all([load(), reload(), reloadScenarios()]);
     } catch (exception) {
       reportSave('error', exception instanceof ApiError
         ? exception.message : String(exception));
     }
-  }, [load, reload, reportSave, targetPeriod]);
+  }, [load, reload, reloadScenarios, reportSave, targetPeriod]);
 
   if (!targetPeriod) {
     return (
@@ -153,7 +153,7 @@ export function Capture() {
             onClose={() => setShowPicker(false)}
             onDone={async (message) => {
               setNotice(message);
-              await Promise.all([load(), reload()]);
+              await Promise.all([load(), reload(), reloadScenarios()]);
             }}
           />
         ) : null}
@@ -172,7 +172,7 @@ export function Capture() {
 
       <Parameters onChanged={async (message) => {
         setNotice(message);
-        await Promise.all([load(), reload()]);
+        await Promise.all([load(), reload(), reloadScenarios()]);
       }} />
 
       {payload?.validation ? <ValidationPanel validation={payload.validation} /> : null}

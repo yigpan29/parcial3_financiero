@@ -19,9 +19,12 @@ export function Parameters({ onChanged }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [industry, setIndustry] = useState<{ ratio_key: string; value: string; unit: string }[]>([]);
-  const [movements, setMovements] = useState<Record<string, string>[]>([]);
+  const [movements, setMovements] = useState<{
+    id: number; account_code: string; account_name: string; section: string;
+    movement_type: string; amount: string; non_cash: boolean; note: string | null;
+  }[]>([]);
   const [movementDraft, setMovementDraft] = useState({
-    account_code: '', section: 'inversion', movement_type: 'compra', amount: '', note: '',
+    account_code: '', section: 'inversion', movement_type: 'compra', amount: '', note: '', non_cash: false,
   });
 
   const load = useCallback(async () => {
@@ -36,7 +39,7 @@ export function Parameters({ onChanged }: Props) {
         product: item.product, quantity: item.quantity, unit_price: item.unit_price,
       })));
       setIndustry(industryPayload.items);
-      setMovements(movementPayload.items as Record<string, string>[]);
+      setMovements(movementPayload.items as typeof movements);
     } catch (exception) {
       setError(exception instanceof ApiError ? exception.message : String(exception));
     }
@@ -348,8 +351,9 @@ export function Parameters({ onChanged }: Props) {
       <div className="card">
         <h2>Movimientos complementarios de flujo de efectivo</h2>
         <p className="hint">
-          Opcional. Si hubo ventas o bajas de activos, registre el movimiento real: el motor
-          dejará de inferir las compras solo por el cambio de saldo.
+          Declare todos los cobros y pagos de una cuenta cuando su variación no los represente.
+          En ventas o bajas, registre la contraprestación y el valor en libros por separado.
+          Para una operación sin efectivo, registre las cuentas afectadas.
         </p>
         <div className="row" style={{ marginBottom: 10 }}>
           <input
@@ -370,8 +374,11 @@ export function Parameters({ onChanged }: Props) {
           </select>
           <select
             value={movementDraft.movement_type}
-            onChange={(event) => setMovementDraft(
-              { ...movementDraft, movement_type: event.target.value })}
+            onChange={(event) => setMovementDraft({
+              ...movementDraft, movement_type: event.target.value,
+              ...(event.target.value === 'valor_en_libros_baja' ? { section: 'inversion', non_cash: true } : {}),
+              ...(event.target.value === 'reclasificacion' ? { non_cash: true } : {}),
+            })}
           >
             <option value="compra">Compra</option>
             <option value="venta">Venta</option>
@@ -379,9 +386,14 @@ export function Parameters({ onChanged }: Props) {
             <option value="prestamo">Préstamo recibido</option>
             <option value="pago_deuda">Pago de deuda</option>
             <option value="aporte">Aporte de capital</option>
+            <option value="dividendo">Dividendo pagado</option>
+            <option value="reclasificacion">Reclasificación</option>
+            <option value="ajuste">Ajuste</option>
+            <option value="valor_en_libros_baja">Valor en libros de la baja</option>
           </select>
           <input
-            placeholder="Importe con signo de efectivo"
+            placeholder={movementDraft.movement_type === 'valor_en_libros_baja'
+              ? 'Valor en libros de la baja' : 'Importe con signo de efectivo'}
             value={movementDraft.amount}
             onChange={(event) => setMovementDraft(
               { ...movementDraft, amount: event.target.value })}
@@ -393,6 +405,12 @@ export function Parameters({ onChanged }: Props) {
             onChange={(event) => setMovementDraft({ ...movementDraft, note: event.target.value })}
             style={{ flex: 1, minWidth: 160 }}
           />
+          <label className="row">
+            <input type="checkbox" checked={movementDraft.non_cash}
+              disabled={['valor_en_libros_baja', 'reclasificacion'].includes(movementDraft.movement_type)}
+              onChange={(event) => setMovementDraft({ ...movementDraft, non_cash: event.target.checked })} />
+            Sin efectivo
+          </label>
           <button
             className="primary"
             disabled={!movementDraft.account_code || !movementDraft.amount}
@@ -419,7 +437,7 @@ export function Parameters({ onChanged }: Props) {
                   <td className="code">{row.account_code}</td>
                   <td>{row.account_name}{row.note ? ` · ${row.note}` : ''}</td>
                   <td>{row.section}</td>
-                  <td>{row.movement_type}</td>
+                  <td>{row.movement_type}{row.non_cash ? ' · Sin efectivo' : ''}</td>
                   <td className="num">{formatMoney(row.amount)}</td>
                   <td>
                     <button

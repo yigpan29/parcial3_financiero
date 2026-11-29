@@ -87,7 +87,7 @@ const MODULE_LABELS: Record<string, string> = {
   completo: 'Reporte completo',
 };
 
-export function ExportButtons({ module }: { module: string }) {
+export function ExportButtons({ module, comparative }: { module: string; comparative?: boolean }) {
   const { scenario, targetYear, baseYear } = useApp();
   if (!scenario || !targetYear) return null;
   const label = MODULE_LABELS[module] ?? module;
@@ -95,14 +95,14 @@ export function ExportButtons({ module }: { module: string }) {
     <div className="row" style={{ gap: 8 }}>
       <a
         className="badge"
-        href={api.exportUrl(scenario.id, module, 'xlsx', targetYear, baseYear)}
+        href={api.exportUrl(scenario.id, module, 'xlsx', targetYear, baseYear, comparative)}
         title={`Exportar ${label} a Excel`}
       >
         Exportar XLSX
       </a>
       <a
         className="badge"
-        href={api.exportUrl(scenario.id, module, 'pdf', targetYear, baseYear)}
+        href={api.exportUrl(scenario.id, module, 'pdf', targetYear, baseYear, comparative)}
         title={`Exportar ${label} a PDF`}
       >
         Exportar PDF

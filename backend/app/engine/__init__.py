@@ -12,7 +12,7 @@ from typing import Optional
 
 from .analysis import compute_analysis
 from .balance import compute_balance, dividends_declared, retained_final
-from .cashflow import compute_cashflow
+from .cashflow import compute_cashflow, statement_cashflow
 from .common import CALC_VERSION
 from .dataset import (
     Account,
@@ -64,19 +64,18 @@ def compute_all(data: Dataset, year: int, base_year: Optional[int] = None) -> di
         },
         "income": income_statement(data, year),
         "balance": compute_balance(data, year, base_year),
+        "cashflow": statement_cashflow(data, year),
         "validation": compute_validation(data, year, base_year),
     }
     if base_year is not None:
         result["income_base"] = income_statement(data, base_year)
         result["balance_base"] = compute_balance(data, base_year, previous_year(data, base_year))
-        result["cashflow"] = compute_cashflow(data, year, base_year)
         result["ratios"] = compute_ratios(data, year, base_year)
         result["analysis"] = compute_analysis(data, year, base_year)
         result["extras"] = compute_extras(data, year, base_year)
     else:
         result["income_base"] = None
         result["balance_base"] = None
-        result["cashflow"] = None
         result["ratios"] = None
         result["analysis"] = None
         result["extras"] = None
