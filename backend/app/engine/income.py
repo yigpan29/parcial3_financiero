@@ -20,6 +20,8 @@ from .common import detail_lines, line
 from .dataset import BUCKET_LABELS, Dataset
 from .money import D, ZERO, safe_div
 
+NO_INCOME_DATA = "El período solo contiene un balance cerrado. No hay datos de resultados."
+
 
 def compute_income(data: Dataset, year: int) -> dict:
     period = data.periods[year]
@@ -156,7 +158,8 @@ def compute_income(data: Dataset, year: int) -> dict:
         "isr", f"Impuesto sobre la renta ({(tax_rate * 100).normalize()}%)", isr, kind="subtotal",
         formula="UAI x tasa (cero si la UAI no es positiva)",
         substitution=f"{taxable} x {tax_rate}",
-        note="Calculado automáticamente; no editable.",
+        note=("Calculado automáticamente; no editable. Si se devengó o pagó el ISR, registre "
+              "la contrapartida que corresponda en Captura."),
     ))
     lines.append(line(
         "utilidad_neta", "Utilidad neta", net_income, kind="total",
@@ -176,6 +179,7 @@ def compute_income(data: Dataset, year: int) -> dict:
     return {
         "year": year,
         "input_type": period.input_type,
+        "available": period.input_type != "balance_cerrado",
         "lines": lines,
         "totals": {
             "ventas_brutas": gross_sales,
@@ -205,6 +209,23 @@ def compute_income(data: Dataset, year: int) -> dict:
             "editable": False,
         },
         "warnings": warnings,
+    }
+
+
+def income_statement(data: Dataset, year: int) -> dict:
+    """Contrato del estado publicado; el cálculo interno mantiene sus entradas."""
+    report = compute_income(data, year)
+    if report["available"]:
+        return report
+    return {
+        **report,
+        "lines": [],
+        "totals": dict.fromkeys(report["totals"]),
+        "isr_detail": {**dict.fromkeys(report["isr_detail"]), "editable": False},
+        "warnings": [{
+            "code": "resultados_no_disponibles", "level": "aviso",
+            "message": NO_INCOME_DATA, "detail": {"year": year},
+        }],
     }
 
 

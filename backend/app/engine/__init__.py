@@ -25,7 +25,7 @@ from .dataset import (
     INPUT_TYPE_LABELS,
 )
 from .extras import compute_extras
-from .income import compute_income
+from .income import compute_income, income_statement
 from .money import D, q2, q6, safe_div
 from .ratios import RATIO_DEFS, compute_dupont, compute_ratios, metrics
 from .validation import compute_validation, parse_amount, validate_balance_row
@@ -62,12 +62,12 @@ def compute_all(data: Dataset, year: int, base_year: Optional[int] = None) -> di
             "input_type_label": INPUT_TYPE_LABELS.get(
                 data.periods[year].input_type, data.periods[year].input_type),
         },
-        "income": compute_income(data, year),
+        "income": income_statement(data, year),
         "balance": compute_balance(data, year, base_year),
         "validation": compute_validation(data, year, base_year),
     }
     if base_year is not None:
-        result["income_base"] = compute_income(data, base_year)
+        result["income_base"] = income_statement(data, base_year)
         result["balance_base"] = compute_balance(data, base_year, previous_year(data, base_year))
         result["cashflow"] = compute_cashflow(data, year, base_year)
         result["ratios"] = compute_ratios(data, year, base_year)

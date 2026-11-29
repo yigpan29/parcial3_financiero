@@ -19,6 +19,29 @@ const money = new Intl.NumberFormat('es-PA', {
 
 const plain = new Intl.NumberFormat('es-PA', { maximumFractionDigits: 0 });
 
+const perShare = new Intl.NumberFormat('es-PA', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 6,
+});
+const traceDecimal = new Intl.NumberFormat('en-US', { maximumFractionDigits: 20 });
+
+// Intl admite cadenas decimales exactas aunque TypeScript solo declare números y BigInt.
+function decimalText(value: Num, formatter: Intl.NumberFormat, fallback: string): string {
+  if (value == null || !/^[+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(String(value))) return fallback;
+  const raw = String(value);
+  const format = formatter.format as unknown as (amount: string) => string;
+  const amount = format(raw.replace(/^-/, ''));
+  return raw.startsWith('-') && amount !== format('0') ? `(${amount})` : amount;
+}
+
+export function formatIncomeMoney(value: Num, fallback = ND): string {
+  return decimalText(value, money, fallback);
+}
+
+export function formatEarningsPerShare(value: Num): string {
+  return decimalText(value, perShare, ND);
+}
+
 export function formatMoney(value: Num, fallback = ND): string {
   const number = toNumber(value);
   if (number === null) return fallback;
@@ -110,15 +133,23 @@ function formatTraceNumber(raw: string): string {
 // Sustitución legible de una fórmula: "9311000.00 - 6271000.00" ->
 // "9,311,000 − 6,271,000". Solo cambia la presentación: los números, los signos
 // y el orden de la operación son los mismos que calculó el backend.
-export function formatSubstitution(text: string, result?: Num): string {
+export function formatSubstitution(text: string, result?: Num, exact = false): string {
   if (!text) return text;
+  const show = exact
+    ? (value: string) => decimalText(value, traceDecimal, value)
+    : formatTraceNumber;
   const pretty = text
     // Signo negativo de un número o de un paréntesis: -40000 -> −40000.
     .replace(/(^|[\s(])-(?=[\d(])/g, '$1−')
     // Resta entre términos.
     .replace(/ - /g, ' − ')
     .replace(/ x /g, ' × ')
-    .replace(/\d+(?:\.\d+)?/g, (match) => formatTraceNumber(match));
+    .replace(/\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi, show);
+  if (exact) {
+    if (result == null) return pretty;
+    const raw = String(result);
+    return `${pretty} = ${raw.startsWith('-') ? '−' : ''}${show(raw.replace(/^-/, ''))}`;
+  }
   const value = toNumber(result);
   if (value === null) return pretty;
   const shown = formatTraceNumber(String(Math.abs(value)));

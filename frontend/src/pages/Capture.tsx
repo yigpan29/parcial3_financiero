@@ -6,7 +6,7 @@ import {
   Alert, CellLegend, ExportButtons, Kpi, PageHead, Spinner,
 } from '../components/common';
 import { ValidationPanel } from '../components/ValidationPanel';
-import { formatMoney } from '../format';
+import { formatIncomeMoney } from '../format';
 import { useApp } from '../state';
 import { Parameters } from './Parameters';
 
@@ -86,8 +86,9 @@ export function Capture() {
     );
   }
 
-  const totals = payload?.totals;
-  const difference = Number(totals?.diferencia ?? 0);
+  const trial = payload?.validation?.checks.find((check) => check.key === 'balanza');
+  const effective = payload?.effective_totals;
+  const totals = effective ?? payload?.totals;
   const isTrialBalance = targetPeriod.input_type === 'balanza_precierre';
 
   return (
@@ -112,20 +113,28 @@ export function Capture() {
 
       <div className="grid-3">
         <Kpi testId="kpi-cuentas" label="Cuentas en el período"
-             value={String(totals?.cuentas ?? 0)} />
-        <Kpi testId="kpi-debe" label="Suma del Debe" value={formatMoney(totals?.debe)} />
-        <Kpi testId="kpi-haber" label="Suma del Haber" value={formatMoney(totals?.haber)} />
+             value={String(payload?.totals.cuentas ?? 0)} />
+        <Kpi testId="kpi-debe" label="Suma del Debe" value={formatIncomeMoney(totals?.debe)} />
+        <Kpi testId="kpi-haber" label="Suma del Haber" value={formatIncomeMoney(totals?.haber)} />
         <Kpi testId="kpi-diferencia"
              label={isTrialBalance ? 'Diferencia Debe − Haber' : 'Diferencia (informativa)'}
-             value={formatMoney(totals?.diferencia)}
+             value={formatIncomeMoney(totals?.diferencia)}
              sub={isTrialBalance
-               ? (difference === 0 ? 'La balanza cuadra' : 'Debe = Haber no se cumple')
+               ? (trial?.status === 'ok' ? 'La balanza cuadra' : 'Debe = Haber no se cumple')
                : 'En períodos cerrados se valida Activos = Pasivos + Capital'} />
       </div>
 
-      {isTrialBalance && difference !== 0 ? (
+      {isTrialBalance && effective && (Number(effective.isr_efectivo_debe) !== 0
+        || Number(effective.isr_referencia_debe) !== 0 || Number(effective.isr_referencia_haber) !== 0) ? (
+        <p className="hint">
+          La balanza efectiva incluye un único débito de ISR calculado de{' '}
+          {formatIncomeMoney(effective.isr_efectivo_debe)}. La fila histórica de ISR es
+          de referencia. Registre la contrapartida del devengo o pago en la cuenta que corresponda.
+        </p>
+      ) : null}
+      {isTrialBalance && trial?.status === 'error' ? (
         <Alert level="error" title="Balanza descuadrada">
-          Diferencia exacta de {formatMoney(totals?.diferencia)}. Los datos quedan guardados
+          Diferencia de {formatIncomeMoney(totals?.diferencia)}. Los datos quedan guardados
           como borrador y los reportes se marcan como provisionales.
         </Alert>
       ) : null}

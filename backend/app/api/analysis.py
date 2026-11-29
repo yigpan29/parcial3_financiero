@@ -66,6 +66,8 @@ def preview(payload: PreviewIn, session: Session = Depends(get_session)):
         account = dataset.accounts.get(code)
         if account is None or not account.allows_balance:
             raise HTTPException(422, f"La cuenta {code} no admite saldos")
+        if account.report_bucket == "isr":
+            raise HTTPException(422, "El ISR es calculado y no admite edición.")
         try:
             debit = parse_amount(row.debit)
             credit = parse_amount(row.credit)

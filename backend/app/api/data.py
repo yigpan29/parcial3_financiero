@@ -367,6 +367,9 @@ def get_balances(period_id: int, session: Session = Depends(get_session),
     }
     if include_validation:
         payload["validation"] = _validation_for(session, period)
+        if period.input_type == "balanza_precierre":
+            balance_check = next(c for c in payload["validation"]["checks"] if c["key"] == "balanza")
+            payload["effective_totals"] = balance_check["detail"]
     return clean(payload)
 
 
@@ -467,6 +470,8 @@ def put_balances(period_id: int, payload: BalancesIn, session: Session = Depends
 
     period.validated = False
     session.flush()
+    # Las altas por FK no actualizan una colección ya cargada en esta sesión.
+    session.expire(period, ["balances"])
     return clean({
         "guardado": True,
         "errors": [],
@@ -537,6 +542,7 @@ def remove_row(period_id: int, code: str, session: Session = Depends(get_session
     session.delete(balance)
     period.validated = False
     session.flush()
+    session.expire(period, ["balances"])
     return clean({"accion": "eliminada", "code": account.code,
                   "validation": _validation_for(session, period)})
 

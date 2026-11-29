@@ -63,6 +63,63 @@ def period_of(scenario: dict, year: int) -> dict:
     return next(period for period in scenario["periods"] if period["year"] == year)
 
 
+def test_periodo_nuevo_isr_calculado_y_contrapartida_manual(client):
+    fresh = client.post("/api/scenarios", json={"name": f"ISR {uuid.uuid4().hex[:8]}"})
+    assert fresh.status_code == 201
+    scenario_id = fresh.json()["scenario"]["id"]
+    try:
+        created = client.post(f"/api/scenarios/{scenario_id}/periods", json={"year": 2032})
+        assert created.status_code == 201, created.text
+        period_id = created.json()["period"]["id"]
+        endpoint = f"/api/periods/{period_id}"
+
+        def save(*rows):
+            new = client.put(f"{endpoint}/balances", json={"rows": rows})
+            assert new.status_code == 200, new.text
+            return next(c for c in new.json()["validation"]["checks"] if c["key"] == "balanza")
+
+        check = save({"code": "1.1.01.03", "debit": "100"},
+                     {"code": "4.4.01", "credit": "100"})
+        assert check["detail"]["diferencia"] == "25"
+        assert client.post(f"{endpoint}/validate").status_code == 422
+        check = save({"code": "2.1.03.01", "credit": "25"})
+        assert check["detail"]["debe"] == check["detail"]["haber"] == "125"
+        assert check["detail"]["debe_capturado"] == "100"
+        assert client.post(f"{endpoint}/validate").status_code == 200
+        analysis = client.get(f"/api/analysis/{scenario_id}?target=2032").json()
+        assert analysis["income"]["totals"]["utilidad_neta"] == "75"
+        assert analysis["income"]["isr_detail"]["referencia"] is None
+        balances = client.get(f"{endpoint}/balances").json()
+        assert balances["totals"]["debe"] == "100"
+        assert balances["effective_totals"]["debe"] == "125"
+        captured = balances["rows"]
+        assert {row["code"] for row in captured} == {"1.1.01.03", "4.4.01", "2.1.03.01"}
+        manual = client.post("/api/analysis/preview", json={
+            "scenario_id": scenario_id, "target": 2032, "rows": [{"code": "6.4.04", "debit": "1"}],
+        })
+        assert manual.status_code == 422
+
+        rate = client.put(f"{endpoint}/parameters", json={"tax_rate": "0.20"})
+        assert rate.status_code == 200, rate.text
+        validation = rate.json()["validation"]["checks"]
+        assert next(c for c in validation if c["key"] == "balanza")["detail"]["diferencia"] == "-5"
+        assert client.post(f"{endpoint}/validate").status_code == 422
+        # Pago por caja, en vez de ISR pendiente. El usuario decide la contrapartida.
+        check = save({"code": "1.1.01.03", "debit": "80"}, {"code": "2.1.03.01", "credit": "0"})
+        assert check["status"] == "ok"
+        assert client.post(f"{endpoint}/validate").status_code == 200
+        for value in ("NaN", "Infinity"):
+            bad = client.put(f"{endpoint}/balances",
+                             json={"rows": [{"code": "4.4.01", "credit": value}]})
+            assert bad.status_code == 422
+        removed = client.delete(f"{endpoint}/balances/4.4.01")
+        assert removed.status_code == 200
+        checks = removed.json()["validation"]["checks"]
+        assert next(c for c in checks if c["key"] == "balanza")["detail"]["diferencia"] == "80"
+    finally:
+        client.delete(f"/api/scenarios/{scenario_id}")
+
+
 # ---------------------------------------------------------------- T01
 def test_carga_inicial_completa(client, base_scenario):
     health = client.get("/api/health").json()

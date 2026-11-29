@@ -12,6 +12,7 @@ from openpyxl.utils import get_column_letter
 from .fmt import numeric_for_excel
 
 MONEY_FORMAT = '#,##0.00;(#,##0.00)'
+UPA_FORMAT = '#,##0.00####;(#,##0.00####)'
 PERCENT_FORMAT = '#,##0.00"%"'
 POINTS_FORMAT = '#,##0.00" pp";-#,##0.00" pp"'
 HEADER_FILL = PatternFill("solid", fgColor="1F2937")
@@ -80,9 +81,9 @@ def render(report: dict) -> bytes:
             unit = row.get("_unit")
             for column_index, column in enumerate(block["columns"], start=1):
                 raw = row.get(column["key"])
-                column_type = column["type"]
+                column_type = row.get("_types", {}).get(column["key"], column["type"])
                 cell = sheet.cell(row=row_index, column=column_index)
-                if column_type in ("money", "percent", "ratio", "number", "unit", "unit_points"):
+                if column_type in ("money", "income_money", "upa", "percent", "ratio", "number", "unit", "unit_points"):
                     numeric = numeric_for_excel(raw, column_type, unit)
                     effective = column_type
                     if column_type in ("unit", "unit_points"):
@@ -94,6 +95,8 @@ def render(report: dict) -> bytes:
                         cell.value = numeric
                     if column_type == "unit_points" and effective == "percent":
                         cell.number_format = POINTS_FORMAT
+                    elif effective == "upa":
+                        cell.number_format = UPA_FORMAT
                     else:
                         cell.number_format = (
                             PERCENT_FORMAT if effective == "percent" else MONEY_FORMAT)

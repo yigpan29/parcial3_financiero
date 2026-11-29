@@ -27,12 +27,15 @@ def _two(value: Decimal) -> Decimal:
     return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def fmt_money(value) -> str:
+def fmt_money(value, *, digits: int = 2) -> str:
     number = as_decimal(value)
     if number is None:
         return ND if value in (None, "") else str(value)
-    number = _two(number)
-    text = f"{abs(number):,.2f}"
+    number = number.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP)
+    text = f"{abs(number):,.{digits}f}"
+    if digits > 2:
+        integer, fractional = text.split(".")
+        text = f"{integer}.{fractional.rstrip('0').ljust(2, '0')}"
     return f"({text})" if number < 0 else text
 
 
@@ -76,7 +79,9 @@ def fmt_cell(value, kind: str, unit: Optional[str] = None) -> str:
         if unit in ("veces", "dias"):
             return fmt_ratio(value)
         return fmt_money(value)
-    if kind == "money":
+    if kind == "upa":
+        return fmt_money(value, digits=6)
+    if kind in ("money", "income_money"):
         return fmt_money(value)
     if kind == "percent":
         return fmt_percent(value)
@@ -99,4 +104,12 @@ def numeric_for_excel(value, kind: str, unit: Optional[str] = None):
         effective = "percent" if unit == "porcentaje" else "ratio"
     if effective == "percent":
         return float(_two(number * 100))
+    if effective in ("income_money", "upa"):
+        digits = 6 if effective == "upa" else 2
+        rounded = number.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP)
+        # Excel limita sus números a 15 cifras significativas. El texto
+        # conserva la cifra completa cuando sobrepasa esa capacidad.
+        if len(rounded.normalize().as_tuple().digits) > 15:
+            return fmt_money(rounded, digits=digits)
+        return float(rounded)
     return float(_two(number))

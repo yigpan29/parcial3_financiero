@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, BalanceRow, RowError, api } from './api';
-import { toNumber } from './format';
 import { useApp } from './state';
 
 /** Índice de saldos del período objetivo, por código de cuenta. */
@@ -46,14 +45,11 @@ export function useStatementEdit() {
       return [{ code, message: row.readonly_reason ?? 'La partida es calculada.' }];
     }
     const debitSide = (meta?.debit_side_buckets ?? []).includes(row.report_bucket ?? '');
-    const amount = toNumber(value) ?? 0;
-    const payload = debitSide
-      ? (amount >= 0
-          ? { code, debit: value, credit: '0' }
-          : { code, debit: '0', credit: String(-amount) })
-      : (amount >= 0
-          ? { code, debit: '0', credit: value }
-          : { code, debit: String(-amount), credit: '0' });
+    const negative = value.startsWith('-');
+    const amount = negative ? value.slice(1) : value;
+    const payload = debitSide !== negative
+      ? { code, debit: amount, credit: '0' }
+      : { code, debit: '0', credit: amount };
 
     reportSave('guardando');
     try {

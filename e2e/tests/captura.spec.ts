@@ -104,12 +104,15 @@ test('pegar un rango desde Excel mapeado por código guarda el lote completo',
     expect(Number(after.get('1.1.07')?.credit)).toBe(0);
     expect(Number(after.get('6.1.11')?.credit)).toBe(0);
 
-    // La pantalla muestra los valores guardados y recalcula la diferencia:
-    // 72,000 -> 80,000 y 104,000 -> 120,000 suman 24,000 de más en el Debe.
+    // El Debe capturado aumenta 24,000. El gasto adicional de 16,000 reduce
+    // el ISR calculado en 4,000, de modo que la diferencia efectiva es 20,000.
+    const comparison = await (await request.get(`/api/periods/${periodId}/balances`)).json();
+    expect(comparison.totals.diferencia).toBe('24000');
+    expect(comparison.effective_totals.diferencia).toBe('20000');
     await expect(cell(page, 'Debe', 'Gastos pagados por anticipado'))
       .toHaveValue('80,000.00');
     await expect(cell(page, 'Debe', 'Mantenimiento')).toHaveValue('120,000.00');
-    await expect(kpi(page, 'kpi-diferencia')).toHaveText('24,000.00');
+    await expect(kpi(page, 'kpi-diferencia')).toHaveText('20,000.00');
 
     // Los valores sobreviven a la recarga de la página.
     await page.reload();
@@ -117,7 +120,7 @@ test('pegar un rango desde Excel mapeado por código guarda el lote completo',
     await expect(cell(page, 'Debe', 'Gastos pagados por anticipado'))
       .toHaveValue('80,000.00');
     await expect(cell(page, 'Debe', 'Mantenimiento')).toHaveValue('120,000.00');
-    await expect(kpi(page, 'kpi-diferencia')).toHaveText('24,000.00');
+    await expect(kpi(page, 'kpi-diferencia')).toHaveText('20,000.00');
   });
 
 test('T19 · si una fila del rango es inválida no se guarda ninguna', async ({ page }) => {

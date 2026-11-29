@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { ReportLine, RowError } from '../api';
 import {
-  formatMoney, formatSubstitution, isNumericInput, normalizeInput, toNumber,
+  formatMoney, formatSubstitution, isNumericInput, normalizeInput,
 } from '../format';
 
 interface Props {
@@ -12,12 +12,16 @@ interface Props {
   editable?: boolean;
   onEdit?: (accountCode: string, value: string) => Promise<RowError[]>;
   amountLabel?: string;
+  formatAmount?: (amount: ReportLine['amount'], key: string, fallback?: string) => string;
+  exactTrace?: boolean;
 }
 
 export function ReportTable({
   lines, year, baseLines, baseYear, editable = false, onEdit, amountLabel,
+  formatAmount = (amount, _key, fallback) => formatMoney(amount, fallback), exactTrace = false,
 }: Props) {
-  const [selected, setSelected] = useState<ReportLine | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const selected = lines.find((line) => line.key === selectedKey);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [savedKey, setSavedKey] = useState<string | null>(null);
@@ -44,7 +48,8 @@ export function ReportTable({
       return;
     }
     const value = normalizeInput(raw);
-    if ((toNumber(value) ?? 0) === (toNumber(line.amount) ?? 0)) {
+    if (value === normalizeInput(formatAmount(line.amount, key, '0.00'))
+        || value === String(line.amount ?? '0')) {
       setErrors((current) => { const next = { ...current }; delete next[key]; return next; });
       setDrafts((current) => { const next = { ...current }; delete next[key]; return next; });
       return;
@@ -110,7 +115,7 @@ export function ReportTable({
                   {baseLines ? (
                     <td className="num calc-cell">
                       {base && base.amount !== null
-                        ? formatMoney(base.amount)
+                        ? formatAmount(base.amount, line.key)
                         : line.kind === 'grupo' ? '' : <span className="nd">N/D</span>}
                     </td>
                   ) : null}
@@ -124,7 +129,7 @@ export function ReportTable({
                         className="cell-input"
                         ref={(element) => { inputs.current[line.key] = element; }}
                         aria-label={`Importe de ${line.label}`}
-                        value={draft ?? formatMoney(line.amount, '0.00')}
+                        value={draft ?? formatAmount(line.amount, line.key, '0.00')}
                         onChange={(event) => setDrafts((current) => ({
                           ...current, [line.key]: event.target.value,
                         }))}
@@ -158,7 +163,7 @@ export function ReportTable({
                     >
                       {line.amount === null
                         ? (line.kind === 'grupo' ? '' : <span className="nd">N/D</span>)
-                        : formatMoney(line.amount)}
+                        : formatAmount(line.amount, line.key)}
                     </td>
                   )}
                   <td>
@@ -166,7 +171,7 @@ export function ReportTable({
                       <button
                         className="ghost small"
                         title="Ver fórmula y origen de los datos"
-                        onClick={() => setSelected(line)}
+                        onClick={() => setSelectedKey(line.key)}
                       >
                         ƒ
                       </button>
@@ -183,14 +188,14 @@ export function ReportTable({
         <div className="trace" style={{ marginTop: 10 }} data-testid="trace">
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <strong>{selected.label}</strong>
-            <button className="ghost small" onClick={() => setSelected(null)}>Cerrar</button>
+            <button className="ghost small" onClick={() => setSelectedKey(null)}>Cerrar</button>
           </div>
-          <div>Importe: {selected.amount === null ? 'N/D' : formatMoney(selected.amount)}</div>
+          <div>Importe: {selected.amount === null ? 'N/D' : formatAmount(selected.amount, selected.key)}</div>
           {selected.formula
             ? <div className="formula">Fórmula: {selected.formula}</div> : null}
           {selected.substitution
             ? <div className="formula">
-                Sustitución: {formatSubstitution(selected.substitution, selected.amount)}
+                Sustitución: {formatSubstitution(selected.substitution, selected.amount, exactTrace)}
               </div>
             : null}
           {selected.sources.length

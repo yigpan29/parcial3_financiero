@@ -81,6 +81,7 @@ def export_module(
     file_format: str,
     target: int = Query(...),
     base: Optional[int] = Query(None),
+    comparative: bool = Query(True),
     session: Session = Depends(get_session),
 ):
     if module not in MODULES:
@@ -103,7 +104,7 @@ def export_module(
         period = store.get_period(session, scenario.id, target)
         balances = _raw_balances(session, period)
 
-    report = build_report(result, module, balances)
+    report = build_report(result, module, balances, income_comparative=module != "resultados" or comparative)
     payload = (xlsx_export.render(report) if file_format == "xlsx"
                else pdf_export.render(report))
     filename = f"altamira_{_slug(module)}_{target}.{file_format}"

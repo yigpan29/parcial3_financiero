@@ -33,15 +33,14 @@ def _check(key, label, status, message, detail=None, formula="") -> dict:
     }
 
 
-def trial_balance_check(data: Dataset, year: int) -> dict:
+def trial_balance_check(data: Dataset, year: int, *, tax_expense: Optional[Decimal] = None) -> dict:
     period = data.periods[year]
     # Los saldos ya incluidos en el de su cuenta general no se suman otra vez.
     excluded = data.duplicated_codes(year)
     rows = [b for code, b in period.balances.items() if code not in excluded]
     debit = sum((D(b.debit) for b in rows), ZERO)
     credit = sum((D(b.credit) for b in rows), ZERO)
-    difference = debit - credit
-    detail = {"debe": debit, "haber": credit, "diferencia": difference,
+    detail = {"debe": debit, "haber": credit, "diferencia": debit - credit,
               "cuentas": len(rows)}
     if excluded:
         detail["excluidas_por_duplicidad"] = sorted(excluded, key=sort_key)
@@ -51,12 +50,33 @@ def trial_balance_check(data: Dataset, year: int) -> dict:
             "El período no proviene de una balanza; se valida Activos = Pasivos + Capital.",
             detail, "suma Debe - suma Haber",
         )
+    # Sustituir la referencia histórica por un único gasto calculado. Las demás
+    # cuentas, incluida la contrapartida, se toman de los saldos capturados.
+    tax_rows = [
+        balance for code, balance in period.balances.items()
+        if code not in excluded and (account := data.account(code)) is not None
+        and account.allows_balance and account.report_bucket == "isr"
+    ]
+    reference_debit = sum((D(b.debit) for b in tax_rows), ZERO)
+    reference_credit = sum((D(b.credit) for b in tax_rows), ZERO)
+    if tax_expense is None:
+        tax_expense = compute_income(data, year)["totals"]["isr"]
+    effective_debit = debit - reference_debit + tax_expense
+    effective_credit = credit - reference_credit
+    difference = effective_debit - effective_credit
+    detail.update(debe=effective_debit, haber=effective_credit, diferencia=difference,
+                  debe_capturado=debit, haber_capturado=credit,
+                  isr_referencia_debe=reference_debit, isr_referencia_haber=reference_credit,
+                  isr_efectivo_debe=tax_expense)
+    formula = "Debe sin referencia ISR + gasto ISR calculado - Haber sin referencia ISR"
     if abs(difference) <= TOLERANCE:
         return _check("balanza", "Balanza: Debe = Haber", OK,
-                      "La balanza cuadra.", detail, "suma Debe - suma Haber")
+                      "La balanza cuadra.", detail, formula)
+    message = "La balanza esta descuadrada. Los reportes son provisionales."
+    if tax_expense > ZERO:
+        message += " Revise la contrapartida del ISR y los demás saldos capturados."
     return _check("balanza", "Balanza: Debe = Haber", ERROR,
-                  "La balanza esta descuadrada. Los reportes son provisionales.",
-                  detail, "suma Debe - suma Haber")
+                  message, detail, formula)
 
 
 def overlap_check(data: Dataset, year: int) -> dict:
@@ -109,7 +129,8 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
     period = data.periods[year]
     checks: List[dict] = []
 
-    checks.append(trial_balance_check(data, year))
+    income = compute_income(data, year)
+    checks.append(trial_balance_check(data, year, tax_expense=income["totals"]["isr"]))
 
     balance = compute_balance(data, year, base_year)
     cuadre = balance["checks"]["cuadre"]
@@ -140,9 +161,11 @@ def compute_validation(data: Dataset, year: int, base_year: Optional[int] = None
             retained, "saldo inicial + utilidad neta - dividendos decretados",
         ))
 
-    income = compute_income(data, year)
     isr = income["isr_detail"]
-    if isr["referencia"] is None:
+    if not income["available"]:
+        checks.append(_check("isr", "ISR del período", NA,
+                             "No hay estado de resultados para calcular el ISR."))
+    elif isr["referencia"] is None:
         checks.append(_check(
             "isr", "ISR calculado al " + str((D(isr["tasa"]) * 100).normalize()) + "%", OK,
             "ISR calculado automáticamente. No hay referencia histórica cargada.",
@@ -296,8 +319,6 @@ def parse_amount(raw) -> Decimal:
     """
     if raw is None or (isinstance(raw, str) and raw.strip() == ""):
         return ZERO
-    if isinstance(raw, Decimal):
-        return raw
     text = str(raw).strip().replace("$", "").replace(" ", "")
     negative = text.startswith("(") and text.endswith(")")
     if negative:
@@ -307,6 +328,8 @@ def parse_amount(raw) -> Decimal:
         value = Decimal(text)
     except (InvalidOperation, ValueError):
         raise ValueError("El valor debe ser numerico")
+    if not value.is_finite():
+        raise ValueError("El valor debe ser un numero finito")
     return -value if negative else value
 
 

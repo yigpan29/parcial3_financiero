@@ -93,16 +93,17 @@ def _without_redundant_subtotals(lines, base_lines=None) -> List[dict]:
     return [line for line in lines if line["key"] not in redundant]
 
 
-def _line_rows(lines) -> List[dict]:
+def _line_rows(lines, *, exact: bool = False) -> List[dict]:
     rows = []
     for line in lines:
         rows.append({
             "label": _label(line),
             "amount": line["amount"],
             "formula": line.get("formula") or "",
-            "substitution": readable_substitution(line.get("substitution") or ""),
+            "substitution": readable_substitution(line.get("substitution") or "", exact=exact),
             "note": line.get("note") or "",
             "_kind": line["kind"],
+            "_key": line["key"],
         })
     return rows
 
@@ -135,6 +136,7 @@ def _comparative_rows(rows) -> List[dict]:
             "nota": (row.get("variacion_nota") or row.get("variacion_reason")
                      or row.get("vertical_reason") or ""),
             "_kind": row["kind"],
+            "_key": row["key"],
             "_fills": ({"variacion_absoluta": tone_fill, "variacion_relativa": tone_fill}
                        if tone_fill else {}),
         })
@@ -145,7 +147,8 @@ def _comparative_rows(rows) -> List[dict]:
 TONE_FILLS = {"favorable": "D1FAE5", "desfavorable": "FEE2E2"}
 
 
-def build_report(result: dict, module: str, balances: Optional[dict] = None) -> dict:
+def build_report(result: dict, module: str, balances: Optional[dict] = None, *,
+                 income_comparative: bool = True) -> dict:
     meta = result["meta"]
     year = meta["year"]
     base_year = meta["base_year"]
@@ -153,25 +156,37 @@ def build_report(result: dict, module: str, balances: Optional[dict] = None) -> 
     blocks: List[dict] = []
 
     def add_income():
-        if result.get("analysis"):
+        income = result["income"]
+        if not income["available"]:
+            blocks.append(block(f"Estado de resultados {year}", [column("label", "Concepto")], [],
+                                [income["warnings"][0]["message"]]))
+            return
+        if income_comparative and result.get("analysis") and result.get("income_base"):
+            comparative = _comparative_rows(result["analysis"]["income_rows"])
+            for row in comparative:
+                if row.get("_key") == "upa":
+                    row["_types"] = dict.fromkeys(("base", "target", "variacion_absoluta"), "upa")
             blocks.append(block(
                 f"Estado de resultados comparativo {base_year} - {year}",
-                [column("label", "Concepto"), column("base", str(base_year), "money", "right"),
-                 column("target", str(year), "money", "right"),
-                 column("variacion_absoluta", "Variación absoluta", "money", "right"),
+                [column("label", "Concepto"), column("base", str(base_year), "income_money", "right"),
+                 column("target", str(year), "income_money", "right"),
+                 column("variacion_absoluta", "Variación absoluta", "income_money", "right"),
                  column("variacion_relativa", "Variación %", "percent", "right")],
-                _comparative_rows(result["analysis"]["income_rows"]),
+                comparative,
             ))
+        base_lines = (result.get("income_base") or {}).get("lines") if income_comparative else None
+        detail = _line_rows(_without_redundant_subtotals(income["lines"], base_lines), exact=True)
+        for row in detail:
+            if row["_key"] == "upa":
+                row["_types"] = {"amount": "upa"}
         blocks.append(block(
             f"Estado de resultados {year} con fórmulas",
-            [column("label", "Concepto"), column("amount", "Importe", "money", "right"),
+            [column("label", "Concepto"), column("amount", "Importe", "income_money", "right"),
              column("formula", "Fórmula"), column("substitution", "Sustitución"),
              column("note", "Nota")],
-            _line_rows(_without_redundant_subtotals(
-                result["income"]["lines"],
-                (result.get("income_base") or {}).get("lines"))),
-            ["El ISR es calculado automáticamente y no es editable.",
-             f"Tasa de ISR aplicada: {result['income']['isr_detail']['tasa']}"],
+            detail,
+            ["El gasto de ISR se calcula automáticamente. La contrapartida se registra en Captura.",
+             f"Tasa de ISR aplicada: {income['isr_detail']['tasa']}"],
         ))
 
     def add_balance():
@@ -660,13 +675,14 @@ def build_report(result: dict, module: str, balances: Optional[dict] = None) -> 
 
     warnings = [
         f"[{w['level']}] {w['message']}" for w in result.get("warnings", [])
+        if module != "resultados" or w.get("module") == "income"
     ]
     return {
         "module": module,
         "title": MODULES[module],
         "subtitle": (
             f"Industrias Plásticas Altamira, S.A. - período {year}"
-            + (f" comparado con {base_year}" if base_year else "")
+            + (f" comparado con {base_year}" if base_year and income_comparative else "")
         ),
         "scenario": result.get("scenario", {}).get("name", ""),
         "provisional": validation["provisional"],

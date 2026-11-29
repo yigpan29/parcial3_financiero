@@ -1,5 +1,5 @@
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useState,
+  createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState,
 } from 'react';
 import type { ReactNode } from 'react';
 import { AnalysisResult, ApiError, Meta, PeriodInfo, ScenarioInfo, api } from './api';
@@ -42,6 +42,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [saveMessage, setSaveMessage] = useState('');
+  const requestedSelection = useMemo(() => ({ scenarioId, targetYear, baseYear }),
+    [scenarioId, targetYear, baseYear]);
+  const selection = useRef(requestedSelection);
+  const latestRequest = useRef(0);
+  useLayoutEffect(() => { selection.current = requestedSelection; }, [requestedSelection]);
 
   const scenario = useMemo(
     () => scenarios.find((item) => item.id === scenarioId) ?? null,
@@ -88,19 +93,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [loadScenarios]);
 
   const reload = useCallback(async () => {
+    if (requestedSelection !== selection.current) return;
+    const { scenarioId, targetYear, baseYear } = requestedSelection;
     if (!scenarioId || !targetYear) return;
+    const request = ++latestRequest.current;
+    const isCurrent = () => request === latestRequest.current && requestedSelection === selection.current;
     setLoading(true);
     try {
       const payload = await api.analysis(scenarioId, targetYear, baseYear);
+      if (!isCurrent()) return;
       setResult(payload);
       setError(null);
     } catch (exception) {
+      if (!isCurrent()) return;
       setResult(null);
       setError(exception instanceof ApiError ? exception.message : String(exception));
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [scenarioId, targetYear, baseYear]);
+  }, [requestedSelection]);
 
   useEffect(() => { void reload(); }, [reload]);
 

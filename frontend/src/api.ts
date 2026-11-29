@@ -179,6 +179,14 @@ export interface BalancesPayload {
   period: PeriodInfo;
   rows: BalanceRow[];
   totals: { debe: string; haber: string; diferencia: string; cuentas: number };
+  effective_totals?: {
+    debe: string;
+    haber: string;
+    diferencia: string;
+    isr_efectivo_debe: string;
+    isr_referencia_debe: string;
+    isr_referencia_haber: string;
+  };
   buckets: Record<string, string>;
   validation?: Validation;
 }
@@ -269,7 +277,7 @@ export interface AnalysisResult {
     version_calculo: string; calculado_en: string; year: number;
     base_year: number | null; input_type: string; input_type_label: string;
   };
-  income: { lines: ReportLine[]; totals: Record<string, string | null>; isr_detail: any;
+  income: { available: boolean; lines: ReportLine[]; totals: Record<string, string | null>; isr_detail: any;
     warnings: Warning[] };
   income_base: { lines: ReportLine[]; totals: Record<string, string | null> } | null;
   balance: { lines: ReportLine[]; totals: Record<string, string | null>; checks: any;
@@ -421,6 +429,7 @@ export const api = {
               target: number, base?: number | null) => {
     const search = new URLSearchParams({ target: String(target) });
     if (base) search.set('base', String(base));
+    if (module === 'resultados' && base === null) search.set('comparative', 'false');
     return `/api/exports/${scenarioId}/${module}.${format}?${search.toString()}`;
   },
 };

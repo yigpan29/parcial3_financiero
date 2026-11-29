@@ -3,8 +3,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  differenceTone, formatByUnit, formatDifference, formatResult, toneClass,
+  differenceTone, formatByUnit, formatDifference, formatEarningsPerShare,
+  formatIncomeMoney, formatResult, formatSubstitution, toneClass,
 } from '../src/format.ts';
+
+test('resultados muestra centavos exactos y hasta seis decimales en la UPA', () => {
+  assert.equal(formatIncomeMoney('9007199254740992.01'), '9,007,199,254,740,992.01');
+  assert.equal(formatIncomeMoney('-69.825'), '(69.83)');
+  assert.equal(formatIncomeMoney('-0.0001'), '0.00');
+  assert.equal(formatEarningsPerShare('2.291250'), '2.29125');
+  assert.equal(formatEarningsPerShare('1.0425'), '1.0425');
+  assert.equal(formatEarningsPerShare(null), 'N/D');
+  assert.equal(formatSubstitution('208500 / 200000', '1.0425', true), '208,500 / 200,000 = 1.0425');
+});
 
 test('análisis horizontal: el color sigue el efecto calificado, no el signo', () => {
   assert.equal(toneClass('favorable'), 'pos');

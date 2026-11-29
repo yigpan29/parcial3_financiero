@@ -13,6 +13,47 @@ function importe(page: import('@playwright/test').Page, key: string) {
 }
 
 test.describe('lectura sobre el caso base', () => {
+  test('un balance cerrado sin nominales indica que no hay resultados', async ({ page }) => {
+    await openModule(page, 'resultados');
+    await page.locator('#periodo').selectOption('2023');
+    await expect(page.getByText('El período solo contiene un balance cerrado. No hay datos de resultados.'))
+      .toBeVisible();
+    await expect(page.getByTestId('kpi-utilidad-neta')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Exportar PDF' })).toHaveAttribute('href', /target=2023/);
+  });
+
+  test('una respuesta tardía no reemplaza el estado del período activo', async ({ page }) => {
+    await openModule(page, 'resultados');
+    await expect(kpi(page, 'kpi-utilidad-neta')).toHaveText('208,500.00');
+    let release!: () => void;
+    let markHeld!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const held = new Promise<void>((resolve) => { markHeld = resolve; });
+    await page.route(/\/api\/analysis\/\d+\?target=2024/, async (route) => {
+      const response = await route.fetch();
+      markHeld();
+      await gate;
+      await route.fulfill({ response });
+    }, { times: 1 });
+    try {
+      await page.locator('#periodo').selectOption('2024');
+      await held;
+      await expect(page.getByTestId('kpi-utilidad-neta')).toHaveCount(0);
+      const current = page.waitForResponse((response) => response.url().includes('target=2025'));
+      await page.locator('#periodo').selectOption('2025');
+      await current;
+      const delayed = page.waitForResponse((response) => response.url().includes('target=2024'));
+      release();
+      await (await delayed).finished();
+      await page.evaluate(() => new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await expect(kpi(page, 'kpi-utilidad-neta')).toHaveText('208,500.00');
+      await expect(page.getByRole('link', { name: 'Exportar XLSX' })).toHaveAttribute('href', /target=2025/);
+    } finally {
+      release();
+    }
+  });
+
   test('el estado de resultados encadena de ventas netas a la UPA', async ({ page }) => {
     await openModule(page, 'resultados');
 
@@ -24,11 +65,12 @@ test.describe('lectura sobre el caso base', () => {
     await expect(importe(page, 'uai')).toHaveText('278,000.00');
     await expect(importe(page, 'isr')).toHaveText('69,500.00');
     await expect(importe(page, 'utilidad_neta')).toHaveText('208,500.00');
-    await expect(importe(page, 'upa')).toHaveText('1.04');
+    await expect(importe(page, 'upa')).toHaveText('1.0425');
 
     // La columna comparativa trae 2024 calculado, no escrito a mano.
     const ventas2024 = page.getByTestId('line-ventas_netas').locator('td').nth(1);
     await expect(ventas2024).toHaveText('8,575,000.00');
+    await expect(page.getByTestId('line-upa').locator('td').nth(1)).toHaveText('2.29125');
 
     // Sin subtotales que repiten una sola cuenta; las cuentas reales sí se muestran.
     for (const key of ['ventas_brutas', 'devoluciones', 'ingresos_no_operativos', 'intereses',
@@ -55,6 +97,14 @@ test.describe('lectura sobre el caso base', () => {
     await page.getByTestId('line-gop:6.1.01').getByRole('button', { name: 'ƒ' }).click();
     await expect(traza).toContainText('Cuentas fuente: 6.1.01');
     await expect(traza).toContainText('se guarda en el registro de captura');
+  });
+
+  test('sin comparativo oculta el año anterior en la tabla y la exportación de resultados', async ({ page }) => {
+    await openModule(page, 'resultados');
+    await page.locator('#comparativo').selectOption('');
+    await expect(page.getByTestId('line-ventas_netas').locator('td')).toHaveCount(3);
+    await expect(page.getByRole('link', { name: 'Exportar PDF' }))
+      .toHaveAttribute('href', /comparative=false/);
   });
 
   test('T27 · el ISR es calculado, coincide con la referencia y no es editable',

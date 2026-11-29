@@ -219,9 +219,10 @@ def _value(key: str, m: Dict[str, Optional[Decimal]]):
 
 
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+_EXACT_NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
 
 
-def readable_substitution(text: str) -> str:
+def readable_substitution(text: str, *, exact: bool = False) -> str:
     """Sustitucion legible: separador de miles y sin ceros decimales sobrantes.
 
     "208500.00000000 / 9311000.00" -> "208,500 / 9,311,000". Solo cambia la
@@ -237,9 +238,11 @@ def readable_substitution(text: str) -> str:
             return match.group(0)
         if number == number.to_integral_value():
             return f"{number:,.0f}"
+        if exact:
+            return f"{number:,f}".rstrip("0")
         return f"{number.quantize(Decimal('0.01')):,.2f}"
 
-    return _NUMBER.sub(pretty, text)
+    return (_EXACT_NUMBER if exact else _NUMBER).sub(pretty, text)
 
 
 def _semaforo(value, industry, direction: str):

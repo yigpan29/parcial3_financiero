@@ -57,9 +57,10 @@ def _table(block: dict, width: float) -> Table:
         cells = []
         for column in columns:
             raw = row.get(column["key"])
+            value_type = row.get("_types", {}).get(column["key"], column["type"])
             # Encabezado de grupo: sin importe, celda vacia (no "N/D").
             text = ("" if kind == "grupo" and raw is None
-                    else fmt_cell(raw, column["type"], unit))
+                    else fmt_cell(raw, value_type, unit))
             style = CELL_RIGHT if column.get("align") == "right" else CELL
             prefix = ""
             if kind in ("total", "subtotal") or (kind == "grupo"):
@@ -81,7 +82,8 @@ def _table(block: dict, width: float) -> Table:
 
     text_columns = sum(1 for c in columns if c["type"] == "text")
     numeric_columns = len(columns) - text_columns
-    numeric_width = min(26 * mm, width / max(len(columns), 1))
+    has_income_amount = any(c["type"] == "income_money" for c in columns)
+    numeric_width = min((37 if has_income_amount else 26) * mm, width / max(len(columns), 1))
     remaining = width - numeric_width * numeric_columns
     text_width = remaining / text_columns if text_columns else 0
     col_widths = [
