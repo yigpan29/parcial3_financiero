@@ -44,14 +44,18 @@ class AccountMappingTests(unittest.TestCase):
 
     def test_todas_las_raices_admiten_su_rubro_y_naturaleza(self):
         cases = [
-            ("1", "activo_corriente", "deudora"), ("2", "pasivo_corriente", "acreedora"),
-            ("3", "patrimonio", "acreedora"), ("4", "ingreso_operativo", "acreedora"),
-            ("5", "costo_ventas", "deudora"), ("6", "gasto_operativo", "deudora"),
+            ("1", "activo_corriente", "deudora", "operacion"),
+            ("2", "pasivo_corriente", "acreedora", "operacion"),
+            ("3", "patrimonio", "acreedora", "financiamiento"),
+            ("4", "ingreso_operativo", "acreedora", "utilidad_neta"),
+            ("5", "costo_ventas", "deudora", "utilidad_neta"),
+            ("6", "gasto_operativo", "deudora", "utilidad_neta"),
         ]
-        for root, bucket, nature in cases:
+        for root, bucket, nature, flow in cases:
             with self.subTest(root=root):
                 self.assertEqual(validate_account_mapping(f"{root}.1.01.01", {
-                    **self.current, "report_bucket": bucket, "nature": nature}), [])
+                    **self.current, "report_bucket": bucket, "nature": nature,
+                    "cashflow_bucket": flow}), [])
 
     def test_contracuenta_actualiza_naturaleza_sin_perder_el_rubro(self):
         data, errors = prepare_account_patch("1.1.03", self.current, {"is_contra": True})

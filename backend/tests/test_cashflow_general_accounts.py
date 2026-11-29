@@ -65,15 +65,17 @@ class GeneralAccountCashflowTests(unittest.TestCase):
         dataset = Dataset([dataset.accounts["3.2.01"], intermediate, leaf], dataset.periods.values())
         self.assertEqual(compute_cashflow(dataset, 2025, 2024)["totals"]["flujo_financiamiento"], Decimal("100"))
 
-    def test_movimientos_operativos_del_detalle_incluido_no_se_duplican(self):
+    def test_movimientos_operativos_son_eventos_y_no_saldos_duplicados(self):
         reference = data_for("operacion")
-        reference.periods[2025].movements = [CashflowMovement("1.1.01.01", "operacion", "pago", Decimal("10"))]
+        reference.periods[2025].movements = [CashflowMovement("1.1.01.01", "operacion", "pago", Decimal("10"))] * 2
         dataset = data_for("operacion", aggregated=(2024, 2025))
         dataset.periods[2025].movements = [
             CashflowMovement(code, "operacion", "pago", Decimal("10"))
             for code in ("1.1.01", "1.1.01.01")]
         self.assertEqual(compute_cashflow(dataset, 2025, 2024)["totals"],
                          compute_cashflow(reference, 2025, 2024)["totals"])
+        self.assertTrue(any(w["code"] == "movimientos_general_y_detalle"
+                            for w in compute_cashflow(dataset, 2025, 2024)["warnings"]))
 
     def test_regresion_altamira_no_agrega_cien_mil_al_financiamiento(self):
         dataset = build_dataset()
@@ -94,14 +96,14 @@ class GeneralAccountCashflowTests(unittest.TestCase):
         self.assertEqual(result["compras_activos_fijos"], Decimal("100"))
         self.assertEqual(result["flujo_inversion"], Decimal("-50"))
 
-    def test_movimientos_de_inversion_y_financiamiento_no_se_duplican(self):
+    def test_movimientos_de_inversion_y_financiamiento_se_conservan(self):
         for flow, code in (("inversion", "1.2.01"), ("financiamiento", "3.2.01")):
             with self.subTest(flow=flow):
                 reference = data_for(flow)
                 dataset = data_for(flow, aggregated=(2024, 2025))
                 movement = "compra" if flow == "inversion" else "aporte"
                 amount = Decimal("-120") if flow == "inversion" else Decimal("120")
-                reference.periods[2025].movements = [CashflowMovement(code + ".01", flow, movement, amount)]
+                reference.periods[2025].movements = [CashflowMovement(code + ".01", flow, movement, amount)] * 2
                 dataset.periods[2025].movements = [
                     CashflowMovement(account_code, flow, movement, amount)
                     for account_code in (code, code + ".01")]

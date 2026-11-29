@@ -24,6 +24,26 @@ CASHFLOW_LABELS = {
     "utilidad_neta": "Integra la utilidad neta",
 }
 
+# Contrato compartido con los metadatos: el rubro determina que tratamientos
+# tienen sentido. Un gasto ya integra la utilidad; tratarlo como un pasivo
+# operativo volveria a sumarlo y anularia su efecto sobre el efectivo.
+CASHFLOWS_BY_BUCKET: dict[str, tuple[str, ...]] = {
+    "activo_corriente": ("operacion", "inversion", "conciliacion_caja", "sin_flujo"),
+    "activo_fijo": ("inversion", "sin_flujo"),
+    "otros_activos": ("operacion", "inversion", "sin_flujo"),
+    "pasivo_corriente": ("operacion", "financiamiento", "sin_flujo"),
+    "pasivo_largo": ("operacion", "financiamiento", "sin_flujo"),
+    "patrimonio": ("financiamiento", "cierre_sin_flujo", "sin_flujo"),
+    "cierre_patrimonio": ("cierre_sin_flujo", "sin_flujo"),
+    "ingreso_operativo": ("utilidad_neta",),
+    "contra_ingreso": ("utilidad_neta",),
+    "ingreso_no_operativo": ("utilidad_neta",),
+    "costo_ventas": ("utilidad_neta", "ajuste_no_monetario"),
+    "gasto_operativo": ("utilidad_neta", "ajuste_no_monetario"),
+    "gasto_no_operativo": ("utilidad_neta", "ajuste_no_monetario"),
+    "isr": ("utilidad_neta", "ajuste_no_monetario"),
+}
+
 TAGS = [
     "caja", "valores_negociables", "cxc", "contra_cxc", "inventario", "anticipos",
     "proveedores", "acumulados", "isr_por_pagar", "deuda", "capital_comun",
@@ -62,6 +82,9 @@ def validate_account_mapping(code: str, values: dict) -> list[dict]:
     if flow and flow not in CASHFLOW_LABELS:
         errors.append({"field": "cashflow_bucket", "message": (
             f"Tratamiento de flujo invalido: {flow}.")})
+    elif bucket in CASHFLOWS_BY_BUCKET and flow and flow not in CASHFLOWS_BY_BUCKET[bucket]:
+        errors.append({"field": "cashflow_bucket", "message": (
+            f"El tratamiento de flujo {flow} no es compatible con el rubro {bucket}.")})
     unknown_tags = sorted(set(values.get("tags") or ()) - set(TAGS))
     if unknown_tags:
         errors.append({"field": "tags", "message": (

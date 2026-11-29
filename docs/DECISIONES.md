@@ -103,6 +103,24 @@ Políticas de cálculo aplicadas) y en `GET /api/meta`.
   las subcuentas. Si las incluye, las subcuentas se excluyen de la agregación; si no se
   puede determinar, se avisa y se pide aclaración. En ningún caso se elimina ni se modifica
   un importe en silencio. Las cuentas generales del catálogo declaran alcance `propio`.
+- **Movimientos y cambios de representación.** En inversión y financiamiento, una
+  declaración sustituye la variación inferida de toda su familia cuando un saldo
+  general `incluye_subcuentas` está presente en cualquiera de los dos períodos. Así,
+  pasar de general a detalle o al revés no crea cobros ni pagos artificiales. La
+  declaración sin efectivo también sustituye la inferencia, pero aporta cero al flujo
+  y a las compras monetarias de activos fijos. Las familias con alcance `propio` se
+  calculan por separado.
+- **Cada movimiento registrado es un evento.** El alcance del saldo no prueba que dos
+  movimientos sean el mismo, aunque coincidan importe, tipo y nota. Se conservan y
+  cuentan todos los eventos; si hay declaraciones tanto en la general como en su
+  detalle se muestra `movimientos_general_y_detalle` para revisar posibles
+  solapamientos. No se elimina ni se modifica ningún registro. Los movimientos de
+  operación siguen siendo complementarios al cálculo indirecto.
+- **Rubro y tratamiento de flujo.** La matriz pública `CASHFLOWS_BY_BUCKET` es la fuente
+  de validación y metadatos. Los ingresos integran la utilidad neta; costos y gastos
+  permiten utilidad neta o ajuste no monetario. Un gasto no se puede clasificar como
+  capital de trabajo, pues volvería a sumarse a su propio efecto en la utilidad. Los
+  192 mapeos del catálogo inicial conservan su validez.
 - **Cuentas del caso en subcuenta específica (revisión posterior).** Caja y bancos,
   depreciación acumulada y mano de obra directa pasaron del nodo mixto a una subcuenta:
   `1.1.01` → `1.1.01.03`, `1.2.11` → `1.2.11.05` y `5.2.01` → `5.4.03`. Cada destino es el
