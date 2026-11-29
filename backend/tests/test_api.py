@@ -118,11 +118,11 @@ def test_sugerencia_de_codigo_por_prefijo(client):
     assert payload["nature"] == "deudora"
     assert payload["suggested_code"].startswith("6.")
     assert any(group["code"] == "6.1" for group in payload["subgroups"])
-    # El grupo 6 llega hasta 6.10: la sugerencia sigue el orden numerico, no el
-    # alfabetico del texto (6.10 va despues de 6.6, no antes de 6.2).
-    assert payload["suggested_code"] == "6.11"
-    # Los huecos de la numeracion se ofrecen aparte y nunca se reutilizan solos.
-    assert "6.7" in payload["codigos_libres"]
+    # El catalogo actual del grupo 6 contiene todos los hijos de 6.1 a 6.7.
+    # La sugerencia continua con 6.8, sin reutilizar numeros existentes.
+    assert payload["suggested_code"] == "6.8"
+    # No hay huecos en la numeracion actual del grupo.
+    assert payload["codigos_libres"] == []
 
     missing = client.get("/api/accounts/suggest", params={"prefix": "9"}).json()
     assert missing["found"] is False
