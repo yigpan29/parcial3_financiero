@@ -64,6 +64,7 @@ services:
     command: ["python", "-m", "pytest", "-ra"]
     volumes:
       - ./docs:/docs:ro
+      - ./scripts:/scripts:ro
     depends_on:
       init:
         condition: service_completed_successfully

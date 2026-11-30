@@ -1,0 +1,4 @@
+# Los seeds y catalogos JSON los regeneran scripts que escriben LF.
+# Sin esto, en Windows el checkout queda con CRLF y el test de
+# regeneracion repetible falla aunque el contenido sea identico.
+*.json text eol=lf
