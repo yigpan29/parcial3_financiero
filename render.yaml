@@ -1,0 +1,79 @@
+# Blueprint de Render: despliegue del sistema Altamira usando solo planes gratuitos.
+# El entorno local NO usa este archivo; sigue funcionando con Docker Compose.
+# Guia: docs/DESPLIEGUE_RENDER.md
+
+databases:
+  - name: altamira-parcial3-db
+    plan: free
+    region: oregon
+    postgresMajorVersion: "16"
+    databaseName: altamira
+    user: altamira
+    # Sin acceso desde internet: solo el backend, por la red privada de Render.
+    ipAllowList: []
+
+services:
+  # Backend FastAPI (misma imagen Docker que se usa en local).
+  - type: web
+    name: altamira-parcial3-api
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # El plan gratuito no tiene preDeployCommand ni tareas aparte, asi que el
+    # servicio "init" de Docker Compose se ejecuta antes de iniciar la API.
+    # app.initdb es idempotente: no duplica ni sobrescribe datos existentes, y
+    # si falla la API no arranca.
+    dockerCommand: /bin/sh -c "python -m app.initdb && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1"
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: TZ
+        value: America/Panama
+      # Zona horaria de la sesion de PostgreSQL, usada en la bitacora.
+      - key: PGTZ
+        value: America/Panama
+      # Las credenciales las genera Render; no se escriben en el repositorio.
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: altamira-parcial3-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: altamira-parcial3-db
+          property: port
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: altamira-parcial3-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: altamira-parcial3-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: altamira-parcial3-db
+          property: password
+
+  # Frontend React como sitio estatico.
+  - type: web
+    name: altamira-parcial3-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci --no-audit --no-fund && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      # Equivale al proxy /api de nginx.conf: mismo origen, sin cambiar CORS.
+      # Si Render asigna otra URL al backend, actualizar este destino.
+      - type: rewrite
+        source: /api/*
+        destination: https://altamira-parcial3-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
