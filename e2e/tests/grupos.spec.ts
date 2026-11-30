@@ -42,9 +42,10 @@ test('crea grupo, cuenta principal y subcuenta con significado y rubro explicito
       await expect(picker.getByRole('button', { name: 'Crear y agregar al período', exact: true })).toBeDisabled();
       await picker.getByRole('combobox', { name: 'Elegir flujo de la cuenta', exact: true }).selectOption('operacion');
       await expect(picker.getByRole('button', { name: 'Crear y agregar al período', exact: true })).toBeEnabled();
-      await expect(picker.locator('.account-code-fields')).toContainText(groupName);
-      await expect(picker.locator('.account-code-fields')).toContainText(parentName);
-      await picker.locator('.account-code-fields').scrollIntoViewIfNeeded();
+      // El grupo y la cuenta principal recién creados quedan elegidos en los desplegables.
+      await expect(picker.getByRole('combobox', { name: 'Grupo', exact: true }).locator('option:checked')).toContainText(groupName);
+      await expect(picker.getByRole('combobox', { name: 'Cuenta principal', exact: true }).locator('option:checked')).toContainText(parentName);
+      await picker.locator('.account-guide').scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath('creacion-guiada.png'), fullPage: false });
       await picker.getByRole('button', { name: 'Crear y agregar al período', exact: true }).click();
       await expect(page.getByTestId(`row-${accountCode}`)).toContainText(accountName);
