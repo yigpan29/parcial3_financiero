@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, type AnalysisResult } from '../api';
-import { Alert, ExportButtons, Kpi, PageHead, ProvisionalBanner, Spinner, WarningList } from '../components/common';
+import { Alert, EmptyState, ExportButtons, Kpi, PageHead, ProvisionalBanner, Spinner, WarningList } from '../components/common';
 import {
   FinancialStatement, StatementComparison, financialAmount, includeBaseDetails,
 } from '../components/FinancialStatement';
@@ -99,9 +99,11 @@ export function CashFlow() {
             )}
           </>
         ) : (
-          <Alert level="aviso" title="Flujo de efectivo no disponible">
-            {current.validation.checks.find((check) => check.key === 'caja')?.message}
-          </Alert>
+          <EmptyState>
+            <Alert level="aviso" title="Flujo de efectivo no disponible">
+              {current.validation.checks.find((check) => check.key === 'caja')?.message}
+            </Alert>
+          </EmptyState>
         )}
       </FinancialStatement>
       {free && (

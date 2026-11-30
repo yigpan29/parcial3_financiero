@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { ApiError, api } from './api';
 import { Alert, SaveIndicator, Spinner } from './components/common';
 import { NavIcon } from './components/NavIcons';
+import { Mascot } from './components/Mascot';
+import { Blossom, PetalTrail } from './components/ThemeOrnaments';
 import { Analysis } from './pages/Analysis';
 import { Balance } from './pages/Balance';
 import { CashFlow } from './pages/CashFlow';
@@ -51,6 +53,7 @@ export default function App() {
   const route = useRoute();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [mascotToolbar, setMascotToolbar] = useState<HTMLDivElement | null>(null);
   const [navOpen, setNavOpen] = useState<boolean>(() => {
     try { return window.localStorage.getItem('navOpen') !== '0'; } catch { return true; }
   });
@@ -87,13 +90,12 @@ export default function App() {
 
   return (
     <div className={`app${navOpen ? '' : ' nav-collapsed'}`}>
-      <div className="brand" title="Industrias Plásticas Altamira">
-        <strong className="brand-full">Industrias Plásticas Altamira</strong>
-        <span className="brand-full">Análisis financiero · parcial 3</span>
-        <strong className="brand-mini" aria-hidden="true">IPA</strong>
+      <div className="brand" title="Industrias Plásticas Altamira" data-petal-surface>
+        <span className="brand-emblem"><Blossom /></span>
+        <strong className="brand-full"><span>Industrias Plásticas</span> Altamira</strong>
       </div>
 
-      <header className="topbar">
+      <header className="topbar" data-petal-surface>
         <div className="field">
           <label htmlFor="escenario">Escenario</label>
           <select
@@ -137,12 +139,13 @@ export default function App() {
         <div className="spacer" />
         {loading ? <Spinner /> : null}
         <SaveIndicator />
+        <div className="mascot-toolbar" ref={setMascotToolbar} />
         <button className="danger" onClick={resetCase} disabled={busy}>
           Restablecer datos originales
         </button>
       </header>
 
-      <nav className="nav" id="menu-lateral" aria-label="Módulos">
+      <nav className="nav" id="menu-lateral" aria-label="Módulos" data-petal-surface>
         <button
           type="button"
           className="nav-toggle"
@@ -161,10 +164,12 @@ export default function App() {
             key={item.route}
             href={`#/${item.route}`}
             className={route === item.route ? 'active' : ''}
+            aria-current={route === item.route ? 'page' : undefined}
             title={item.label}
             aria-label={item.label}
           >
-            <NavIcon name={item.route} /><span className="nav-label">{item.label}</span>
+            {route === item.route ? <Blossom className="nav-blossom" /> : <NavIcon name={item.route} />}
+            <span className="nav-label">{item.label}</span>
           </a>
         ))}
         <div className="nav-group">Herramientas</div>
@@ -173,10 +178,12 @@ export default function App() {
             key={item.route}
             href={`#/${item.route}`}
             className={route === item.route ? 'active' : ''}
+            aria-current={route === item.route ? 'page' : undefined}
             title={item.label}
             aria-label={item.label}
           >
-            <NavIcon name={item.route} /><span className="nav-label">{item.label}</span>
+            {route === item.route ? <Blossom className="nav-blossom" /> : <NavIcon name={item.route} />}
+            <span className="nav-label">{item.label}</span>
           </a>
         ))}
         <div className="nav-group nav-status-title">Estado</div>
@@ -188,7 +195,7 @@ export default function App() {
         </div>
       </nav>
 
-      <main className="main" aria-busy={loading}>
+      <main className="main" aria-busy={loading} data-petal-surface>
         {notice ? (
           <Alert level="ok" title="Operación realizada">
             {notice}{' '}
@@ -198,6 +205,8 @@ export default function App() {
         {error ? <Alert level="error" title="Error">{error}</Alert> : null}
         <Page route={route} />
       </main>
+      <Mascot route={route} toolbar={mascotToolbar} />
+      <PetalTrail />
     </div>
   );
 }

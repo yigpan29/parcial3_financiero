@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { ReportLine, RowError } from '../api';
 import {
   formatMoney, formatSubstitution, isNumericInput, normalizeInput,
@@ -35,6 +36,13 @@ export function ReportTable({
     return map;
   }, [baseLines]);
   const selectedBase = selectedKey ? baseByKey.get(selectedKey) : undefined;
+  // Reserve room for the longest displayed amount before placing editable inputs.
+  const amountWidth = (rows: ReportLine[]) => Math.max(11, ...rows.map((line) =>
+    formatAmount(line.amount, line.key, '0.00').length));
+  const statementWidths = formal ? {
+    '--target-width': `${amountWidth(lines)}ch`,
+    '--base-width': baseLines ? `${amountWidth(baseLines)}ch` : '0ch',
+  } as CSSProperties : undefined;
 
   const editableKeys = useMemo(
     () => lines.filter((line) => line.editable && line.account_code).map((line) => line.key),
@@ -108,11 +116,11 @@ export function ReportTable({
   return (
     <div>
       <div className={formal ? 'statement-table' : 'table-wrap'}>
-        <table>
+        <table style={statementWidths}>
           <thead>
             <tr>
               <th scope="col">Concepto</th>
-              {baseLines ? <th scope="col" className="num" style={formal ? undefined : { width: 160 }}>{baseYear}</th> : null}
+              {baseLines ? <th scope="col" className="num prior-period" style={formal ? undefined : { width: 160 }}>{baseYear}</th> : null}
               <th scope="col" className="num" style={formal ? undefined : { width: 170 }}>{amountLabel ?? year}</th>
               <th scope="col" className="statement-actions" style={formal ? undefined : { width: 54 }} />
             </tr>

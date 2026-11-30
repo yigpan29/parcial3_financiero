@@ -1,5 +1,6 @@
-import { Badge, ExportButtons, Kpi, PageHead, ProvisionalBanner, Spinner, WarningList } from '../components/common';
+import { Badge, EmptyState, ExportButtons, Kpi, PageHead, ProvisionalBanner, Spinner, WarningList } from '../components/common';
 import { SalesProfitChart } from '../components/Charts';
+import { Blossom } from '../components/ThemeOrnaments';
 import { ValidationPanel } from '../components/ValidationPanel';
 import { formatByUnit, formatMoney } from '../format';
 import { useApp } from '../state';
@@ -18,10 +19,10 @@ export function Home() {
   if (loading && !result) return <Spinner />;
   if (!result) {
     return (
-      <PageHead
-        title="Inicio"
-        description="Aún no hay datos calculados. Verifique el escenario y el período."
-      />
+      <>
+        <PageHead title="Inicio" />
+        <EmptyState>Aún no hay datos calculados. Verifique el escenario y el período.</EmptyState>
+      </>
     );
   }
 
@@ -32,20 +33,23 @@ export function Home() {
 
   return (
     <>
-      <PageHead
-        title={`Inicio · ${scenario?.name ?? ''}`}
-        description={
-          `Período ${targetYear}${baseYear ? ` comparado con ${baseYear}` : ''}. `
-          + `Origen de los datos: ${result.meta.input_type_label}. `
-          + 'Todos los valores se calculan a partir de los datos capturados.'
-        }
-      >
-        <ExportButtons module="completo" />
-      </PageHead>
+      <div className="overview-heading">
+        <div className="overview-flowers" aria-hidden="true"><Blossom /><Blossom /><Blossom /></div>
+        <PageHead
+          title={`Inicio · ${scenario?.name ?? ''}`}
+          description={
+            `Período ${targetYear}${baseYear ? ` comparado con ${baseYear}` : ''}. `
+            + `Origen de los datos: ${result.meta.input_type_label}. `
+            + 'Todos los valores se calculan a partir de los datos capturados.'
+          }
+        >
+          <ExportButtons module="completo" />
+        </PageHead>
+      </div>
 
       <ProvisionalBanner validation={result.validation} />
 
-      <div className="grid-3">
+      <div className="grid-3 overview-kpis">
         <Kpi testId="kpi-ventas-netas" label="Ventas netas"
              value={formatMoney(income.ventas_netas)}
              sub="ventas brutas − devoluciones" />

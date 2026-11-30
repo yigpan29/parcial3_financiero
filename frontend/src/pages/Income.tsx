@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  CellLegend, ExportButtons, Kpi, PageHead, ProvisionalBanner, Spinner, WarningList,
+  CellLegend, EmptyState, ExportButtons, Kpi, PageHead, ProvisionalBanner, Spinner, WarningList,
 } from '../components/common';
 import {
   FinancialStatement, StatementComparison, financialAmount, includeBaseDetails,
@@ -26,7 +26,7 @@ export function Income() {
       <>
         <PageHead title="Estado de resultados"><ExportButtons module="resultados" comparative={false} /></PageHead>
         <FinancialStatement title="Estado de resultados" year={targetYear}>
-          <WarningList warnings={result.income.warnings} />
+          <EmptyState><WarningList warnings={result.income.warnings} /></EmptyState>
         </FinancialStatement>
       </>
     );

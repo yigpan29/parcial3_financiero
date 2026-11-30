@@ -4,22 +4,22 @@ import {
 } from 'recharts';
 import { formatMoney, toNumber } from '../format';
 
-const AXIS = '#7a8aa5';
-const GRID = '#27344d';
-const SERIES = ['#4da3ff', '#46c08a', '#e7b64b', '#b07cf0'];
+const AXIS = 'var(--text-dim)';
+const GRID = 'var(--border-strong)';
+const SERIES = ['var(--accent)', 'var(--ok)', 'var(--butter)', '#b6a4ec'];
 
 // Texto del tooltip en colores del tema oscuro: sin esto Recharts usa su gris
 // oscuro por defecto y la línea del valor casi no se lee.
-const tooltipLabelStyle = { color: '#e8edf7', fontWeight: 600, marginBottom: 2 };
-const tooltipItemStyle = { color: '#c9d4e8' };
+const tooltipLabelStyle = { color: 'var(--text)', fontWeight: 600, marginBottom: 2 };
+const tooltipItemStyle = { color: 'var(--text-dim)' };
 // Banda de resaltado sutil al pasar el cursor (por defecto es gris claro).
-const tooltipCursor = { fill: 'rgba(122, 138, 165, 0.14)' };
+const tooltipCursor = { fill: 'var(--bg-panel)' };
 
 const tooltipStyle = {
-  background: '#16203a',
-  border: '1px solid #35456a',
+  background: 'var(--surface-2)',
+  border: '1px solid var(--border-strong)',
   borderRadius: 8,
-  color: '#e8edf7',
+  color: 'var(--text)',
   fontSize: 12,
 };
 
@@ -69,9 +69,9 @@ export function SalesProfitChart({ data }: { data: SalesPoint[] }) {
             formatter={(value: number | string) => formatMoney(value)}
           />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Bar dataKey="Ventas netas" fill={SERIES[0]} radius={[3, 3, 0, 0]} />
-          <Bar dataKey="Utilidad bruta" fill={SERIES[1]} radius={[3, 3, 0, 0]} />
-          <Bar dataKey="Utilidad neta" fill={SERIES[2]} radius={[3, 3, 0, 0]} />
+          <Bar dataKey="Ventas netas" fill={SERIES[0]} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          <Bar dataKey="Utilidad bruta" fill={SERIES[1]} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          <Bar dataKey="Utilidad neta" fill={SERIES[2]} radius={[3, 3, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -109,20 +109,20 @@ export function CompositionChart(
             formatter={(value: number | string) => formatMoney(value)}
           />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Bar dataKey={String(baseYear ?? 'base')} fill={SERIES[3]} radius={[3, 3, 0, 0]} />
-          <Bar dataKey={String(targetYear)} fill={SERIES[0]} radius={[3, 3, 0, 0]} />
+          <Bar dataKey={String(baseYear ?? 'base')} fill={SERIES[3]} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          <Bar dataKey={String(targetYear)} fill={SERIES[0]} radius={[3, 3, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-// Verde: la variación favorece la utilidad; rojo: la perjudica; azul: partida
+// Verde: la variación favorece la utilidad; rojo: la perjudica; rosa: partida
 // de balance, cuya variación no es buena ni mala por sí sola.
 const TONE_COLORS: Record<string, string> = {
-  favorable: '#46c08a',
-  desfavorable: '#f0736a',
-  neutral: '#4da3ff',
+  favorable: 'var(--ok)',
+  desfavorable: 'var(--error)',
+  neutral: 'var(--accent)',
 };
 
 interface VariationPoint {
@@ -146,7 +146,7 @@ export function VariationsChart({ data }: { data: VariationPoint[] }) {
     <div className="chart-card">
       <h3>Variaciones absolutas más relevantes</h3>
       <p className="muted" style={{ fontSize: 11, margin: '0 0 6px' }}>
-        Verde: favorece la utilidad · Rojo: la perjudica · Azul: partida de balance (sin
+        Verde: favorece la utilidad · Rojo: la perjudica · Rosa: partida de balance (sin
         calificar). Solo cuentas con datos en ambos años.
       </p>
       <ResponsiveContainer width="100%" height={Math.max(220, rows.length * 30)}>
@@ -194,7 +194,7 @@ export function VariationsChart({ data }: { data: VariationPoint[] }) {
                 point.estado].filter(Boolean).join(' · ');
             }}
           />
-          <Bar dataKey="valor" name="Variación" radius={[0, 3, 3, 0]}>
+          <Bar dataKey="valor" name="Variación" radius={[0, 3, 3, 0]} isAnimationActive={false}>
             {rows.map((row, index) => (
               <Cell key={index} fill={TONE_COLORS[row.tono] ?? TONE_COLORS.neutral} />
             ))}

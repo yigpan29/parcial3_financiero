@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountInfo, ApiError, api } from '../api';
-import { Alert, Badge, PageHead, Spinner } from '../components/common';
+import { Alert, Badge, EmptyState, PageHead, Spinner } from '../components/common';
 import { useApp } from '../state';
 import { compatibleCashflows } from '../accountCode';
 
@@ -101,7 +101,7 @@ export function Catalog() {
       <PageHead title="Catálogo de cuentas" />
 
       {message ? (
-        <Alert level="ok" title="Guardado">
+        <Alert level="ok" title="Guardado" saved>
           {message} <button className="ghost small" onClick={() => setMessage(null)}>Ocultar</button>
         </Alert>
       ) : null}
@@ -208,7 +208,7 @@ export function Catalog() {
                 </tr>
               ))}
               {!visible.length && !loading
-                ? <tr><td colSpan={10} className="muted">Sin resultados.</td></tr>
+                ? <tr><td colSpan={10}><EmptyState>Sin resultados.</EmptyState></td></tr>
                 : null}
             </tbody>
           </table>

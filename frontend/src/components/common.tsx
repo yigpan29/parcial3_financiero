@@ -2,18 +2,19 @@ import { ReactNode } from 'react';
 import { Validation, Warning, api } from '../api';
 import { formatMoney, isNegative } from '../format';
 import { useApp } from '../state';
+import { Blossom, SavePetal } from './ThemeOrnaments';
 
 export function Badge({ status, children }: { status: string; children: ReactNode }) {
   return <span className={`badge ${status}`}>{children}</span>;
 }
 
 export function Alert(
-  { level, title, children }: { level: string; title?: string; children: ReactNode },
+  { level, title, children, saved }: { level: string; title?: string; children: ReactNode; saved?: boolean },
 ) {
   return (
     <div className={`alert ${level}`} role={level === 'error' ? 'alert' : 'status'}>
       <div>
-        {title ? <strong>{title}</strong> : null}
+        {title ? <strong>{title}{saved && <SavePetal />}</strong> : null}
         <div>{children}</div>
       </div>
     </div>
@@ -56,8 +57,13 @@ export function SaveIndicator() {
           title={labels[saveState]}>
       <span className="pip" />
       <span className="save-label">{labels[saveState]}</span>
+      {saveState === 'guardado' && <SavePetal />}
     </span>
   );
+}
+
+export function EmptyState({ children }: { children: ReactNode }) {
+  return <div className="empty-state"><Blossom /><div>{children}</div></div>;
 }
 
 export function PageHead(
