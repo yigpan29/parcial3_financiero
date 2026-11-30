@@ -5,6 +5,14 @@ export const ROOT_NAMES: Record<string, string> = {
   '4': 'Ingresos', '5': 'Costos', '6': 'Gastos',
 };
 
+export function compatibleCashflows(
+  bucket: string, tags: string[], byBucket: Record<string, string[]>, byTag: Record<string, string[]>,
+): string[] {
+  return (byBucket[bucket] ?? []).filter((flow) => (
+    tags.every((tag) => !byTag[tag] || byTag[tag].includes(flow))
+  ));
+}
+
 export function splitCode(code: string): CodeSegments {
   const parts = code.split('.');
   return [parts[0] ?? '', parts[1] ?? '', parts[2] ?? '', parts[3] ?? ''];

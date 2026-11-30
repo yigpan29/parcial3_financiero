@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from .. import models, store
 from ..db import get_session
 from ..engine import CALC_VERSION, RATIO_DEFS
-from ..engine.account_rules import BUCKET_ROOTS, CASHFLOW_LABELS, CASHFLOWS_BY_BUCKET, TAGS
+from ..engine.account_rules import BUCKET_ROOTS, CASHFLOW_LABELS, CASHFLOWS_BY_BUCKET, TAGS, TAG_BUCKETS, TAG_FLOWS
 from ..engine.dataset import (
     BALANCE_SCOPE_LABELS,
     BUCKET_LABELS,
@@ -52,6 +52,8 @@ def meta():
         "cashflows_by_bucket": CASHFLOWS_BY_BUCKET,
         "input_types": INPUT_TYPE_LABELS,
         "tags": TAGS,
+        "tag_buckets": TAG_BUCKETS,
+        "tag_flows": TAG_FLOWS,
         "account_kinds": KIND_LABELS,
         "account_kind_help": KIND_HELP,
         "balance_scopes": BALANCE_SCOPE_LABELS,
@@ -111,8 +113,8 @@ def catalog_check(session: Session = Depends(get_session)):
         "cuentas_del_caso": sum(1 for a in accounts if a.case_number is not None),
         "mapeos_por_revisar": pending,
         "cuentas_generales": generales,
-        # Solo las cuentas del caso cuyo codigo cambio realmente; las demas
-        # conservan su codificacion anterior y no se listan como migradas.
+        # Cuentas cuyo codigo cambio realmente, incluidas las correcciones
+        # del catalogo general que no pertenecen a las 50 cuentas del caso.
         "recodificadas": [
             {"code": a.code, "previous_code": a.previous_code, "name": a.display_name,
              "secondary_name": a.secondary_name, "case_number": a.case_number}

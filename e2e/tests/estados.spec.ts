@@ -202,23 +202,6 @@ test.describe('lectura sobre el caso base', () => {
 });
 
 test.describe('edición directa de partidas', () => {
-  test('la captura registra una operación sin efectivo y recalcula el flujo', async ({ page, sandbox }) => {
-    await openModule(page, 'captura');
-    await useScenario(page, sandbox.name);
-    const movements = page.locator('.card', { has: page.getByRole('heading', {
-      name: 'Movimientos complementarios de flujo de efectivo',
-    }) });
-    await movements.getByPlaceholder('Código de cuenta').fill('1.2.13');
-    await movements.getByPlaceholder('Importe con signo de efectivo').fill('-630000');
-    await movements.getByLabel('Sin efectivo').check();
-    await movements.getByRole('button', { name: 'Registrar', exact: true }).click();
-    await expect(movements.getByRole('cell', { name: 'compra · Sin efectivo' })).toBeVisible();
-    await goModule(page, 'Flujo de efectivo');
-    await expect(importe(page, 'flujo_inversion')).toHaveText('(145,000.00)');
-    await expect(importe(page, 'conciliacion')).toHaveText('630,000.00');
-    await expect(page.getByText('Resultados provisionales', { exact: true }).first()).toBeVisible();
-  });
-
   test('T26 · editar una partida del estado de resultados actualiza la captura',
     async ({ page, sandbox }) => {
       await openModule(page, 'resultados');

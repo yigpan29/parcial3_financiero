@@ -55,7 +55,7 @@ VERSION = "002_recodificacion_altamira"
 # sobrescribe las ediciones del catalogo hechas por el usuario: para volver al
 # mapeo original esta el restablecimiento explicito del caso. Cambiar la
 # codificacion del catalogo exige subir esta version.
-REALIGN_VERSION = "005_clasificaciones_confirmadas"
+REALIGN_VERSION = "007_catalogo_corregido_v2"
 
 # Prefijo temporal que libera los codigos anteriores antes de reasignarlos. Sin
 # el, un renombrado podria chocar con el codigo que otra cuenta aun ocupa.
@@ -189,6 +189,19 @@ def _apply_round(session: Session, ronda: dict, *, force: bool = False) -> dict:
         return _empty_round(
             version, "no_aplica",
             "Catalogo vacio: la carga inicial usa ya la codificacion nueva.")
+
+    # Sin numero de caso, null no acredita identidad. Las correcciones de
+    # cuentas del Excel deben declarar nombre y procedencia antes de moverlas.
+    for op in operations:
+        if op["op"] != "rename" or op.get("case_number") is not None:
+            continue
+        source = by_code.get(op["from"])
+        if source is None or source.origin == "personalizada":
+            continue
+        if (not op.get("source_name") or not op.get("origin") or source.is_group
+                or source.case_number is not None or source.name != op["source_name"]
+                or source.origin != op["origin"]):
+            raise RecodeError(f"La identidad de {op['from']} no coincide con la correccion del catalogo")
 
     report = {
         "accion": "aplicada",
@@ -412,8 +425,13 @@ def _apply_round(session: Session, ronda: dict, *, force: bool = False) -> dict:
 
     seed_catalog = _seed_rows()
     by_code = _by_code(session)
+    # Una ronda anterior no debe crear por anticipado el destino de una
+    # correccion pendiente: lo ocupara la misma fila al renumerarla despues.
+    deferred = {op["to"] for future in migration_plan()["rondas"]
+                for op in future["operaciones"] if op["op"] == "rename"
+                and op.get("case_number") is None and op["from"] in by_code}
     for code, row in seed_catalog.items():
-        if code in by_code:
+        if code in by_code or code in deferred:
             continue
         account = models.Account(code=code)
         _apply_seed_fields(account, row)

@@ -1,6 +1,6 @@
 # Plan de pruebas — dónde se verifica cada criterio del PRD
 
-Tres niveles, todos automatizados:
+Niveles de verificacion automatizados:
 
 | Nivel | Herramienta | Qué valida | Cómo se ejecuta |
 |---|---|---|---|
@@ -11,6 +11,43 @@ Tres niveles, todos automatizados:
 
 Las referencias de 2024 del enunciado se validan **contra los cálculos del motor**, nunca
 contra valores escritos a mano en los reportes.
+
+## Casos actuales de asignacion de cuentas
+
+El contrato vigente contiene **480 casos** y **172,032 combinaciones** en [CASOS_PRUEBA_CLASIFICACION_CUENTAS.md](CASOS_PRUEBA_CLASIFICACION_CUENTAS.md).
+Se ejecuta con `.\.venv\Scripts\python.exe scripts/verify_documented_accounts.py --full`
+desde la raiz. El informe distingue una entrada aceptada de una prueba negativa
+aprobada porque rechazo correctamente la entrada. Las matrices financieras usan
+codigos de cuatro segmentos; el ensayo prepara y revierte sus padres en SQLite.
+Las regresiones estan en `backend/tests/test_documented_account_cases.py` y
+`backend/tests/test_account_assignment_robustness.py`. Esta ejecucion no sustituye
+las pruebas con PostgreSQL ni las del navegador.
+
+### PostgreSQL y navegador sin Docker
+
+Resultado de la ejecucion actual: [VERIFICACION_POSTGRES_NAVEGADOR.md](VERIFICACION_POSTGRES_NAVEGADOR.md).
+
+Si PostgreSQL 16 esta instalado y Playwright tiene Chromium descargado, el
+verificador `scripts/verify_postgres_browser.py` levanta el cluster temporal,
+crea una base exclusiva `altamira_test_...`, aplica migraciones y seeds,
+ejecuta Pytest y despues Playwright. Todos los procesos comparten la misma
+ejecucion local; al terminar se apagan los servicios de pruebas. Los logs y
+resultados JUnit quedan en `.test-artifacts/`.
+
+El cluster debe inicializarse dentro de `.test-artifacts/` con `initdb` y un
+superusuario `codex_test`. El script rechaza directorios externos a esa carpeta.
+Ejemplo desde PowerShell, con las rutas de PostgreSQL y Chromium instalados:
+
+```powershell
+& .\.venv\Scripts\python.exe scripts/verify_postgres_browser.py `
+  --pg-bin 'C:\Program Files\PostgreSQL\16\bin' `
+  --pg-data .test-artifacts/postgres/data-explicit `
+  --browsers "$env:USERPROFILE\AppData\Local\ms-playwright"
+```
+
+Usa puertos locales 55433 (PostgreSQL), 18000 (API) y 18080 (frontend).
+`--backend-only` y `--browser-only` permiten repetir una etapa; cada ejecucion
+crea una base nueva salvo que se indique expresamente `--database-name`.
 
 ## Cobertura de las pruebas obligatorias (secciones 10 y 13.3 del PRD)
 
@@ -35,7 +72,7 @@ contra valores escritos a mano en los reportes.
 | T17 | Ventas por producto 9,540,000, diferencia cero | `test_engine_altamira.py::test_indicadores_complementarios` · `analisis.spec.ts` |
 | T18 | Du Pont descompuesto: la suma de efectos iguala el cambio de ROE | `test_engine_altamira.py::test_dupont_descompuesto_suma_el_cambio_de_roe` · `analisis.spec.ts` |
 | T19 | Pegar un rango con una fila inválida: no se guarda el lote | `test_api.py::test_lote_con_una_fila_invalida_no_guarda_nada` · `captura.spec.ts` |
-| T20 | Clonar escenario y editar: caso base intacto | `test_api.py::test_clonar_escenario_deja_intacto_el_caso_base` · `escenarios.spec.ts` |
+| T20 | Clonar escenario por la API y editar: caso base intacto | `test_api.py::test_clonar_escenario_deja_intacto_el_caso_base` · `escenarios.spec.ts` |
 | T21 | Cuenta nueva con impacto en flujo | `test_api.py::test_cuenta_nueva_con_impacto_en_flujo` |
 | T22 | Cambiar intereses: UAII no cambia, sí UAI, ISR, UN y coberturas | `test_engine_altamira.py::test_cambiar_intereses_no_mueve_la_uaii` · `test_api.py::test_cambiar_intereses_recalcula_sin_tocar_la_uaii` |
 | T23 | Seleccionar una cuenta del Excel no usada en el período | `test_api.py::test_agregar_cuentas_del_catalogo` · `captura.spec.ts` |

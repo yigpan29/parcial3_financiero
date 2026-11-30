@@ -59,6 +59,8 @@ export interface Meta {
   cashflows_by_bucket: Record<string, string[]>;
   input_types: Record<string, string>;
   tags: string[];
+  tag_buckets: Record<string, string[]>;
+  tag_flows: Record<string, string[]>;
   /** grupo | general | especifica */
   account_kinds: Record<string, string>;
   account_kind_help: Record<string, string>;
@@ -282,7 +284,7 @@ export interface AnalysisResult {
     warnings: Warning[] };
   income_base: { lines: ReportLine[]; totals: Record<string, string | null> } | null;
   balance: { lines: ReportLine[]; totals: Record<string, string | null>; checks: any;
-    warnings: Warning[] };
+    dividendos_origen: string; warnings: Warning[] };
   balance_base: { lines: ReportLine[]; totals: Record<string, string | null> } | null;
   cashflow: null | {
     lines: ReportLine[]; totals: Record<string, string | null>; fcl_detail: any;

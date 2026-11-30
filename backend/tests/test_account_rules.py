@@ -55,7 +55,7 @@ class AccountMappingTests(unittest.TestCase):
             with self.subTest(root=root):
                 self.assertEqual(validate_account_mapping(f"{root}.1.01.01", {
                     **self.current, "report_bucket": bucket, "nature": nature,
-                    "cashflow_bucket": flow}), [])
+                    "cashflow_bucket": flow, "tags": []}), [])
 
     def test_contracuenta_actualiza_naturaleza_sin_perder_el_rubro(self):
         data, errors = prepare_account_patch("1.1.03", self.current, {"is_contra": True})

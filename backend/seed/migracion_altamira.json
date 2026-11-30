@@ -557,6 +557,23 @@
           "name": "Mano de obra directa"
         }
       ]
+    },
+    {
+      "version": "006_correccion_clasificacion_catalogo",
+      "descripcion": "Correcciones de clasificacion del catalogo (catalogo corregido v2.0). Mueve los codigos que cambiaron de familia conservando la cuenta, sus saldos y sus movimientos: solo cambia el codigo que los referencia.",
+      "operaciones": [
+        {
+          "op": "rename",
+          "case_number": null,
+          "from": "2.1.04.04",
+          "to": "2.1.03.02",
+          "name": "Impuesto sobre la renta retenido por pagar",
+          "origin": "excel_original",
+          "source_name": "Impuesto sobre la renta retenido por pagar",
+          "motivo": "ISR retenido pertenece a retenciones tributarias, no a cuotas CSS."
+        }
+      ]
     }
-  ]
+  ],
+  "fuente_clasificacion": "catalogo_cuentas_corregido.json"
 }

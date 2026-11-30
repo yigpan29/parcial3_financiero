@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountInfo, ApiError, api } from '../api';
 import { Alert, Badge, PageHead, Spinner } from '../components/common';
 import { useApp } from '../state';
+import { compatibleCashflows } from '../accountCode';
 
 export function Catalog() {
   const { meta, targetPeriod, reload } = useApp();
@@ -256,10 +257,14 @@ export function Catalog() {
               <select
                 className="w-100"
                 value={String(draft.report_bucket ?? '')}
-                onChange={(event) => setDraft({ ...draft, report_bucket: event.target.value })}
+                onChange={(event) => setDraft({ ...draft, report_bucket: event.target.value,
+                  cashflow_bucket: '', tags: [], mapping_confirmed: false,
+                  is_contra: event.target.value === 'contra_ingreso' || Boolean(draft.is_contra) })}
               >
                 <option value="">— sin rubro —</option>
-                {Object.entries(meta?.report_buckets ?? {}).map(([key, label]) => (
+                {Object.entries(meta?.report_buckets ?? {}).filter(([key]) => (
+                  meta?.report_bucket_roots[selected.root]?.includes(key)
+                )).map(([key, label]) => (
                   <option key={key} value={key}>{label}</option>
                 ))}
               </select>
@@ -272,7 +277,10 @@ export function Catalog() {
                 onChange={(event) => setDraft({ ...draft, cashflow_bucket: event.target.value })}
               >
                 <option value="">— sin clasificar —</option>
-                {Object.entries(meta?.cashflow_buckets ?? {}).map(([key, label]) => (
+                {Object.entries(meta?.cashflow_buckets ?? {}).filter(([key]) => (
+                  meta?.cashflows_by_bucket[String(draft.report_bucket)]?.includes(key)
+                  && (draft.tags as string[]).every((tag) => !meta?.tag_flows[tag] || meta.tag_flows[tag].includes(key))
+                )).map(([key, label]) => (
                   <option key={key} value={key}>{label}</option>
                 ))}
               </select>
@@ -286,12 +294,16 @@ export function Catalog() {
                 size={6}
                 className="w-100"
                 value={draft.tags as string[]}
-                onChange={(event) => setDraft({
-                  ...draft,
-                  tags: [...event.target.selectedOptions].map((option) => option.value),
-                })}
+                onChange={(event) => {
+                  const tags = [...event.target.selectedOptions].map((option) => option.value);
+                  const options = compatibleCashflows(String(draft.report_bucket), tags,
+                    meta?.cashflows_by_bucket ?? {}, meta?.tag_flows ?? {});
+                  const current = String(draft.cashflow_bucket ?? '');
+                  setDraft({ ...draft, tags, cashflow_bucket: options.includes(current)
+                    ? current : options.length === 1 ? options[0] : '', mapping_confirmed: false });
+                }}
               >
-                {(meta?.tags ?? []).map((tag) => (
+                {(meta?.tags ?? []).filter((tag) => meta?.tag_buckets[tag]?.includes(String(draft.report_bucket))).map((tag) => (
                   <option key={tag} value={tag}>{tag}</option>
                 ))}
               </select>
@@ -336,6 +348,7 @@ export function Catalog() {
                     <input
                       type="checkbox"
                       checked={Boolean(draft.allows_children)}
+                      disabled={selected.level >= 4}
                       onChange={(event) => setDraft(
                         { ...draft, allows_children: event.target.checked })}
                     />{' '}

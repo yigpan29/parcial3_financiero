@@ -1,5 +1,16 @@
 # Evidencia de validacion de cuentas y codificacion
 
+## Estado de la version actual
+
+La ultima ejecucion completa del backend aprobo **386 pruebas, sin fallos ni omisiones**, con PostgreSQL 16.4 disponible. Las **53 pruebas de Chromium** contra la API y PostgreSQL y las **25 pruebas del frontend** tambien pasaron; la compilacion termino correctamente. Se verificaron concurrencia real, creacion de cuentas, rechazos sin cambios en los saldos y persistencia al recargar el navegador. El alcance, el error de seleccion de escenario corregido y la evidencia estan en [VERIFICACION_POSTGRES_NAVEGADOR.md](VERIFICACION_POSTGRES_NAVEGADOR.md). No se verificaron Docker ni el reinicio completo de servicios en esta ejecucion.
+
+Las expectativas vigentes estan en [CASOS_PRUEBA_CLASIFICACION_CUENTAS.md](CASOS_PRUEBA_CLASIFICACION_CUENTAS.md) y la ejecucion reproducible en [RESULTADOS_CASOS_CLASIFICACION.md](RESULTADOS_CASOS_CLASIFICACION.md). El verificador actualiza ese informe y falla si encuentra diferencias. Para las reglas consulte [ASIGNACION_CUENTAS_ROBUSTA.md](ASIGNACION_CUENTAS_ROBUSTA.md).
+
+## Evidencia historica de versiones anteriores
+
+Los resultados y commits que siguen se conservan como antecedente, con su alcance original. No describen la ejecucion de esta version.
+
+
 Validacion local del 29 de noviembre de 2026, sobre
 `e82da17ebf0573912992525d6d2c2655e8b4e238`. Este codigo contiene la integracion
 de `origin/main` en `9769e90bf568f8e9d1d176e95dbe1ed556a4f3bf`, las mejoras de

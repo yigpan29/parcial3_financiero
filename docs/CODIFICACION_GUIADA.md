@@ -1,5 +1,9 @@
 # Cómo funciona la codificación de cuentas
 
+Referencia vigente del formulario. La explicacion completa esta en
+[GUIA_CLASIFICACION_CUENTAS.md](GUIA_CLASIFICACION_CUENTAS.md) y los ejemplos
+verificables en [CASOS_PRUEBA_CLASIFICACION_CUENTAS.md](CASOS_PRUEBA_CLASIFICACION_CUENTAS.md).
+
 ## Estructura del código
 
 El código identifica una ubicación en el catálogo. Tiene segmentos separados por puntos; no son cuatro dígitos individuales. Por ejemplo, `1.4.01.02` tiene cuatro segmentos y representa una subcuenta dentro de `1.4.01`.
@@ -23,7 +27,7 @@ Los nombres de los grupos y cuentas principales explican qué significa cada tra
 4. Escribe el nombre de la cuenta y revisa su ubicación, rubro, naturaleza y tratamiento de flujo.
 5. Crea la cuenta y agrégala al período. Se agrega sin saldo inicial; el importe se captura después.
 
-La sugerencia toma el siguiente número posterior al mayor existente; no rellena huecos automáticamente. Si llega a 99, ofrece los números libres para elegir expresamente. No se permite un quinto nivel. Cambiar un segmento superior limpia los inferiores para evitar conservar una combinación de otra rama.
+La sugerencia toma el siguiente numero posterior al mayor ocupado o reservado por el historial. No rellena huecos automaticamente. Si llega a 99, ofrece los huecos que no esten reservados. Los codigos eliminados o migrados no se reutilizan en nuevas altas. No se permite un quinto nivel. Cambiar un segmento superior limpia los inferiores para evitar conservar una combinacion de otra rama.
 
 La cuenta principal y todos sus ancestros deben existir y estar activos. El sistema no crea padres por detrás ni renumera cuentas anteriores.
 
@@ -51,6 +55,12 @@ La ubicación automática muestra la naturaleza propuesta y si la cuenta es una 
 
 El tratamiento de flujo se calcula automáticamente según la clasificación y se puede ajustar dentro de las combinaciones permitidas. El formulario recibe esa matriz del servidor, que también la valida al guardar. Al cambiar el rubro se limpian el flujo y las etiquetas anteriores para resolverlos de nuevo.
 
+Si la familia contiene varios flujos, el padre esta pendiente o el nuevo rubro
+admite varias opciones sin una deduccion concluyente, se pide elegir el flujo.
+Las etiquetas se validan juntas; su orden no hace prevalecer una incompatible.
+Conciliacion de efectivo requiere la etiqueta caja. Las propuestas de
+contracuenta o con condiciones pendientes requieren revisar la clasificacion.
+
 | Rubro | Tratamientos de flujo permitidos |
 | --- | --- |
 | Activo corriente | Operación, inversión, conciliación de efectivo, sin flujo propio |
@@ -67,6 +77,11 @@ Un gasto que integra la utilidad neta no se trata como una variación de capital
 ## Controles al guardar
 
 Se rechazan códigos duplicados, niveles inválidos, padres inexistentes o inactivos y combinaciones financieras incompatibles. La creación de grupos no importa ni modifica saldos. Las conversiones del padre y el alta se guardan juntas: si falla el alta, se revierte la conversión. Las altas y los cambios de la jerarquía se coordinan para que dos operaciones simultáneas no dejen un hijo bajo un padre que dejó de admitirlo.
+
+Tambien se rechazan codigos reservados y etiquetas incompatibles con rubro,
+flujo o naturaleza. Si la propuesta cambia durante la edicion, el formulario
+carga otra para revisar antes de guardar. Una casilla de revision no permite
+eludir estos controles. Una hoja de cuatro segmentos no puede habilitar hijos.
 
 ## Decisiones del planteamiento que aún puede cambiar el usuario
 

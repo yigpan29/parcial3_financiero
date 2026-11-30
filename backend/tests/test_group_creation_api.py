@@ -70,7 +70,8 @@ class GroupCreationApiTests(unittest.TestCase):
         self.assertEqual(rejected.status_code, 422)
         self.assertIn('elija el rubro', rejected.text)
         created = self.client.post('/api/accounts', json={
-            'code': '1.4.01.01', 'name': 'Proyecto A', 'report_bucket': 'otros_activos'})
+            'code': '1.4.01.01', 'name': 'Proyecto A', 'report_bucket': 'otros_activos',
+            'cashflow_bucket': 'inversion'})
         self.assertEqual(created.status_code, 201, created.text)
         self.assertEqual(created.json()['account']['cashflow_bucket'], 'inversion')
         self.assertTrue(created.json()['account']['mapping_confirmed'])
@@ -89,7 +90,8 @@ class GroupCreationApiTests(unittest.TestCase):
         self.create_group('1.4')
         self.create_group('1.4.01')
         first = self.client.post('/api/accounts', json={
-            'code': '1.4.01.01', 'name': 'Primera', 'report_bucket': 'activo_corriente'})
+            'code': '1.4.01.01', 'name': 'Primera', 'report_bucket': 'activo_corriente',
+            'cashflow_bucket': 'operacion'})
         self.assertEqual(first.status_code, 201, first.text)
         first_id = first.json()['account']['id']
         changed = self.client.patch(f'/api/accounts/{first_id}', json={'mapping_confirmed': False})

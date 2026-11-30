@@ -12,8 +12,8 @@
       "credit_sales_fraction": "1",
       "dividends_declared": null,
       "market_price": null,
-      "no_asset_disposals": false,
-      "comment": "Solo balance: comparativo para el flujo de efectivo 2024."
+      "no_asset_disposals": true,
+      "comment": "Solo balance: comparativo para el flujo de efectivo 2024. El caso no registra ventas ni bajas de activos."
     },
     {
       "year": 2024,
@@ -26,8 +26,8 @@
       "credit_sales_fraction": "1",
       "dividends_declared": "183000.00",
       "market_price": null,
-      "no_asset_disposals": false,
-      "comment": null
+      "no_asset_disposals": true,
+      "comment": "El caso no registra ventas ni bajas de activos: las compras se derivan del cambio de saldo bruto."
     },
     {
       "year": 2025,

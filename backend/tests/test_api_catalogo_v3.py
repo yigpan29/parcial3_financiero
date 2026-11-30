@@ -69,9 +69,11 @@ def test_el_catalogo_pasa_sus_propias_validaciones(client):
     assert payload["ok"] is True, payload["problemas"]
     assert payload["problemas"] == []
     assert payload["cuentas_del_caso"] == 50
-    # 26 de las 50 cuentas del caso terminan en un codigo distinto al del anexo B
-    # (34 y 39 conservan sus codigos de origen: 5.4.03 y 6.7.01).
-    assert len(payload["recodificadas"]) == 26
+    # Conserva las 26 recodificaciones del caso y agrega la correccion de ISR
+    # retenido, que pertenece al catalogo general y no a las 50 cuentas del caso.
+    assert len([a for a in payload["recodificadas"] if a['case_number'] is not None]) == 26
+    assert {(a['previous_code'], a['code']) for a in payload['recodificadas']
+            if a['case_number'] is None} == {('2.1.04.04', '2.1.03.02')}
     # Los nodos mixtos que quedan: las cuentas 5, 12 y 34 usan subcuenta.
     assert {c["code"] for c in payload["cuentas_generales"]} == {"2.1.03", "3.2"}
 
@@ -293,7 +295,14 @@ def test_la_sugerencia_usa_el_siguiente_codigo_del_grupo(client):
     assert "6.7" not in raiz["codigos_libres"]
 
     grupo = client.get("/api/accounts/suggest", params={"prefix": "2.1"}).json()
-    assert grupo["suggested_code"] == "2.1.11"
+    hijos_pasivo = [a['code'] for a in client.get('/api/accounts', params={
+        'query': '2.1.', 'limit': 5000, 'include_inactive': True}).json()['accounts']
+        if a['parent_code'] == '2.1']
+    ocupados = set(hijos_pasivo) | set(grupo['codigos_reservados'])
+    siguiente = max(int(c.rsplit('.', 1)[-1]) for c in ocupados) + 1
+    assert grupo['suggested_code'] == f'2.1.{siguiente:02d}'
+    assert {'2.1.11', '2.1.12'} <= set(grupo['codigos_reservados'])
+    assert not (set(grupo['codigos_libres']) & set(grupo['codigos_reservados']))
     assert "2.1.08" not in grupo["codigos_libres"]
 
     # 1.1.01 agrupa caja general, caja chica y caja y bancos. La sugerencia es
@@ -304,7 +313,7 @@ def test_la_sugerencia_usa_el_siguiente_codigo_del_grupo(client):
     hijos = [a["code"] for a in client.get("/api/accounts", params={
         "query": "1.1.01.", "limit": 100}).json()["accounts"]
         if a["parent_code"] == "1.1.01"]
-    mayor = max(int(c.rsplit(".", 1)[-1]) for c in hijos)
+    mayor = max(int(c.rsplit(".", 1)[-1]) for c in hijos + grupo_caja['codigos_reservados'])
     assert grupo_caja["suggested_code"] == f"1.1.01.{mayor + 1:02d}"
     assert "1.1.01.03" in hijos
 

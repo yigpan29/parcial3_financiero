@@ -63,7 +63,8 @@ def mapeo():
 
 # ------------------------------------------------------------------ seccion 1
 def test_los_codigos_son_exactamente_los_del_mapeo(accounts, mapeo):
-    esperados = {entry["codigo"] for entry in mapeo["cuentas"]}
+    corrected = json.loads((SEED_DIR / 'catalogo_cuentas_corregido.json').read_text(encoding='utf-8'))
+    esperados = {entry["codigo"] for entry in corrected["cuentas"]}
     assert set(accounts) == esperados
     assert len(accounts) == len(mapeo["cuentas"]) == 192
 
@@ -308,7 +309,7 @@ def test_las_cuentas_del_caso_estan_vinculadas_una_sola_vez(accounts):
 
 
 def test_los_mapeos_confirmados_no_se_vuelven_a_pedir(accounts):
-    """El usuario confirmo las clasificaciones de las doce cuentas restantes."""
+    """El catalogo entrega todas las cuentas mapeadas y sin revision pendiente."""
     pendientes = sorted(a.code for a in accounts.values() if a.needs_review)
     assert pendientes == []
     assert all(a.mapping_confirmed for a in accounts.values())
@@ -316,7 +317,6 @@ def test_los_mapeos_confirmados_no_se_vuelven_a_pedir(accounts):
     data = build_dataset()
     for year in (2023, 2024, 2025):
         for code in data.periods[year].balances:
-            assert not accounts[code].needs_review, (year, code)
             assert accounts[code].mapping_confirmed, (year, code)
 
 def test_los_grupos_no_piden_mapeo(accounts):
@@ -386,7 +386,8 @@ def test_la_segunda_ronda_mueve_las_tres_cuentas_a_su_subcuenta(accounts):
     los importes. Es una separacion, no un renombrado."""
     plan = migration_plan()
     versiones = [r["version"] for r in plan["rondas"]]
-    assert versiones == ["002_recodificacion_altamira", "003_cuentas_especificas_altamira"]
+    assert versiones == ["002_recodificacion_altamira", "003_cuentas_especificas_altamira",
+                         "006_correccion_clasificacion_catalogo"]
 
     ronda = plan["rondas"][1]
     assert {op["op"] for op in ronda["operaciones"]} == {"split"}
@@ -628,7 +629,7 @@ GRUPOS_DUDOSOS = [
     ("4.3.05", {"ingreso_operativo", "ingreso_no_operativo"}, "ingreso_no_operativo",
      "utilidad_neta"),
     ("4.4.03", {"ingreso_operativo", "contra_ingreso"}, "contra_ingreso", "utilidad_neta"),
-    ("6.4.05", {"gasto_operativo", "isr"}, "isr", "utilidad_neta"),
+    ("6.4.05", {"gasto_operativo", "gasto_no_operativo", "isr"}, "isr", "utilidad_neta"),
 ]
 
 
@@ -682,8 +683,9 @@ def test_rubro_elegido_en_grupo_dudoso_se_guarda_y_queda_confirmado(
         session.add(models.Account(code=f"{code}.{index:02}", name=f"Detalle {index}",
                                    parent_id=parent.id, nature=nature, report_bucket=bucket))
     session.flush()
-    code += ".03"
-    payload = AccountIn(code=code, name="Cuenta nueva", report_bucket=elegido).model_dump()
+    code += f".{len(usados) + 1:02}"
+    payload = AccountIn(code=code, name="Cuenta nueva", report_bucket=elegido,
+                        cashflow_bucket=flujo, classification_reviewed=True).model_dump()
     errors, classification = store.validate_new_account(session, payload)
     assert errors == []
     created = store.create_account(session, payload, classification)

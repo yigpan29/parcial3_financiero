@@ -42,13 +42,15 @@ export { expect };
 export async function openModule(page: Page, route: string): Promise<void> {
   await page.goto(`/#/${route}`);
   await expect(page.locator('h1')).toBeVisible();
+  await expect(page.locator('main')).toHaveAttribute('aria-busy', 'false');
 }
 
 /** Selecciona un escenario por su nombre en la barra superior. */
 export async function useScenario(page: Page, name: string): Promise<void> {
   await expect(page.locator('#escenario')).toBeVisible();
-  await page.selectOption('#escenario', { label: name });
-  await expect(page.locator('#escenario')).toHaveValue(/\d+/);
+  const [selected] = await page.selectOption('#escenario', { label: name });
+  await expect(page.locator('#escenario')).toHaveValue(selected);
+  await expect(page.locator('main')).toHaveAttribute('aria-busy', 'false');
 }
 
 /** Selecciona el período objetivo. */

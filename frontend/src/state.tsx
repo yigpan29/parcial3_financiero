@@ -72,7 +72,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setMeta(metaPayload);
         const base = scenarioList.find((item) => item.is_base) ?? scenarioList[0];
-        if (base) {
+        // Los escenarios pueden aparecer antes de que lleguen los metadatos.
+        // Conserva una seleccion que el usuario ya hizo durante esa espera.
+        if (base && selection.current.scenarioId === null) {
           setScenarioId(base.id);
           const sorted = base.periods.map((p) => p.year).sort((a, b) => a - b);
           const last = sorted[sorted.length - 1] ?? null;

@@ -23,6 +23,7 @@ class BalancesIn(BaseModel):
 
 
 class AccountIn(BaseModel):
+    model_config = {"extra": "forbid"}
     code: str
     name: str
     alias: Optional[str] = None
@@ -39,6 +40,8 @@ class AccountIn(BaseModel):
     # Convierte la cuenta padre especifica en cuenta general, de forma
     # explicita: conserva su saldo directo y pasa a admitir subcuentas.
     convert_parent_to_general: bool = False
+    classification_reviewed: bool = False
+    classification_token: Optional[str] = Field(default=None, max_length=64)
 
 
 class GroupIn(BaseModel):
@@ -51,6 +54,7 @@ class GroupIn(BaseModel):
 
 
 class AccountPatch(BaseModel):
+    model_config = {"extra": "forbid"}
     name: Optional[str] = None
     alias: Optional[str] = None
     report_bucket: Optional[str] = None

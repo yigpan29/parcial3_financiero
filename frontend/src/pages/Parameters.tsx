@@ -14,32 +14,37 @@ type ProductRow = {
   unit_price: string;
 };
 
+/** La fraccion se guarda como tal; la interfaz la muestra en por ciento. */
+function percentValue(fraction: string | null): string {
+  if (fraction === null || fraction === '') return '';
+  const value = Number(fraction);
+  if (!Number.isFinite(value)) return '';
+  return String(Number((value * 100).toFixed(6)));
+}
+
+function fractionFromPercent(percent: string): string {
+  const value = Number(percent);
+  if (!Number.isFinite(value)) return percent;
+  return String(Number((value / 100).toFixed(8)));
+}
+
 export function Parameters({ onChanged }: Props) {
-  const { targetPeriod, scenario, meta, reportSave } = useApp();
+  const { targetPeriod, scenario, meta, result, reportSave } = useApp();
   const [error, setError] = useState<string | null>(null);
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [industry, setIndustry] = useState<{ ratio_key: string; value: string; unit: string }[]>([]);
-  const [movements, setMovements] = useState<{
-    id: number; account_code: string; account_name: string; section: string;
-    movement_type: string; amount: string; non_cash: boolean; note: string | null;
-  }[]>([]);
-  const [movementDraft, setMovementDraft] = useState({
-    account_code: '', section: 'inversion', movement_type: 'compra', amount: '', note: '', non_cash: false,
-  });
 
   const load = useCallback(async () => {
     if (!targetPeriod) return;
     try {
-      const [productPayload, industryPayload, movementPayload] = await Promise.all([
+      const [productPayload, industryPayload] = await Promise.all([
         api.products(targetPeriod.id),
         api.industry(targetPeriod.id),
-        api.movements(targetPeriod.id),
       ]);
       setProducts(productPayload.items.map((item) => ({
         product: item.product, quantity: item.quantity, unit_price: item.unit_price,
       })));
       setIndustry(industryPayload.items);
-      setMovements(movementPayload.items as typeof movements);
     } catch (exception) {
       setError(exception instanceof ApiError ? exception.message : String(exception));
     }
@@ -49,6 +54,13 @@ export function Parameters({ onChanged }: Props) {
 
   if (!targetPeriod) return null;
   const isBase = Boolean(scenario?.is_base);
+
+  // El motor toma los dividendos de la cuenta de la balanza cuando existe y
+  // recurre al parametro solo si no hay ninguna. La interfaz refleja ese orden.
+  const balanceOfPeriod = result?.meta.year === targetPeriod.year ? result.balance : null;
+  const dividendsOrigin = balanceOfPeriod?.dividendos_origen ?? '';
+  const dividendsFromLedger = dividendsOrigin.startsWith('cuenta');
+  const dividendsAmount = balanceOfPeriod?.totals.dividendos_decretados ?? null;
 
   const saveParameter = async (field: string, value: unknown) => {
     reportSave('guardando');
@@ -88,33 +100,6 @@ export function Parameters({ onChanged }: Props) {
       const message = exception instanceof ApiError ? exception.message : String(exception);
       reportSave('error', message);
       setError(message);
-    }
-  };
-
-  const addMovement = async () => {
-    reportSave('guardando');
-    try {
-      await api.addMovement(targetPeriod.id, movementDraft);
-      reportSave('guardado');
-      setMovementDraft({ ...movementDraft, amount: '', note: '' });
-      await onChanged('Movimiento complementario registrado.');
-      await load();
-    } catch (exception) {
-      const message = exception instanceof ApiError ? exception.message : String(exception);
-      reportSave('error', message);
-      setError(message);
-    }
-  };
-
-  const removeMovement = async (id: number) => {
-    reportSave('guardando');
-    try {
-      await api.deleteMovement(targetPeriod.id, id);
-      reportSave('guardado');
-      await onChanged('Movimiento eliminado.');
-      await load();
-    } catch (exception) {
-      reportSave('error', String(exception));
     }
   };
 
@@ -169,20 +154,32 @@ export function Parameters({ onChanged }: Props) {
             />
           </label>
           <label>
-            Fracción de ventas a crédito
+            Ventas a crédito (%)
             <input
-              defaultValue={targetPeriod.credit_sales_fraction}
+              key={`credito-${targetPeriod.id}`}
+              defaultValue={percentValue(targetPeriod.credit_sales_fraction)}
               onBlur={(event) => void saveParameter(
-                'credit_sales_fraction', event.target.value)}
+                'credit_sales_fraction', fractionFromPercent(event.target.value))}
               className="w-100"
             />
           </label>
           <label>
             Dividendos declarados
             <input
-              defaultValue={targetPeriod.dividends_declared ?? ''}
-              onBlur={(event) => void saveParameter(
-                'dividends_declared', event.target.value || null)}
+              key={`dividendos-${targetPeriod.id}-${dividendsFromLedger ? 'balanza' : 'parametro'}`}
+              defaultValue={dividendsFromLedger
+                ? formatMoney(dividendsAmount ?? 0)
+                : targetPeriod.dividends_declared ?? ''}
+              readOnly={dividendsFromLedger}
+              title={dividendsFromLedger
+                ? `Tomados de la balanza (${dividendsOrigin}).`
+                : 'Se usa solo si la balanza no registra los dividendos.'}
+              placeholder="se toma de la balanza"
+              onBlur={(event) => {
+                if (!dividendsFromLedger) {
+                  void saveParameter('dividends_declared', event.target.value || null);
+                }
+              }}
               className="w-100"
             />
           </label>
@@ -195,23 +192,13 @@ export function Parameters({ onChanged }: Props) {
               className="w-100"
             />
           </label>
-          <label>
-            Tipo de período
-            <input value={targetPeriod.input_type_label} readOnly className="w-100" />
-          </label>
-          <label style={{ alignSelf: 'end' }}>
-            <input
-              type="checkbox"
-              defaultChecked={targetPeriod.no_asset_disposals}
-              onChange={(event) => void saveParameter(
-                'no_asset_disposals', event.target.checked)}
-            />{' '}
-            Sin ventas ni bajas de activos en el período
-          </label>
         </div>
         <p className="footnote">
           Si no se captura el precio de mercado, la razón precio/utilidad queda en N/D: el
-          valor nominal no se usa como precio.
+          valor nominal no se usa como precio. Los dividendos se toman de la balanza cuando
+          están registrados en ella; el parámetro solo cubre su ausencia. El enunciado no
+          registra ventas ni bajas de activos, así que las compras se derivan del cambio de
+          saldo bruto sin declarar nada.
         </p>
       </div>
 
@@ -345,117 +332,6 @@ export function Parameters({ onChanged }: Props) {
           <p className="footnote">
             Los porcentajes se guardan como fracción (0.045 = 4.50%).
           </p>
-        </div>
-      </div>
-
-      <div className="card">
-        <h2>Movimientos complementarios de flujo de efectivo</h2>
-        <p className="hint">
-          Declare todos los cobros y pagos de una cuenta cuando su variación no los represente.
-          En ventas o bajas, registre la contraprestación y el valor en libros por separado.
-          Para una operación sin efectivo, registre las cuentas afectadas.
-        </p>
-        <div className="row" style={{ marginBottom: 10 }}>
-          <input
-            placeholder="Código de cuenta"
-            value={movementDraft.account_code}
-            onChange={(event) => setMovementDraft(
-              { ...movementDraft, account_code: event.target.value })}
-            style={{ width: 150 }}
-          />
-          <select
-            value={movementDraft.section}
-            onChange={(event) => setMovementDraft(
-              { ...movementDraft, section: event.target.value })}
-          >
-            <option value="operacion">Operación</option>
-            <option value="inversion">Inversión</option>
-            <option value="financiamiento">Financiamiento</option>
-          </select>
-          <select
-            value={movementDraft.movement_type}
-            onChange={(event) => setMovementDraft({
-              ...movementDraft, movement_type: event.target.value,
-              ...(event.target.value === 'valor_en_libros_baja' ? { section: 'inversion', non_cash: true } : {}),
-              ...(event.target.value === 'reclasificacion' ? { non_cash: true } : {}),
-            })}
-          >
-            <option value="compra">Compra</option>
-            <option value="venta">Venta</option>
-            <option value="baja">Baja</option>
-            <option value="prestamo">Préstamo recibido</option>
-            <option value="pago_deuda">Pago de deuda</option>
-            <option value="aporte">Aporte de capital</option>
-            <option value="dividendo">Dividendo pagado</option>
-            <option value="reclasificacion">Reclasificación</option>
-            <option value="ajuste">Ajuste</option>
-            <option value="valor_en_libros_baja">Valor en libros de la baja</option>
-          </select>
-          <input
-            placeholder={movementDraft.movement_type === 'valor_en_libros_baja'
-              ? 'Valor en libros de la baja' : 'Importe con signo de efectivo'}
-            value={movementDraft.amount}
-            onChange={(event) => setMovementDraft(
-              { ...movementDraft, amount: event.target.value })}
-            style={{ width: 190 }}
-          />
-          <input
-            placeholder="Nota"
-            value={movementDraft.note}
-            onChange={(event) => setMovementDraft({ ...movementDraft, note: event.target.value })}
-            style={{ flex: 1, minWidth: 160 }}
-          />
-          <label className="row">
-            <input type="checkbox" checked={movementDraft.non_cash}
-              disabled={['valor_en_libros_baja', 'reclasificacion'].includes(movementDraft.movement_type)}
-              onChange={(event) => setMovementDraft({ ...movementDraft, non_cash: event.target.checked })} />
-            Sin efectivo
-          </label>
-          <button
-            className="primary"
-            disabled={!movementDraft.account_code || !movementDraft.amount}
-            onClick={addMovement}
-          >
-            Registrar
-          </button>
-        </div>
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th style={{ width: 100 }}>Cuenta</th>
-                <th>Descripción</th>
-                <th style={{ width: 130 }}>Sección</th>
-                <th style={{ width: 120 }}>Tipo</th>
-                <th className="num" style={{ width: 140 }}>Importe</th>
-                <th style={{ width: 70 }} />
-              </tr>
-            </thead>
-            <tbody>
-              {movements.map((row) => (
-                <tr key={String(row.id)}>
-                  <td className="code">{row.account_code}</td>
-                  <td>{row.account_name}{row.note ? ` · ${row.note}` : ''}</td>
-                  <td>{row.section}</td>
-                  <td>{row.movement_type}{row.non_cash ? ' · Sin efectivo' : ''}</td>
-                  <td className="num">{formatMoney(row.amount)}</td>
-                  <td>
-                    <button
-                      className="ghost small"
-                      onClick={() => void removeMovement(Number(row.id))}
-                    >
-                      Quitar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {!movements.length ? (
-                <tr><td colSpan={6} className="muted">
-                  Sin movimientos declarados: las compras se infieren del cambio de saldo bruto.
-                </td></tr>
-              ) : null}
-            </tbody>
-          </table>
         </div>
       </div>
     </>

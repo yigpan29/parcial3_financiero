@@ -1,5 +1,5 @@
 {
-  "source": "Anexo B del PRD v3.0 actualizado con la codificacion del mapeo v3: cuentas que el Excel original no contiene",
+  "source": "Anexo B del PRD v3.0 con la clasificacion del catalogo corregido v2.0: cuentas que el Excel original no contiene",
   "case_aliases": [
     {
       "code": "1.1.03",
@@ -87,6 +87,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "conciliacion_caja"
     },
     {
@@ -113,6 +114,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Usar variación de CxC netas o ajuste separado de incobrables, nunca ambos por el mismo importe."
+      ],
       "cashflow_bucket": "operacion"
     },
     {
@@ -137,6 +141,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -163,6 +168,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -189,6 +195,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -215,6 +222,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -241,6 +249,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Inversión por defecto; evaluar equivalentes de efectivo o negociación habitual."
+      ],
       "cashflow_bucket": "inversion"
     },
     {
@@ -267,6 +278,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "sin_flujo"
     },
     {
@@ -293,6 +305,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -319,6 +332,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -345,6 +359,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -371,6 +386,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Dividendos pagados = saldo inicial por pagar + dividendos decretados - saldo final por pagar, ajustado por movimientos no monetarios."
+      ],
       "cashflow_bucket": "financiamiento"
     },
     {
@@ -397,6 +415,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -421,6 +440,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -447,6 +467,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "financiamiento"
     },
     {
@@ -473,6 +494,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -499,6 +521,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Combinar deuda corriente y no corriente; excluir reclasificación de vencimientos."
+      ],
       "cashflow_bucket": "financiamiento"
     },
     {
@@ -525,6 +550,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "financiamiento"
     },
     {
@@ -551,6 +577,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Solo aportaciones monetarias en financiamiento."
+      ],
       "cashflow_bucket": "financiamiento"
     },
     {
@@ -577,6 +606,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Solo aportaciones monetarias."
+      ],
       "cashflow_bucket": "financiamiento"
     },
     {
@@ -603,6 +635,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "No es pago por sí solo; usar para calcular dividendos pagados."
+      ],
       "cashflow_bucket": "sin_flujo"
     },
     {
@@ -627,6 +662,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -653,6 +689,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -679,6 +716,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -703,6 +741,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -729,6 +768,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -755,6 +795,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -781,6 +822,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -807,6 +849,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "ajuste_no_monetario"
     },
     {
@@ -833,6 +876,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "ajuste_no_monetario"
     },
     {
@@ -859,6 +903,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -885,6 +930,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -911,6 +957,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -937,6 +984,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -963,6 +1011,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -989,11 +1038,14 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "ISR calculado por motor; no sumar saldo capturado al ISR calculado."
+      ],
       "cashflow_bucket": "utilidad_neta"
     },
     {
       "code": "6.7",
-      "name": "Pérdidas extraordinarias",
+      "name": "Otras pérdidas no operativas",
       "parent_code": "6",
       "is_group": true,
       "allows_children": true,
@@ -1013,11 +1065,12 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
       "code": "6.7.01",
-      "name": "Pérdidas extraordinarias",
+      "name": "Otras pérdidas no operativas",
       "parent_code": "6.7",
       "is_group": false,
       "allows_children": false,
@@ -1039,6 +1092,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Separar pérdidas no monetarias o por venta de activos de desembolsos reales."
+      ],
       "cashflow_bucket": "utilidad_neta"
     }
   ],

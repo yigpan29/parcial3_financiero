@@ -146,7 +146,7 @@ def test_upgrade_legacy_conserva_identidades_hijos_historial_y_custom(legacy_db)
         realign_catalog(session)
         session.commit()
         assert report['accion'] == 'aplicada'
-        assert [r['accion'] for r in report['rondas']] == ['aplicada', 'aplicada']
+        assert [r['accion'] for r in report['rondas']] == ['aplicada', 'aplicada', 'aplicada']
         assert sum(op['op'] == 'rename_group' for op in report['rename']) == 1
         assert session.get(models.Account, GROUP_ID).code == '1.1.11'
         assert session.get(models.Account, GROUP_ID).parent_id == 2
@@ -165,7 +165,8 @@ def test_upgrade_legacy_conserva_identidades_hijos_historial_y_custom(legacy_db)
         assert len(group_audit) == 1
         assert (group_audit[0].old_value, group_audit[0].new_value) == ('1.1.12', '1.1.11')
         assert set(session.scalars(text('SELECT version FROM schema_migrations'))) == {
-            '002_recodificacion_altamira', '003_cuentas_especificas_altamira', REALIGN_VERSION}
+            '002_recodificacion_altamira', '003_cuentas_especificas_altamira',
+            '006_correccion_clasificacion_catalogo', REALIGN_VERSION}
     stable = snapshot(legacy_db)
     with Session(legacy_db) as session:
         assert recode(session)['accion'] == 'sin_cambios'

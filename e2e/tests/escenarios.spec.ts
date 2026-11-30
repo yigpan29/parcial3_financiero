@@ -5,22 +5,16 @@ import {
 /**
  * RF-10, RF-11, RF-12 y sección 8 del PRD: escenarios aislados, bitácora de
  * auditoría, bloqueo de la validación con descuadres y restablecimiento desde
- * los seeds. Cubre T20 y T32 desde la interfaz.
+ * los seeds. Cubre T20 y T32 desde la interfaz; la copia de un escenario se
+ * crea por la API porque la interfaz ya no ofrece duplicarlos.
  */
 
-test('T20 · duplicar el escenario aísla los cambios y deja intacto el caso base',
-  async ({ page }) => {
-    const nombre = `e2e ui ${Date.now().toString(36)}`;
-
+test('T20 · los cambios de un escenario no alteran el caso base',
+  async ({ page, sandbox }) => {
+    // La copia se crea por la API: la interfaz ya no ofrece duplicar escenarios,
+    // pero el aislamiento entre escenarios sigue siendo obligatorio (RF-10).
     await openModule(page, 'captura');
-    page.once('dialog', (dialog) => {
-      expect(dialog.type()).toBe('prompt');
-      void dialog.accept(nombre);
-    });
-    await page.getByRole('button', { name: 'Duplicar escenario' }).click();
-
-    await expect(page.getByText(`Escenario "${nombre}" creado`)).toBeVisible();
-    await expect(page.locator('#escenario')).toHaveValue(/\d+/);
+    await useScenario(page, sandbox.name);
     await expect(kpi(page, 'kpi-cuentas')).toHaveText('50');
 
     // Se edita en la copia.
@@ -35,20 +29,9 @@ test('T20 · duplicar el escenario aísla los cambios y deja intacto el caso bas
     await expect(check(page, 'balanza')).toHaveAttribute('data-status', 'ok');
 
     // Y la copia conserva su propio dato.
-    await useScenario(page, nombre);
+    await useScenario(page, sandbox.name);
     await expect(cell(page, 'Debe', 'Caja y bancos'))
       .toHaveValue('100,000.00');
-
-    // Limpieza desde la interfaz: el escenario duplicado se elimina.
-    await goModule(page, 'Validación, escenarios y auditoría');
-    const tarjeta = page.locator('.card', {
-      has: page.getByRole('heading', { name: 'Escenarios', exact: true }),
-    });
-    const fila = tarjeta.locator('tr', { hasText: nombre });
-    page.once('dialog', (dialog) => { void dialog.accept(); });
-    await fila.getByRole('button', { name: 'Eliminar' }).click();
-    await expect(page.getByText('Escenario eliminado.')).toBeVisible();
-    await expect(tarjeta.locator('tr', { hasText: nombre })).toHaveCount(0);
   });
 
 test('RF-11 · la bitácora registra el cambio con su valor anterior y nuevo',

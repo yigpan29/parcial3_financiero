@@ -39,6 +39,8 @@ test('crea grupo, cuenta principal y subcuenta con significado y rubro explicito
       await expect(picker.getByTestId('bucket-choice')).toBeVisible();
       await expect(picker.getByRole('button', { name: 'Crear y agregar al período', exact: true })).toBeDisabled();
       await picker.getByTestId('bucket-choice').selectOption('activo_corriente');
+      await expect(picker.getByRole('button', { name: 'Crear y agregar al período', exact: true })).toBeDisabled();
+      await picker.getByRole('combobox', { name: 'Elegir flujo de la cuenta', exact: true }).selectOption('operacion');
       await expect(picker.getByRole('button', { name: 'Crear y agregar al período', exact: true })).toBeEnabled();
       await expect(picker.locator('.account-code-fields')).toContainText(groupName);
       await expect(picker.locator('.account-code-fields')).toContainText(parentName);

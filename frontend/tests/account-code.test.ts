@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canonicalPart, codePrefix, editSegment, splitCode } from '../src/accountCode.ts';
+import { canonicalPart, codePrefix, compatibleCashflows, editSegment, splitCode } from '../src/accountCode.ts';
+
+test('las etiquetas limitan el flujo sin que su orden elija un concepto incorrecto', () => {
+  const buckets = { activo_corriente: ['operacion', 'inversion', 'conciliacion_caja'],
+    gasto_operativo: ['utilidad_neta', 'ajuste_no_monetario'] };
+  const tags = { caja: ['conciliacion_caja'], inventario: ['operacion'],
+    depreciacion_amortizacion: ['ajuste_no_monetario'] };
+  assert.deepEqual(compatibleCashflows('activo_corriente', ['inventario'], buckets, tags), ['operacion']);
+  assert.deepEqual(compatibleCashflows('activo_corriente', ['caja', 'inventario'], buckets, tags), []);
+  assert.deepEqual(compatibleCashflows('activo_corriente', ['inventario', 'caja'], buckets, tags), []);
+  assert.deepEqual(compatibleCashflows('gasto_operativo', ['depreciacion_amortizacion'], buckets, tags), ['ajuste_no_monetario']);
+  assert.deepEqual(compatibleCashflows('gasto_operativo', ['sueldos'], buckets, tags), buckets.gasto_operativo);
+  assert.deepEqual(compatibleCashflows('', [], buckets, tags), []);
+});
 
 test('los cuatro segmentos mantienen ceros y una sola identidad', () => {
   assert.equal(codePrefix(['1', '01', '2', '5'], 4), '1.1.02.05');

@@ -1,5 +1,5 @@
 {
-  "source": "Anexo A del PRD v3.0 (Excel original) con la codificacion del mapeo v3 y los nombres del caso Altamira como alias",
+  "source": "Anexo A del PRD v3.0 (Excel original) con la clasificacion del catalogo corregido v2.0 y los nombres del caso Altamira como alias",
   "accounts": [
     {
       "code": "1",
@@ -23,6 +23,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -47,6 +48,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -71,6 +73,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -97,6 +100,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "conciliacion_caja"
     },
     {
@@ -123,6 +127,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "conciliacion_caja"
     },
     {
@@ -147,6 +152,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -173,6 +179,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "conciliacion_caja"
     },
     {
@@ -199,6 +206,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "conciliacion_caja"
     },
     {
@@ -225,6 +233,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "conciliacion_caja"
     },
     {
@@ -251,6 +260,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "conciliacion_caja"
     },
     {
@@ -277,6 +287,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -301,6 +312,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -327,6 +339,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -353,6 +366,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -377,6 +391,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -401,6 +416,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -427,6 +443,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -453,6 +470,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -479,6 +497,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -505,6 +524,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -531,6 +551,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -557,6 +578,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -583,6 +605,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -607,6 +630,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -633,6 +657,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -659,6 +684,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -685,6 +711,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -709,6 +736,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -735,6 +763,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -761,6 +790,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -787,6 +817,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -813,6 +844,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -839,6 +871,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Excluir adquisición inicial no monetaria y reclasificaciones."
+      ],
       "cashflow_bucket": "inversion"
     },
     {
@@ -865,6 +900,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Excluir reconocimiento inicial no monetario; evitar duplicar con 1.2.07."
+      ],
       "cashflow_bucket": "inversion"
     },
     {
@@ -891,6 +929,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Capitalizar desarrollo solo si cumple criterios de reconocimiento; investigación y otros costos no elegibles se llevan a resultados."
+      ],
       "cashflow_bucket": "inversion"
     },
     {
@@ -917,6 +958,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "inversion"
     },
     {
@@ -941,6 +983,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -967,6 +1010,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "sin_flujo"
     },
     {
@@ -993,6 +1037,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "sin_flujo"
     },
     {
@@ -1019,6 +1064,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "sin_flujo"
     },
     {
@@ -1045,6 +1091,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "sin_flujo"
     },
     {
@@ -1069,6 +1116,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1093,6 +1141,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "No capitalizar gastos de apertura por defecto; reclasificar a gasto operativo salvo activo que cumpla criterios de reconocimiento. Conservar código histórico hasta revisar saldo."
+      ],
       "cashflow_bucket": "operacion"
     },
     {
@@ -1113,10 +1164,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "otros_activos",
-      "tags": [],
+      "tags": [
+        "anticipos"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -1141,6 +1195,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Separar gasto de puesta en marcha de costos directamente atribuibles a un activo reconocible; solo estos últimos pueden capitalizarse."
+      ],
       "cashflow_bucket": "inversion"
     },
     {
@@ -1165,6 +1222,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1189,6 +1247,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1215,6 +1274,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -1239,6 +1299,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1265,6 +1326,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -1290,7 +1352,39 @@
       ],
       "mapping_confirmed": true,
       "needs_review": false,
-      "note": "Nodo mixto: sumar saldo propio y descendientes una sola vez; nunca registrar el subtotal de los hijos como saldo propio. Requiere soporte explícito del motor.",
+      "note": null,
+      "criterio_documentado": [
+        "Nodo mixto: sumar saldo propio y descendientes una sola vez; nunca registrar el subtotal de los hijos como saldo propio. Requiere soporte explícito del motor."
+      ],
+      "cashflow_bucket": "operacion"
+    },
+    {
+      "code": "2.1.03.02",
+      "name": "Impuesto sobre la renta retenido por pagar",
+      "parent_code": "2.1.03",
+      "is_group": false,
+      "allows_children": false,
+      "balance_scope": null,
+      "origin": "excel_original",
+      "source_code": "2.1.04.04",
+      "source_sheet": "Reales",
+      "source_row": 14,
+      "alias": null,
+      "case_number": null,
+      "previous_code": "2.1.04.04",
+      "nature": "acreedora",
+      "is_contra": false,
+      "active": true,
+      "report_bucket": "pasivo_corriente",
+      "tags": [
+        "acumulados"
+      ],
+      "mapping_confirmed": true,
+      "needs_review": false,
+      "note": null,
+      "criterio_documentado": [
+        "Migrar referencias del código anterior; no crear un duplicado. Excluir de ISR propio del periodo."
+      ],
       "cashflow_bucket": "operacion"
     },
     {
@@ -1315,6 +1409,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1341,6 +1436,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -1367,6 +1463,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -1393,32 +1490,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
-      "cashflow_bucket": "operacion"
-    },
-    {
-      "code": "2.1.04.04",
-      "name": "Impuesto sobre la renta retenido por pagar",
-      "parent_code": "2.1.04",
-      "is_group": false,
-      "allows_children": false,
-      "balance_scope": null,
-      "origin": "excel_original",
-      "source_code": "2.1.04.04",
-      "source_sheet": "Reales",
-      "source_row": 14,
-      "alias": null,
-      "case_number": null,
-      "previous_code": null,
-      "nature": "acreedora",
-      "is_contra": false,
-      "active": true,
-      "report_bucket": "pasivo_corriente",
-      "tags": [
-        "acumulados"
-      ],
-      "mapping_confirmed": true,
-      "needs_review": false,
-      "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -1443,6 +1515,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1469,6 +1542,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -1495,6 +1569,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -1519,6 +1594,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1545,6 +1621,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -1571,6 +1648,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "operacion"
     },
     {
@@ -1595,6 +1673,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1621,6 +1700,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "financiamiento"
     },
     {
@@ -1647,6 +1727,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Principal pagado en financiamiento; excluir reconocimiento inicial y reclasificaciones."
+      ],
       "cashflow_bucket": "financiamiento"
     },
     {
@@ -1673,6 +1756,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Conciliar provisión inicial, gasto, pagos y otros movimientos; no duplicar ajustes."
+      ],
       "cashflow_bucket": "operacion"
     },
     {
@@ -1697,6 +1783,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1721,6 +1808,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1745,6 +1833,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1771,6 +1860,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "cierre_sin_flujo"
     },
     {
@@ -1797,6 +1887,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "cierre_sin_flujo"
     },
     {
@@ -1822,7 +1913,11 @@
       ],
       "mapping_confirmed": true,
       "needs_review": false,
-      "note": "Nodo mixto: sumar saldo propio y descendientes una sola vez; nunca registrar el subtotal de los hijos como saldo propio. Requiere soporte explícito del motor.",
+      "note": null,
+      "criterio_documentado": [
+        "Solo aportaciones monetarias; saldo propio no incluye hijos.",
+        "Nodo mixto: sumar saldo propio y descendientes una sola vez; nunca registrar el subtotal de los hijos como saldo propio. Requiere soporte explícito del motor."
+      ],
       "cashflow_bucket": "financiamiento"
     },
     {
@@ -1849,6 +1944,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "sin_flujo"
     },
     {
@@ -1873,6 +1969,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1897,6 +1994,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1923,6 +2021,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "cierre_sin_flujo"
     },
     {
@@ -1949,6 +2048,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "cierre_sin_flujo"
     },
     {
@@ -1973,6 +2073,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -1997,6 +2098,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -2023,6 +2125,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2049,6 +2152,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2075,6 +2179,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2101,6 +2206,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2127,6 +2233,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2153,6 +2260,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2179,6 +2287,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2203,6 +2312,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -2229,6 +2339,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2255,6 +2366,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2281,6 +2393,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2307,6 +2420,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2331,6 +2445,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -2357,6 +2472,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2383,6 +2499,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2407,6 +2524,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Si es actividad ordinaria, reclasificar a ingreso operativo; si es recuperación incidental, mantener rubro."
+      ],
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2433,6 +2553,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Intereses cobrados en operación según política académica; si se adopta otra política, ajustar utilidad y reclasificar cobros."
+      ],
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2457,6 +2580,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -2481,6 +2605,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -2501,10 +2626,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "mano_obra"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2525,10 +2653,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "mano_obra"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2549,10 +2680,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "mano_obra"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2577,6 +2711,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2601,6 +2736,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2625,6 +2761,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2649,6 +2786,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2673,6 +2811,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -2697,6 +2836,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -2717,10 +2857,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "mano_obra"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2741,10 +2884,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "mano_obra"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2765,10 +2911,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "mano_obra"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2789,10 +2938,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "mano_obra"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2817,6 +2969,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -2837,10 +2990,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "costos_indirectos"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2861,10 +3017,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "costos_indirectos"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2885,10 +3044,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "costos_indirectos"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2910,11 +3072,13 @@
       "active": true,
       "report_bucket": "costo_ventas",
       "tags": [
+        "costos_indirectos",
         "depreciacion"
       ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "ajuste_no_monetario"
     },
     {
@@ -2935,10 +3099,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "costos_indirectos"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2959,10 +3126,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "costos_indirectos"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -2983,10 +3153,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "costos_indirectos"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3007,10 +3180,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "costos_indirectos"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3031,10 +3207,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "costos_indirectos"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3055,10 +3234,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "costo_ventas",
-      "tags": [],
+      "tags": [
+        "costos_indirectos"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3083,6 +3265,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -3107,6 +3290,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -3133,6 +3317,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3159,6 +3344,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3185,6 +3371,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3211,6 +3398,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3235,6 +3423,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3259,6 +3448,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3285,6 +3475,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "ajuste_no_monetario"
     },
     {
@@ -3305,10 +3496,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "gasto_operativo",
-      "tags": [],
+      "tags": [
+        "mantenimiento"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3333,6 +3527,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -3359,6 +3554,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3383,6 +3579,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3407,6 +3604,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3431,6 +3629,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3455,6 +3654,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -3481,6 +3681,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Intereses pagados en operación según política académica; ajustar devengo pendiente sin duplicar."
+      ],
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3505,11 +3708,12 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
       "code": "6.3.03",
-      "name": "Gastos por arrendamientos financieros",
+      "name": "Intereses por arrendamientos financieros",
       "parent_code": "6.3",
       "is_group": false,
       "allows_children": false,
@@ -3525,10 +3729,15 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "gasto_no_operativo",
-      "tags": [],
+      "tags": [
+        "intereses"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Si el saldo incluye principal, separar antes de usar. Intereses operativos bajo política académica propuesta."
+      ],
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3553,6 +3762,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -3572,11 +3782,12 @@
       "nature": "deudora",
       "is_contra": false,
       "active": true,
-      "report_bucket": "gasto_operativo",
+      "report_bucket": "gasto_no_operativo",
       "tags": [],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3601,6 +3812,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3625,6 +3837,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3649,6 +3862,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -3669,10 +3883,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "gasto_operativo",
-      "tags": [],
+      "tags": [
+        "servicios"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3693,10 +3910,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "gasto_operativo",
-      "tags": [],
+      "tags": [
+        "servicios"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3717,10 +3937,13 @@
       "is_contra": false,
       "active": true,
       "report_bucket": "gasto_operativo",
-      "tags": [],
+      "tags": [
+        "servicios"
+      ],
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3745,6 +3968,7 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": null,
       "cashflow_bucket": null
     },
     {
@@ -3769,6 +3993,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Impuesto no recuperable: incorporar al costo del inventario o activo si corresponde; gasto solo si corresponde a consumo del periodo."
+      ],
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3793,6 +4020,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Incorporar al costo del activo cuando sea atribuible; de otro modo gasto según función."
+      ],
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3817,6 +4047,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Incorporar al costo del inventario o activo importado cuando corresponda."
+      ],
       "cashflow_bucket": "utilidad_neta"
     },
     {
@@ -3841,6 +4074,9 @@
       "mapping_confirmed": true,
       "needs_review": false,
       "note": null,
+      "criterio_documentado": [
+        "Clasificar según origen del ajuste, no asumir gasto operativo automáticamente."
+      ],
       "cashflow_bucket": "utilidad_neta"
     }
   ]

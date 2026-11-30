@@ -13,7 +13,6 @@ export function Tools() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newYear, setNewYear] = useState('2026');
-  const [inputType, setInputType] = useState('balanza_precierre');
   const [copyAccounts, setCopyAccounts] = useState(true);
   const [loadRetained, setLoadRetained] = useState(true);
 
@@ -54,9 +53,10 @@ export function Tools() {
       ? scenario.periods.find((period) => period.year === previous)
       : undefined;
     try {
+      // El tratamiento contable no se elige en la interfaz: un ano que se captura
+      // entra como balanza antes del cierre, que es el valor por omision del API.
       await api.createPeriod(scenario.id, {
         year,
-        input_type: inputType,
         copy_accounts_from: copyAccounts && previousPeriod ? previousPeriod.id : null,
         copy_parameters_from: previousPeriod ? previousPeriod.id : null,
         load_retained_from: loadRetained && previousPeriod ? previousPeriod.id : null,
@@ -182,18 +182,6 @@ export function Tools() {
                 onChange={(event) => setNewYear(event.target.value)}
                 style={{ width: 90, marginLeft: 6 }}
               />
-            </label>
-            <label>
-              Tipo
-              <select
-                value={inputType}
-                onChange={(event) => setInputType(event.target.value)}
-                style={{ marginLeft: 6 }}
-              >
-                {Object.entries(meta?.input_types ?? {}).map(([key, label]) => (
-                  <option key={key} value={key}>{label}</option>
-                ))}
-              </select>
             </label>
           </div>
           <div className="row" style={{ marginTop: 8 }}>

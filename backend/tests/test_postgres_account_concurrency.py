@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db import engine
 from app.main import app
-from app import models
+from app import models, store
 
 
 def _postgres_available():
@@ -68,7 +68,12 @@ def test_alta_bloquea_cambios_del_padre_hasta_revalidar_hijos(operation):
     with Session(db) as session:
         group = session.scalar(select(models.Account).where(models.Account.code == '1.1'))
         used = set(session.scalars(select(models.Account.code).where(models.Account.parent_id == group.id)))
-        code = next(f'1.1.{number:02}' for number in range(99, 0, -1) if f'1.1.{number:02}' not in used)
+        reserved = store.reserved_account_codes(session)
+        # La primera variante deja auditoria de su hija: otra variante no debe
+        # reutilizar esa identidad o el rechazo ocurriria antes de la carrera.
+        code = next(f'1.1.{number:02}' for number in range(99, 0, -1)
+                    if f'1.1.{number:02}' not in used | reserved
+                    and f'1.1.{number:02}.01' not in reserved)
         parent = models.Account(code=code, name=f'Padre concurrente {token}', parent_id=group.id,
             is_group=False, allows_children=True, balance_scope='propio', nature='deudora',
             report_bucket='activo_corriente', cashflow_bucket='operacion', mapping_confirmed=True,

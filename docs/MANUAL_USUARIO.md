@@ -14,12 +14,12 @@ Para ver la carga inicial: `docker compose logs init`. Para detener sin perder d
 
 ### La barra superior
 
-- **Escenario:** el caso base de Altamira o cualquier duplicado suyo.
+- **Escenario:** el caso base de Altamira o cualquier copia suya. La barra ya no ofrece
+  duplicar escenarios; las copias se crean por la API (`POST /api/scenarios/{id}/clone`).
 - **Período:** el año que está analizando (2023, 2024, 2025 o los que agregue).
 - **Comparar con:** el período base del comparativo. El flujo de efectivo, las razones, el
   análisis horizontal y los indicadores necesitan un comparativo.
 - **Estado de guardado:** *guardando*, *guardado* o *error*. No hay botón Guardar.
-- **Duplicar escenario:** crea una copia aislada para experimentar sin tocar el caso base.
 - **Restablecer datos originales:** recarga el caso desde los archivos originales; pide
   confirmación y conserva las cuentas que usted haya creado.
 
@@ -72,7 +72,8 @@ Altamira, y encontrará la misma cuenta.
 
 ### Cuentas generales y cuentas específicas
 
-No hace falta llegar al último nivel de codificación. Hay tres tipos de cuenta:
+Las cuentas historicas pueden usarse con su codigo corto existente. Las nuevas
+cuentas con saldo requieren cuatro segmentos. Hay tres tipos de cuenta:
 
 - **Grupo agrupador** — solo organiza el catálogo y no recibe saldos (`1.1`, `2.2`).
 - **Cuenta general** — recibe saldo directo **y** conserva sus subcuentas, como `3.2`
@@ -98,35 +99,43 @@ El alcance se indica en *Catálogo de cuentas* → *Editar* → *Alcance del sal
    Excel original que el caso no usa), marque una o varias y confirme. Las cuentas ya
    agregadas aparecen bloqueadas. Las filas nuevas entran **sin saldo**: usted decide el
    importe.
-2. **Crear cuenta nueva.** Escriba el **código completo** (por ejemplo `6.1.14`) y el
-   **nombre**. El sistema muestra dónde quedará la cuenta y propone automáticamente
-   rubro, naturaleza, flujo y etiquetas a partir de su ubicación. Los ajustes manuales
-   están en *Ajustar clasificación (opcional)*. Si el código ya existe, puede agregar esa
-   cuenta al período directamente. Al guardar, la cuenta queda disponible para otros
-   períodos y escenarios, y se agrega al período actual sin saldo inicial.
+2. **Crear cuenta nueva.** Elija familia, grupo y cuenta principal. El formulario propone un codigo de **cuatro segmentos**, por ejemplo `1.1.05.04` si esta libre. Escriba el nombre y revise rubro, naturaleza, flujo y etiquetas. Los ajustes estan en *Ajustar clasificacion (opcional)*. Una cuenta nueva entra al periodo sin saldo inicial y queda disponible para otros periodos y escenarios.
 
-   **Cuando el rubro es dudoso.** En los grupos donde las cuentas se reparten en más de un
-   rubro (por ejemplo `1.2`, con activos fijos y otros activos; `4.4`, con ventas y
-   devoluciones; `6.4`, con gastos e ISR) el código no basta para decidir. El sistema no
-   adivina: muestra el aviso *Elige el rubro de esta cuenta* y una lista con los rubros que
-   ya usa el grupo primero. Hasta que elija uno no se puede crear la cuenta. El
-   tratamiento de flujo se completa según el rubro elegido.
+   **Si falta un padre:** use *Crear grupo o cuenta principal*. Los agrupadores nuevos tienen dos o tres segmentos y no reciben saldo. Por ejemplo, se puede crear `1.4`, despues `1.4.01` y finalmente la cuenta `1.4.01.01`. Los padres personalizados sin clasificacion concluyente pueden requerir elegir rubro y flujo.
 
-   En *No sé qué código usar* puede pedir el siguiente código del grupo. Si tiene huecos, se los
-   muestra aparte como *códigos libres* y usted elige: no se reutilizan solos, porque un
-   código liberado pudo pertenecer antes a otra cuenta. Para colgar una subcuenta de una
-   cuenta específica hay que convertirla en cuenta general, lo que se le pide de forma
-   explícita y conserva su saldo directo.
+   **Si la propuesta es ambigua:** elija un rubro compatible con la raiz y el tratamiento de flujo que corresponde al concepto. Un padre pendiente o una familia con varios flujos no debe resolverse aceptando una suposicion. Revise tambien las etiquetas y la casilla de contracuenta. Cuando se solicite, confirme la revision antes de guardar.
+
+   **Si el padre es especifico:** puede habilitar expresamente sus subcuentas si esta en un nivel intermedio. Conserva su saldo y pasa a cuenta general. Aclare si ese saldo es propio o incluye el detalle. Una cuenta de cuatro segmentos ya no admite hijos.
+
+   **Si no sabe que numero usar:** seleccione la cuenta principal y utilice la sugerencia del formulario. Se consideran numeros ocupados y reservas historicas. Los huecos libres se ofrecen aparte; un codigo usado en una migracion o eliminado no se reutiliza para otra cuenta. Si el codigo ya existe, seleccione esa cuenta del catalogo.
+
+   **Si cambia la propuesta mientras edita:** el sistema pide revisarla otra vez. Las opciones manuales tampoco permiten guardar etiquetas o flujos incompatibles. En particular, Conciliacion de efectivo exige la etiqueta caja para reconocer el dinero. El significado del nombre no se interpreta automaticamente: elegir un gasto bajo Inventarios puede seguir siendo una ubicacion incorrecta.
+
+Consulte [la guia detallada](GUIA_CLASIFICACION_CUENTAS.md) y [los casos vigentes](CASOS_PRUEBA_CLASIFICACION_CUENTAS.md). Un caso negativo pasa la prueba cuando el sistema rechaza la entrada incorrecta prevista.
 
 Quitar una fila pide confirmación y recalcula todo. La cuenta permanece en el catálogo.
 
-### Parámetros, productos, industria y movimientos
+### Parámetros, productos e industria
 
 Debajo de la balanza puede capturar acciones en circulación, valor nominal, días
-comerciales, fracción de ventas a crédito, dividendos declarados y **precio de mercado por
-acción** (sin él, la razón precio/utilidad queda en N/D). También las unidades y precios
-por producto, las 13 referencias de industria y los movimientos complementarios de flujo
-(compras, ventas o bajas) cuando el cambio de saldo no describe el movimiento real.
+comerciales, **ventas a crédito en por ciento** y **precio de mercado por acción** (sin él,
+la razón precio/utilidad queda en N/D). También las unidades y precios por producto, que
+son los que concilian las ventas, y las 13 referencias de industria.
+
+Los **dividendos declarados** se toman de la balanza cuando una cuenta los registra: en ese
+caso el campo aparece en solo lectura con el importe y la cuenta de origen. El parámetro
+solo se captura si la balanza no los trae.
+
+Tampoco se declara si el período tuvo ventas o bajas de activos: el enunciado no registra
+ninguna, así que las compras de activos de largo plazo se derivan del cambio de saldo bruto.
+
+El **tipo de período** ya no se elige ni se muestra. El sistema lo administra internamente:
+2023 y 2024 se procesan como saldos después del cierre (2023 solo balance, 2024 con sus
+estados) y 2025 como balanza antes del cierre. Un año nuevo entra como balanza antes del
+cierre.
+
+El flujo de efectivo se deriva siempre del cambio de saldo de cada cuenta: la captura de
+movimientos complementarios ya no se ofrece en la interfaz.
 
 El impuesto sobre la renta **no se captura**: siempre se calcula al 25% sobre la UAI
 positiva. Si el ISR de los datos originales difiere del calculado, el sistema lo avisa y

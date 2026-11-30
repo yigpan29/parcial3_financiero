@@ -6,6 +6,8 @@ definitivos por su cuenta.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from decimal import Decimal
 from typing import Dict, List, Optional, Tuple
 
@@ -13,14 +15,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import models
-from .engine.account_rules import BUCKET_ROOTS, prepare_account_patch, validate_account_mapping
+from .engine.account_rules import (
+    BUCKET_ROOTS, CASHFLOWS_BY_BUCKET, prepare_account_patch,
+    tag_cashflow, validate_account_mapping,
+)
 from .engine.account_codes import (
     CANONICAL_RE, canonical_code, next_child_codes, validate_code, validate_new_account_code,
     validate_new_group_code,
 )
 from .engine.dataset import (
     BUCKET_LABELS,
-    CASHFLOW_BY_TAG,
     NOMINAL_BUCKETS,
     Account as EngineAccount,
     Balance as EngineBalance,
@@ -187,6 +191,41 @@ def load_dataset(session: Session, scenario_id: int) -> Dataset:
 # Catalogo: codigos, sugerencias y creacion validada (RF-01A, RF-02)
 # --------------------------------------------------------------------------
 
+def reserved_account_codes(session: Session) -> set[str]:
+    """Conserva identidades de migraciones, codigos anteriores y auditoria."""
+    from .seedload import migration_plan
+
+    reserved = set()
+
+    def add(raw):
+        code = canonical_code(raw or "")
+        if code and not validate_code(code):
+            reserved.add(code)
+
+    def visit(value):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if key in ("from", "to", "codigo_anterior", "codigo_nuevo") and isinstance(child, str):
+                    add(child)
+                else:
+                    visit(child)
+        elif isinstance(value, list):
+            for child in value:
+                visit(child)
+
+    visit(migration_plan())
+    for previous in session.scalars(select(models.Account.previous_code)):
+        add(previous)
+    for row in session.scalars(select(models.AuditLog).where(models.AuditLog.entity == "accounts")):
+        if row.field == "code" or row.action == "eliminar":
+            add(row.old_value)
+            if row.field == "code":
+                add(row.new_value)
+        elif row.action == "crear" and row.new_value:
+            add(row.new_value.split(" ", 1)[0])
+    return reserved
+
+
 def classify_code(session: Session, code: str) -> dict:
     """Deduce jerarquia, padre, naturaleza y rubro a partir del catalogo."""
     code = canonical_code(code)
@@ -201,8 +240,7 @@ def classify_code(session: Session, code: str) -> dict:
     inherited = None
     probe = parent
     while probe is not None:
-        if probe.report_bucket and (probe.origin != "personalizada"
-                                    or (probe.mapping_confirmed and not probe.needs_review)):
+        if probe.report_bucket and probe.mapping_confirmed and not probe.needs_review:
             inherited = probe.report_bucket
             break
         probe = by_id.get(probe.parent_id) if probe.parent_id else None
@@ -217,7 +255,7 @@ def classify_code(session: Session, code: str) -> dict:
         family_buckets = sorted({
             candidate.report_bucket for candidate in family if candidate.report_bucket
         })
-        conclusive_family = parent.origin != "personalizada" or all(
+        conclusive_family = all(
             candidate.mapping_confirmed and not candidate.needs_review for candidate in family)
         if len(family_buckets) == 1 and conclusive_family:
             sibling_bucket = family_buckets[0]
@@ -251,28 +289,47 @@ def classify_code(session: Session, code: str) -> dict:
     root_choices = BUCKET_ROOTS.get(segments[0], ())
     bucket_choices = ([b for b in family_buckets if b in root_choices]
                       + [b for b in root_choices if b not in family_buckets]) if ambiguous else []
-    source = parent if parent and not parent.is_group else None
+    source = parent if (parent and not parent.is_group and parent.mapping_confirmed
+                        and not parent.needs_review) else None
+    trusted_family = bool(family) and all(a.mapping_confirmed and not a.needs_review for a in family)
     tags = (list(source.tag_list) if source else
-            sorted(set.intersection(*(set(a.tag_list) for a in family))) if family else [])
+            sorted(set.intersection(*(set(a.tag_list) for a in family))) if trusted_family else [])
     flows = {a.cashflow_bucket for a in family if a.cashflow_bucket}
-    cashflow = source.cashflow_bucket if source else next(iter(flows)) if len(flows) == 1 else None
+    cashflow = source.cashflow_bucket if source else next(iter(flows)) if len(flows) == 1 and trusted_family else None
     if ambiguous:
         # El flujo depende del rubro que se elija: se completa despues.
         cashflow = None
         tags = []
     if not cashflow:
-        cashflow = next((CASHFLOW_BY_TAG[t] for t in tags if t in CASHFLOW_BY_TAG), None)
-    if not cashflow:
+        cashflow = tag_cashflow(tags)
+    pending_parent = bool(parent and not parent.is_group and (parent.needs_review or not parent.mapping_confirmed))
+    flow_ambiguous = not ambiguous and source is None and (len(flows) > 1 or pending_parent) and not cashflow
+    if not cashflow and not flow_ambiguous:
         cashflow = default_cashflow(bucket)
     normal_nature = "deudora" if segments[0] in ("1", "5", "6") else "acreedora"
     natures = {a.nature for a in family}
-    nature = source.nature if source else next(iter(natures)) if len(natures) == 1 else normal_nature
+    nature = source.nature if source else next(iter(natures)) if len(natures) == 1 and trusted_family else normal_nature
+    review_sources = []
+    probe = parent
+    while probe is not None:
+        if not probe.is_group and (probe.needs_review or not probe.mapping_confirmed):
+            review_sources.append({"code": probe.code, "name": probe.display_name, "note": probe.note})
+        probe = by_id.get(probe.parent_id) if probe.parent_id else None
+    review_sources += [{"code": a.code, "name": a.display_name, "note": a.note}
+                       for a in family if a.needs_review or not a.mapping_confirmed]
+    review_reasons = []
+    if review_sources:
+        review_reasons.append("La jerarquia contiene cuentas con clasificacion pendiente. Revise rubro, flujo y etiquetas.")
+    if nature != normal_nature:
+        review_reasons.append("La propuesta hereda una contracuenta. Confirme que la nueva cuenta tambien corrige ese concepto.")
+    if bucket_source in ("seccion", "raiz") and len(BUCKET_ROOTS.get(segments[0], ())) > 1:
+        review_reasons.append("El rubro se propone por una regla general, sin una familia confirmada.")
     path = []
     for index in range(1, len(segments)):
         ancestor = by_code.get(".".join(segments[:index]))
         if ancestor:
             path.append({"code": ancestor.code, "name": ancestor.display_name})
-    return {
+    result = {
         "code": code,
         "level": len(segments),
         "parent_code": parent_code,
@@ -301,6 +358,11 @@ def classify_code(session: Session, code: str) -> dict:
         "bucket_options": family_buckets if ambiguous else [],
         "bucket_choices": bucket_choices,
         "cashflow_bucket": cashflow,
+        "flow_ambiguous": flow_ambiguous,
+        "flow_options": list(CASHFLOWS_BY_BUCKET.get(bucket, ())),
+        "review_reasons": review_reasons,
+        "review_sources": review_sources,
+        "code_reserved": code not in by_code and code in reserved_account_codes(session),
         "suggested_tags": tags,
         "path": path,
         "canonical_ok": bool(CANONICAL_RE.match(code)),
@@ -308,6 +370,8 @@ def classify_code(session: Session, code: str) -> dict:
         "existing_name": by_code[code].display_name if code in by_code else None,
         "existing_allows_balance": by_code[code].allows_balance if code in by_code else False,
     }
+    result["token"] = hashlib.sha256(json.dumps(result, sort_keys=True).encode()).hexdigest()
+    return result
 
 
 def _code_of(session: Session, account_id: int) -> Optional[str]:
@@ -337,7 +401,10 @@ def suggest_next_code(session: Session, prefix: str) -> dict:
         for a in sorted(children, key=lambda a: code_sort_key(a.code))
         if a.allows_children
     ]
-    suggestion, free = next_child_codes(prefix, (a.code for a in children))
+    reserved = reserved_account_codes(session)
+    historical_children = {code for code in reserved if code.startswith(prefix + ".")
+                           and code.count(".") == prefix.count(".") + 1}
+    suggestion, free = next_child_codes(prefix, {a.code for a in children} | historical_children)
     at_max_depth = prefix.count(".") >= 3
     parts = prefix.split(".")
     hierarchy_active = all(
@@ -374,6 +441,7 @@ def suggest_next_code(session: Session, prefix: str) -> dict:
         "exhausted": suggestion is None and not at_max_depth and hierarchy_active,
         "at_max_depth": at_max_depth,
         "codigos_libres": free,
+        "codigos_reservados": sorted(historical_children - {a.code for a in children}, key=code_sort_key),
         "message": message,
     }
 
@@ -392,6 +460,10 @@ def validate_new_account(session: Session, payload: dict, *, group_creation: boo
 
     classification = classify_code(session, code)
     by_code = accounts_by_code(session)
+    if payload.get("classification_token") and payload["classification_token"] != classification["token"]:
+        errors.append({"field": "classification_token", "message": (
+            "La propuesta cambio mientras editaba la cuenta. Actualice la clasificacion y revise los campos antes de guardar.")})
+        return errors, classification
 
     if code in by_code:
         existing = by_code[code]
@@ -404,6 +476,9 @@ def validate_new_account(session: Session, payload: dict, *, group_creation: boo
         return errors, classification
 
     errors += validate_new_group_code(code) if group_creation else validate_new_account_code(code)
+    if classification["code_reserved"]:
+        errors.append({"field": "code", "message": (
+            f"El codigo {code} esta reservado por su historial. Use el siguiente codigo disponible.")})
     if not group_creation and payload.get("is_group"):
         errors.append({"field": "is_group", "message": (
             "Los agrupadores se crean expresamente desde Crear grupo, con dos o tres segmentos.")})
@@ -466,23 +541,31 @@ def validate_new_account(session: Session, payload: dict, *, group_creation: boo
     expected_nature = "deudora" if root in ("1", "5", "6") else "acreedora"
     contra = payload.get("is_contra")
     if contra is None:
-        contra = classification["is_contra"]
+        contra = bucket == "contra_ingreso" or classification["is_contra"]
     nature = payload.get("nature") or (
         ("acreedora" if expected_nature == "deudora" else "deudora") if contra else expected_nature)
     # Los ajustes explicitos prevalecen sobre la propuesta del codigo.
     tags = list(payload["tags"] if payload.get("tags") is not None
                 else classification["suggested_tags"])
+    if payload.get("tags") is None and bucket != classification["report_bucket"]:
+        tags = []
     cashflow = payload.get("cashflow_bucket") or None
     if not cashflow:
-        for tag in tags:
-            if tag in CASHFLOW_BY_TAG:
-                cashflow = CASHFLOW_BY_TAG[tag]
-                break
+        cashflow = tag_cashflow(tags)
     if not cashflow and bucket == classification["report_bucket"]:
         cashflow = classification["cashflow_bucket"]
-    if not cashflow:
+    choose_flow = classification["flow_ambiguous"] or (
+        bucket != classification["report_bucket"] and len(CASHFLOWS_BY_BUCKET.get(bucket, ())) > 1)
+    if not cashflow and not choose_flow:
         # Rubro elegido por el usuario (o ajustado): flujo por omision del rubro.
         cashflow = default_cashflow(bucket)
+    if not is_group and choose_flow and not cashflow:
+        errors.append({"field": "cashflow_bucket", "message": (
+            "Hay varios tratamientos de flujo posibles. Elija el que corresponde a la nueva cuenta."),
+            "options": list(CASHFLOWS_BY_BUCKET.get(bucket, ()))})
+    if not group_creation and payload.get("allows_children"):
+        errors.append({"field": "allows_children", "message": (
+            "Una cuenta de cuatro segmentos no admite un quinto nivel. Use un padre de tres segmentos.")})
 
     allows_children = bool(payload.get("allows_children")) or is_group
     scope = payload.get("balance_scope")
@@ -504,7 +587,11 @@ def validate_new_account(session: Session, payload: dict, *, group_creation: boo
         "allows_children": allows_children,
         "balance_scope": scope,
         "tags": tags,
-        "mapping_confirmed": is_group or bool(bucket and cashflow),
+        "mapping_confirmed": is_group or bool(bucket and cashflow) and (
+            not classification["review_reasons"] or bool(payload.get("classification_reviewed"))),
+        "needs_review": bool(classification["review_reasons"]) and not payload.get("classification_reviewed", False),
+        "note": " ".join(dict.fromkeys(
+            source["note"] for source in classification["review_sources"] if source["note"])) or None,
         "kind": "grupo" if is_group else ("general" if allows_children else "especifica"),
     }
     if group_creation:
@@ -515,6 +602,7 @@ def validate_new_account(session: Session, payload: dict, *, group_creation: boo
             "allows_children": True, "balance_scope": None,
             "report_bucket": None, "cashflow_bucket": None, "tags": [],
             "mapping_confirmed": True, "kind": "grupo",
+            "needs_review": False, "note": None,
         })
     errors += validate_account_mapping(code, {"name": name, **classification["resolved"]})
     return errors, classification
@@ -540,7 +628,12 @@ def validate_account_patch(account: models.Account, changes: dict) -> Tuple[dict
         "mapping_confirmed", "allows_children", "balance_scope",
     )}
     current["tags"] = account.tag_list
-    return prepare_account_patch(account.code, current, changes)
+    data, errors = prepare_account_patch(account.code, current, changes)
+    if data.get("allows_children") and account.code.count(".") >= 3:
+        errors.append({"field": "allows_children", "message": "El ultimo nivel no admite subcuentas."})
+    if account.is_group and data.get("allows_children") is False:
+        errors.append({"field": "allows_children", "message": "Un agrupador debe admitir subcuentas."})
+    return data, errors
 
 
 def create_account(session: Session, payload: dict, classification: dict) -> models.Account:
@@ -563,6 +656,8 @@ def create_account(session: Session, payload: dict, classification: dict) -> mod
         cashflow_bucket=resolved["cashflow_bucket"],
         active=True,
         mapping_confirmed=resolved["mapping_confirmed"],
+        needs_review=resolved["needs_review"],
+        note=resolved["note"],
         origin="personalizada",
     )
     session.add(account)
@@ -583,7 +678,11 @@ def create_account(session: Session, payload: dict, classification: dict) -> mod
         session.add(models.AccountTag(account_id=account.id, tag=tag))
     models.record_audit(session, "accounts", account.id, "crear",
                         new_value=f"{account.code} {account.name}",
-                        context="creacion manual desde captura de datos")
+                        context="creacion manual desde captura de datos; " + json.dumps({
+                            "clasificacion": resolved,
+                            "revision_explicita": bool(payload.get("classification_reviewed")),
+                            "origen_rubro": classification["bucket_source"],
+                        }, ensure_ascii=False, sort_keys=True))
     session.flush()
     return account
 

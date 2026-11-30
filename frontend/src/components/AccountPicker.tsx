@@ -3,7 +3,7 @@ import { AccountInfo, ApiError, api } from '../api';
 import { useApp } from '../state';
 import { Alert } from './common';
 import { GroupCreator } from './GroupCreator';
-import { CodeSegments, ROOT_NAMES, canonicalPart, codePrefix, editSegment, splitCode } from '../accountCode';
+import { CodeSegments, ROOT_NAMES, canonicalPart, codePrefix, compatibleCashflows, editSegment, splitCode } from '../accountCode';
 
 interface Props {
   periodId: number;
@@ -12,6 +12,7 @@ interface Props {
 }
 
 interface Classification {
+  token: string;
   code: string;
   level: number;
   parent_code: string | null;
@@ -37,6 +38,10 @@ interface Classification {
   /** Rubros entre los que se puede elegir (los del grupo primero). */
   bucket_choices?: string[];
   cashflow_bucket: string | null;
+  flow_ambiguous?: boolean;
+  review_reasons?: string[];
+  review_sources?: { code: string; name: string; note: string | null }[];
+  code_reserved?: boolean;
   suggested_tags: string[];
   canonical_ok: boolean;
   exists: boolean;
@@ -122,19 +127,31 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
   const [classifying, setClassifying] = useState(false);
   const [creating, setCreating] = useState(false);
   const classificationRequest = useRef(0);
+  const [classificationRevision, setClassificationRevision] = useState(0);
   const [bucket, setBucket] = useState('');
   const [cashflow, setCashflow] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [isContra, setIsContra] = useState(false);
+  const [reviewed, setReviewed] = useState(false);
   // Conversion explicita del padre especifico en cuenta general.
   const [convertParent, setConvertParent] = useState(false);
 
+  useEffect(() => { setReviewed(false); }, [code, name, bucket, cashflow, tags, isContra]);
+
   const changeBucket = (value: string) => {
     setBucket(value);
+    setIsContra(value === 'contra_ingreso' || Boolean(classification?.is_contra));
     // Al cambiar el rubro se descartan las sugerencias de la clasificacion
     // anterior; el backend resolvera el flujo para el rubro elegido.
     setCashflow('');
     setTags([]);
+  };
+
+  const changeTags = (next: string[]) => {
+    setTags(next);
+    const options = compatibleCashflows(bucket || classification?.report_bucket || '', next,
+      meta?.cashflows_by_bucket ?? {}, meta?.tag_flows ?? {});
+    setCashflow((current) => options.includes(current) ? current : options.length === 1 ? options[0] : '');
   };
 
   const changeCode = (value: string) => {
@@ -238,7 +255,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
       }
     }, 250);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [code]);
+  }, [code, classificationRevision]);
 
   const create = async () => {
     if (!canCreate || busy || creating) return;
@@ -255,6 +272,8 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
         tags,
         is_contra: isContra,
         convert_parent_to_general: convertParent,
+        classification_reviewed: reviewed,
+        classification_token: classification?.token,
         add_to_period_id: periodId,
       });
       changeCode('');
@@ -268,8 +287,13 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
       onDone(`Cuenta ${createdCode} creada y agregada al período`);
     } catch (exception) {
       if (exception instanceof ApiError) {
-        const detail = exception.detail as { errors?: { message: string }[] } | undefined;
+        const detail = exception.detail as { errors?: { field?: string; message: string }[] } | undefined;
         setErrorText(detail?.errors?.map((error) => error.message).join(' · ') ?? exception.message);
+        if (detail?.errors?.some((error) => error.field === 'classification_token')) {
+          classificationRequest.current += 1;
+          setClassifying(true);
+          setClassificationRevision((current) => current + 1);
+        }
       } else {
         setErrorText(String(exception));
       }
@@ -287,11 +311,14 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
   const cashflowOptions = useMemo(
     () => Object.entries(meta?.cashflow_buckets ?? {}).filter(([key]) => (
       meta?.cashflows_by_bucket[bucket || classification?.report_bucket || '']?.includes(key)
+      && tags.every((tag) => !meta?.tag_flows[tag] || meta.tag_flows[tag].includes(key))
     )),
-    [meta, bucket, classification],
+    [meta, bucket, classification, tags],
   );
   const shownCashflow = cashflow || ((!bucket || bucket === classification?.report_bucket)
     ? classification?.cashflow_bucket : null);
+  const mustChooseFlow = classification?.flow_ambiguous
+    || Boolean(bucket && bucket !== classification?.report_bucket && cashflowOptions.length > 1);
   const shownNature = classification && isContra !== classification.is_contra
     ? (classification.nature === 'deudora' ? 'acreedora' : 'deudora') : classification?.nature;
 
@@ -301,7 +328,12 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
     && classification.parent_exists
     && classification.hierarchy_active
     && (classification.parent_allows_children || convertParent)
-    && (bucket || classification.report_bucket),
+    && (bucket || classification.report_bucket)
+    && !classification.code_reserved
+    && cashflowOptions.length > 0
+    && (!cashflow || cashflowOptions.some(([key]) => key === cashflow))
+    && (!mustChooseFlow || cashflow)
+    && (!(classification.review_reasons?.length) || reviewed),
   );
 
   const addExisting = async () => {
@@ -503,6 +535,34 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
           </div>
 
           <div id="account-location" aria-live="polite">
+            {bucket && tags.length > 0 && !cashflowOptions.length ? (
+              <Alert level="error" title="Etiquetas incompatibles">Las etiquetas elegidas no comparten un tratamiento de flujo. Revisa los conceptos de esta cuenta.</Alert>
+            ) : null}
+            {classification?.code_reserved ? (
+              <Alert level="error" title="Codigo reservado">Este codigo tuvo otra identidad. Usa el siguiente numero sugerido.</Alert>
+            ) : null}
+            {mustChooseFlow ? (
+              <Alert level="aviso" title="Elige el tratamiento de flujo">
+                <p>Hay varios tratamientos posibles. Selecciona el de la nueva cuenta.</p>
+                <select aria-label="Elegir flujo de la cuenta" value={cashflow}
+                        onChange={(event) => setCashflow(event.target.value)}>
+                  <option value="">- elige un tratamiento -</option>
+                  {cashflowOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                </select>
+              </Alert>
+            ) : null}
+            {classification?.review_reasons?.length ? (
+              <Alert level="aviso" title="Revisa la clasificacion propuesta">
+                {classification.review_reasons.map((reason) => <p key={reason}>{reason}</p>)}
+                {classification.review_sources?.map((source) => source.note ? (
+                  <p key={source.code}>{source.code}: {source.note}</p>
+                ) : null)}
+                <label><input type="checkbox" checked={reviewed}
+                  onChange={(event) => setReviewed(event.target.checked)} />{' '}
+                  He revisado el rubro, flujo, naturaleza y etiquetas de esta cuenta.
+                </label>
+              </Alert>
+            ) : null}
             {classifying ? <p className="hint">Buscando la ubicación de la cuenta...</p> : null}
             {classifyErrors.length
               ? <Alert level="error" title="Revisa el código">{classifyErrors.join(' · ')}</Alert>
@@ -648,12 +708,14 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                 multiple
                 size={5}
                 value={tags}
-                onChange={(event) => setTags(
+                onChange={(event) => changeTags(
                   [...event.target.selectedOptions].map((option) => option.value),
                 )}
                 style={{ width: '100%', marginTop: 4 }}
               >
-                {(meta?.tags ?? []).map((tag) => (
+                {(meta?.tags ?? []).filter((tag) => (
+                  meta?.tag_buckets[tag]?.includes(bucket || classification?.report_bucket || '')
+                )).map((tag) => (
                   <option key={tag} value={tag}>{tag}</option>
                 ))}
               </select>

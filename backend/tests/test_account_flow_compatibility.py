@@ -4,7 +4,7 @@ from dataclasses import asdict
 import unittest
 
 from app.engine.account_rules import (
-    BUCKET_ROOTS, CASHFLOWS_BY_BUCKET, normal_nature,
+    BUCKET_ROOTS, CASHFLOWS_BY_BUCKET, normal_nature, opposite_nature,
     prepare_account_patch, validate_account_mapping,
 )
 from app.seedload import seed_accounts
@@ -12,9 +12,10 @@ from app.seedload import seed_accounts
 
 def account_values(root, bucket, flow):
     return {"name": "Cuenta de prueba", "is_group": False,
-            "nature": normal_nature(root), "is_contra": False,
+            "nature": opposite_nature(normal_nature(root)) if bucket == "contra_ingreso" else normal_nature(root),
+            "is_contra": bucket == "contra_ingreso",
             "report_bucket": bucket, "cashflow_bucket": flow,
-            "mapping_confirmed": True, "tags": []}
+            "mapping_confirmed": True, "tags": ["caja"] if flow == "conciliacion_caja" else []}
 
 
 class AccountFlowCompatibilityTests(unittest.TestCase):

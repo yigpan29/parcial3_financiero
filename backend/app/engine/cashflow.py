@@ -378,8 +378,8 @@ def compute_cashflow(data: Dataset, year: int, base_year: int) -> dict:
             "code": "inversion_sin_movimientos",
             "level": "aviso",
             "message": (
-                "No se declararon movimientos de activos de largo plazo: las compras se "
-                "infieren del cambio de saldo bruto. Registre movimientos si hubo ventas o bajas."
+                "Las compras de activos de largo plazo se infieren del cambio de saldo "
+                "bruto. Si el periodo tuvo ventas o bajas, el periodo debe declararlo."
             ),
             "detail": {"cuentas": inferred_fixed},
         })

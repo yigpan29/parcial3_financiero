@@ -85,26 +85,6 @@ export default function App() {
     }
   };
 
-  const cloneScenario = async () => {
-    if (!scenario) return;
-    const name = window.prompt(
-      'Nombre del nuevo escenario (copia aislada del actual):',
-      `${scenario.name} — demostración`,
-    );
-    if (!name) return;
-    setBusy(true);
-    try {
-      const payload = await api.cloneScenario(scenario.id, name);
-      await reloadScenarios();
-      selectScenario(payload.scenario.id);
-      setNotice(`Escenario "${name}" creado. El caso base queda intacto.`);
-    } catch (exception) {
-      setNotice(exception instanceof ApiError ? exception.message : String(exception));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className={`app${navOpen ? '' : ' nav-collapsed'}`}>
       <div className="brand" title="Industrias Plásticas Altamira">
@@ -157,7 +137,6 @@ export default function App() {
         <div className="spacer" />
         {loading ? <Spinner /> : null}
         <SaveIndicator />
-        <button onClick={cloneScenario} disabled={busy || !scenario}>Duplicar escenario</button>
         <button className="danger" onClick={resetCase} disabled={busy}>
           Restablecer datos originales
         </button>
@@ -209,7 +188,7 @@ export default function App() {
         </div>
       </nav>
 
-      <main className="main">
+      <main className="main" aria-busy={loading}>
         {notice ? (
           <Alert level="ok" title="Operación realizada">
             {notice}{' '}

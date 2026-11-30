@@ -218,6 +218,9 @@ def compute_balance(data: Dataset, year: int, base_year: Optional[int] = None) -
     return {
         "year": year,
         "input_type": period.input_type,
+        # Origen de los dividendos decretados: la cuenta de la balanza manda
+        # sobre el parametro del periodo, que solo cubre su ausencia.
+        "dividendos_origen": dividends_source,
         "lines": lines,
         "totals": {
             "activos_corrientes": total_current,
