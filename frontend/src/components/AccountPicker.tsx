@@ -135,6 +135,33 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
   const [reviewed, setReviewed] = useState(false);
   // Conversion explicita del padre especifico en cuenta general.
   const [convertParent, setConvertParent] = useState(false);
+  const [showAdjust, setShowAdjust] = useState(false);
+  const [suggestRevision, setSuggestRevision] = useState(0);
+  // Campo único para escribir el código completo (6.1.01.05). Se sincroniza con
+  // los selectores sin pisar lo que la persona está tecleando.
+  const [codeText, setCodeText] = useState('');
+  useEffect(() => {
+    const joined = segments.join('.').replace(/\.+$/, '');
+    setCodeText((current) => {
+      const typed = splitCode(current);
+      return typed.every((part, index) => part === segments[index]) ? current : joined;
+    });
+  }, [segments]);
+  const typeCode = (raw: string) => {
+    const limits = [1, 2, 2, 2];
+    const clean = raw.replace(/[^0-9.]/g, '');
+    // El tipo de cuenta solo puede ser 1–6: cualquier otro primer dígito se ignora.
+    if (/^[07-9.]/.test(clean)) return;
+    const parts = clean.split('.').slice(0, 4)
+      .map((part, index) => part.slice(0, limits[index]));
+    const text = parts.join('.');
+    setCodeText(text);
+    changeCode(text);
+  };
+  const finishTypedCode = () => {
+    const parts = codeText.split('.').map((part, index) => canonicalPart(part, index) || part);
+    if (parts.join('.') !== codeText) typeCode(parts.join('.'));
+  };
 
   useEffect(() => { setReviewed(false); }, [code, name, bucket, cashflow, tags, isContra]);
 
@@ -230,7 +257,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
       if (active) setSuggestion({ message: exception instanceof Error ? exception.message : String(exception) });
     }).finally(() => { if (active) setSuggesting(false); });
     return () => { active = false; };
-  }, [parentCode, tab]);
+  }, [parentCode, tab, suggestRevision]);
 
   useEffect(() => {
     if (!code.trim()) { setClassifying(false); return; }
@@ -247,6 +274,9 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
         setCashflow(deduced?.cashflow_bucket ?? '');
         setTags(deduced?.suggested_tags ?? []);
         setIsContra(deduced?.is_contra ?? false);
+        // Si la cuenta principal aún no admite subcuentas, la casilla llega marcada:
+        // es lo único que permite crear la cuenta y se puede desmarcar.
+        setConvertParent(Boolean(deduced && deduced.parent_exists && !deduced.parent_allows_children));
       } catch (exception) {
         if (!active || requestId !== classificationRequest.current) return;
         setClassifyErrors([exception instanceof ApiError ? exception.message : String(exception)]);
@@ -276,9 +306,11 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
         classification_token: classification?.token,
         add_to_period_id: periodId,
       });
-      changeCode('');
+      // Se conserva la cuenta principal para poder crear la siguiente seguida.
+      changeCode(parentCode ? `${parentCode}.` : '');
       setName('');
       setClassification(null);
+      setSuggestRevision((current) => current + 1);
       // Refresca las opciones y las cuentas ya presentes en este periodo.
       void search();
       void api.accounts({ include_inactive: true, limit: 5000 })
@@ -315,6 +347,21 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
     )),
     [meta, bucket, classification, tags],
   );
+  // Todos los tratamientos que admite el rubro; los que contradicen una etiqueta
+  // elegida se muestran deshabilitados con el motivo, en lugar de ocultarse.
+  const flowChoices = useMemo(() => {
+    const activeBucket = bucket || classification?.report_bucket || '';
+    return Object.entries(meta?.cashflow_buckets ?? {})
+      .filter(([key]) => meta?.cashflows_by_bucket[activeBucket]?.includes(key))
+      .map(([key, label]) => {
+        const blocking = tags.find((tag) => meta?.tag_flows[tag] && !meta.tag_flows[tag].includes(key));
+        return { key, label, blocking };
+      });
+  }, [meta, bucket, classification, tags]);
+  const suggestedBucketLabel = classification?.report_bucket
+    ? (meta?.report_buckets[classification.report_bucket] ?? classification.report_bucket) : null;
+  const suggestedFlowLabel = classification?.cashflow_bucket
+    ? (meta?.cashflow_buckets[classification.cashflow_bucket] ?? classification.cashflow_bucket) : null;
   const shownCashflow = cashflow || ((!bucket || bucket === classification?.report_bucket)
     ? classification?.cashflow_bucket : null);
   const mustChooseFlow = classification?.flow_ambiguous
@@ -322,8 +369,51 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
   const shownNature = classification && isContra !== classification.is_contra
     ? (classification.nature === 'deudora' ? 'acreedora' : 'deudora') : classification?.nature;
 
+  // Las alertas se muestran de una en una: primero el rubro, luego el flujo y
+  // al final la revisión. Cada una desaparece al resolverse.
+  const bucketPending = Boolean(classification?.bucket_ambiguous && !bucket);
+  const flowPending = Boolean(mustChooseFlow && !cashflow);
+  const reviewPending = Boolean(classification?.review_reasons?.length);
+  const suggestedChanged = Boolean(suggestion?.suggested_code) && String(suggestion?.suggested_code) !== code;
+
+  // Un segmento del código. A la vista solo va el número de la subcuenta (índice 3);
+  // el código completo se escribe en el campo de arriba.
+  const segmentField = (index: number) => {
+    const label = ['Tipo', 'Grupo', 'Cuenta principal', 'Subcuenta nueva'][index];
+    const prefixCode = codePrefix(segments, index + 1);
+    const meaning = index === 3 ? name.trim() || 'Nombre de la cuenta que vas a crear'
+      : catalog.find((a) => a.code === prefixCode)?.name
+        || (index === 0 ? ROOT_NAMES[rootCode] : '') || 'Elige un nivel existente';
+    return (
+      <label key={label}>
+        <span>{index === 3 ? 'Número de la subcuenta' : `${index + 1}. ${label}`}</span>
+        <input aria-label={`Segmento ${index + 1}: ${label}`}
+               required inputMode="numeric" pattern={index === 0 ? '[1-6]' : '[0-9]{1,2}'}
+               maxLength={index === 0 ? 1 : 2} value={segments[index]}
+               disabled={busy || (index === 3 && !parentCode)}
+               placeholder={index < 2 ? '1' : '01'} autoComplete="off"
+               onBlur={() => {
+                 const canonical = canonicalPart(segments[index], index);
+                 if (canonical && canonical !== segments[index]) {
+                   const next = [...segments] as CodeSegments;
+                   next[index] = canonical;
+                   changeCode(next.join('.'));
+                 }
+               }}
+               onChange={(event) => changeSegment(index, event.target.value)} />
+        <small>{meaning}</small>
+      </label>
+    );
+  };
+
+  const normalizeName = (value: string) => value.trim().toLocaleLowerCase('es').replace(/\s+/g, ' ');
+  const duplicateName = name.trim() && parentCode
+    ? catalog.find((a) => a.parent_code === parentCode && a.active
+        && [a.name, a.secondary_name].some((n) => n && normalizeName(n) === normalizeName(name)))
+    : undefined;
+
   const canCreate = Boolean(
-    code.trim() && name.trim() && classification && !classification.exists
+    code.trim() && name.trim().length >= 3 && !duplicateName && classification && !classification.exists
     && !classifying && !classifyErrors.length
     && classification.parent_exists
     && classification.hierarchy_active
@@ -335,6 +425,31 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
     && (!mustChooseFlow || cashflow)
     && (!(classification.review_reasons?.length) || reviewed),
   );
+
+  // Lo que impide crear la cuenta, en el orden en que conviene resolverlo. Evita
+  // el botón gris sin explicación: la persona siempre sabe cuál es el siguiente paso.
+  const missing: string[] = [];
+  if (!rootCode) missing.push('Elige el tipo de cuenta.');
+  else if (!groupCode) missing.push('Elige el grupo.');
+  else if (!parentCode) missing.push('Elige la cuenta principal donde irá la subcuenta.');
+  else if (!segments[3]) missing.push('Indica el número de la subcuenta.');
+  if (name.trim().length < 3) missing.push('Escribe el nombre de la cuenta (mínimo 3 letras).');
+  if (duplicateName) missing.push(`Ya existe «${duplicateName.name}» (${duplicateName.code}) en esta cuenta principal. Usa otro nombre o agrégala desde el catálogo.`);
+  if (code.trim() && classifying) missing.push('Calculando la clasificación…');
+  if (classifyErrors.length) missing.push('Corrige el código: ' + classifyErrors.join(' · '));
+  if (classification?.exists) missing.push('Ese código ya existe; usa otro número de subcuenta.');
+  if (classification?.code_reserved) missing.push('Ese código estuvo reservado por otra cuenta; usa el siguiente número sugerido.');
+  if (classification && !classification.parent_exists) missing.push('No existe el grupo de esta cuenta; usa el código de un grupo existente.');
+  if (classification?.parent_exists && !classification.hierarchy_active) missing.push('La jerarquía está inactiva; elige una cuenta principal activa.');
+  if (classification?.parent_exists && !classification.parent_allows_children && !convertParent) {
+    missing.push(`Marca «Permitir subcuentas en ${classification.parent_code}» para poder crearla.`);
+  }
+  if (bucketPending) missing.push('Elige el rubro financiero.');
+  else if (flowPending) missing.push('Elige el tratamiento de flujo.');
+  else if (reviewPending && !reviewed) missing.push('Confirma que revisaste la clasificación propuesta.');
+  if (classification && bucket && tags.length > 0 && !cashflowOptions.length) {
+    missing.push('Las etiquetas elegidas no comparten un tratamiento de flujo; revisa «Ajustar clasificación».');
+  }
 
   const addExisting = async () => {
     if (!classification || busy) return;
@@ -450,13 +565,19 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
           </p>
         </>
       ) : (<>
-        <GroupCreator catalog={catalog} disabled={busy || creating || catalogLoading} onCreated={groupCreated} />
         <form className="account-create" onSubmit={(event) => {
           event.preventDefault();
           void create();
         }}>
-          <p className="hint">Elige qué cuenta quieres crear. Propondremos un código de cuatro segmentos que puedes editar.</p>
           {catalogError ? <Alert level="aviso" title="Catálogo">{catalogError}</Alert> : null}
+          <label className="account-code-direct">
+            ¿Ya sabes el código? Escríbelo completo
+            <input aria-label="Código completo de la cuenta" inputMode="decimal" autoComplete="off"
+                   placeholder="Ejemplo: 6.1.01.05" value={codeText} disabled={busy}
+                   onChange={(event) => typeCode(event.target.value)}
+                   onBlur={finishTypedCode} />
+            <small>Tipo.grupo.cuenta principal.subcuenta. O elige abajo paso a paso.</small>
+          </label>
           <div className="account-guide">
             <label>Tipo de cuenta
               <select autoFocus value={rootCode} disabled={busy}
@@ -487,45 +608,49 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
           {groupCode && !catalogLoading && !parents.length && !catalogError ? (
             <p className="hint">Este grupo no tiene cuentas principales activas de tres niveles. Elige otro grupo; no se crearán padres automáticamente.</p>
           ) : null}
-          <fieldset className="account-code-fields" disabled={busy}>
-            <legend>Código de identificación · cuatro segmentos obligatorios</legend>
-            {['Tipo', 'Grupo', 'Cuenta principal', 'Subcuenta nueva'].map((label, index) => {
-              const prefixCode = codePrefix(segments, index + 1);
-              const meaning = index === 3 ? name.trim() || 'Nombre de la cuenta que vas a crear'
-                : catalog.find((a) => a.code === prefixCode)?.name
-                  || (index === 0 ? ROOT_NAMES[rootCode] : '') || 'Elige un nivel existente';
-              return <label key={label}>
-                <span>{index + 1}. {label}</span>
-                <input aria-label={`Segmento ${index + 1}: ${label}`}
-                       required inputMode="numeric" pattern={index === 0 ? '[1-6]' : '[0-9]{1,2}'}
-                       maxLength={index === 0 ? 1 : 2} value={segments[index]}
-                       placeholder={index < 2 ? '1' : '01'} autoComplete="off"
-                       onBlur={() => {
-                         const canonical = canonicalPart(segments[index], index);
-                         if (canonical && canonical !== segments[index]) {
-                           const next = [...segments] as CodeSegments;
-                           next[index] = canonical;
-                           changeCode(next.join('.'));
-                         }
-                       }}
-                       onChange={(event) => changeSegment(index, event.target.value)} />
-                <small>{meaning}</small>
-              </label>;
-            })}
-          </fieldset>
-          <div className="account-code-preview" aria-live="polite">
-            <span>Código completo</span>
-            <strong data-testid="account-code-preview">{segments.map((part, index) => canonicalPart(part, index) || '—').join('.')}</strong>
-            <small>Tipo: 1–6. Los otros segmentos: 1–99; los dos últimos se guardan con dos dígitos.</small>
+
+          {!parentCode ? (
+            <p className="hint">Elige tipo, grupo y cuenta principal; después podrás ponerle número y nombre.</p>
+          ) : (<>
+          <div className="account-code-main">
+            {segmentField(3)}
+            <div className="account-code-preview" aria-live="polite">
+              <span>Código completo</span>
+              <strong data-testid="account-code-preview">{segments.map((part, index) => canonicalPart(part, index) || '—').join('.')}</strong>
+            </div>
           </div>
           {segments.some((part, index) => part !== '' && !canonicalPart(part, index)) ? (
             <Alert level="error" title="Revisa los segmentos">Usa tipo 1–6 y valores 1–99 en los demás campos. No se admite 00.</Alert>
           ) : null}
+          <div className="account-suggestion" aria-live="polite">
+            {suggesting ? <p className="hint">Buscando el siguiente número disponible…</p> : null}
+            {suggestion && (!suggestion.suggested_code || suggestedChanged) ? (
+              <p className="hint">{String(suggestion.message ?? '')}</p>
+            ) : null}
+            {suggestion?.suggested_code && suggestedChanged ? (
+              <button type="button" className="ghost small" disabled={busy}
+                onClick={() => changeCode(String(suggestion.suggested_code))}>
+                Usar sugerencia {String(suggestion.suggested_code)}
+              </button>
+            ) : null}
+            {suggestion && Array.isArray(suggestion.codigos_libres) && suggestion.codigos_libres.length ? (
+              <div className="row">
+                <span className="muted">Otros números libres:</span>
+                {(suggestion.codigos_libres as string[]).slice(0, 6).map((free) => (
+                  <button type="button" key={free} className="ghost small" disabled={busy}
+                          onClick={() => changeCode(free)}>{free}</button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
           <div className="account-create-fields">
             <label>
               Nombre de la cuenta
               <input
                 required
+                autoFocus
+                minLength={3}
                 value={name}
                 placeholder="Nombre de la cuenta"
                 onChange={(event) => setName(event.target.value)}
@@ -535,35 +660,16 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
           </div>
 
           <div id="account-location" aria-live="polite">
+            {!classification && !classifying && !classifyErrors.length ? (
+              <p className="hint">Cuando completes el paso 1, aquí aparecerá la clasificación propuesta.</p>
+            ) : null}
+            {classifying ? <p className="hint">Buscando la ubicación de la cuenta...</p> : null}
             {bucket && tags.length > 0 && !cashflowOptions.length ? (
               <Alert level="error" title="Etiquetas incompatibles">Las etiquetas elegidas no comparten un tratamiento de flujo. Revisa los conceptos de esta cuenta.</Alert>
             ) : null}
             {classification?.code_reserved ? (
               <Alert level="error" title="Codigo reservado">Este codigo tuvo otra identidad. Usa el siguiente numero sugerido.</Alert>
             ) : null}
-            {mustChooseFlow ? (
-              <Alert level="aviso" title="Elige el tratamiento de flujo">
-                <p>Hay varios tratamientos posibles. Selecciona el de la nueva cuenta.</p>
-                <select aria-label="Elegir flujo de la cuenta" value={cashflow}
-                        onChange={(event) => setCashflow(event.target.value)}>
-                  <option value="">- elige un tratamiento -</option>
-                  {cashflowOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-                </select>
-              </Alert>
-            ) : null}
-            {classification?.review_reasons?.length ? (
-              <Alert level="aviso" title="Revisa la clasificacion propuesta">
-                {classification.review_reasons.map((reason) => <p key={reason}>{reason}</p>)}
-                {classification.review_sources?.map((source) => source.note ? (
-                  <p key={source.code}>{source.code}: {source.note}</p>
-                ) : null)}
-                <label><input type="checkbox" checked={reviewed}
-                  onChange={(event) => setReviewed(event.target.checked)} />{' '}
-                  He revisado el rubro, flujo, naturaleza y etiquetas de esta cuenta.
-                </label>
-              </Alert>
-            ) : null}
-            {classifying ? <p className="hint">Buscando la ubicación de la cuenta...</p> : null}
             {classifyErrors.length
               ? <Alert level="error" title="Revisa el código">{classifyErrors.join(' · ')}</Alert>
               : null}
@@ -603,16 +709,19 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                           : 'por elegir'}</strong></span>
                       <span>Flujo: <strong>{
                         shownCashflow ? (meta?.cashflow_buckets[shownCashflow] ?? shownCashflow)
-                          : 'Automático según el rubro elegido'}</strong></span>
+                          : 'según el rubro'}</strong></span>
                       <span>Naturaleza: <strong>{shownNature}</strong>{isContra ? ' · contracuenta' : ''}</span>
+                      <button type="button" className="ghost small" onClick={() => setShowAdjust(true)}>Cambiar</button>
                     </div>
                     {classification.bucket_ambiguous ? (
                       <div className="account-bucket-choice">
-                        <Alert level="aviso" title="Elige el rubro de esta cuenta">
-                          {classification.bucket_reason === 'grupo_sin_clasificacion'
-                            ? `La cuenta principal ${classification.parent_code} todavía no tiene una familia con clasificación concluyente. Elige el rubro antes de guardar.`
-                            : `Las cuentas de ${classification.parent_code} usan varios rubros. Elige uno; los primeros de la lista son los que ya usa el grupo.`}
-                        </Alert>
+                        {bucketPending ? (
+                          <Alert level="aviso" title="Elige el rubro de esta cuenta">
+                            {classification.bucket_reason === 'grupo_sin_clasificacion'
+                              ? `La cuenta principal ${classification.parent_code} todavía no tiene una familia con clasificación concluyente. Elige el rubro antes de guardar.`
+                              : `Las cuentas de ${classification.parent_code} usan varios rubros. Elige uno; los primeros de la lista son los que ya usa el grupo.`}
+                          </Alert>
+                        ) : null}
                         <label>
                           Rubro financiero
                           <select
@@ -631,6 +740,36 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                           </select>
                         </label>
                       </div>
+                    ) : null}
+                    {mustChooseFlow && !bucketPending ? (
+                      <div className="account-bucket-choice">
+                        {flowPending ? (
+                          <Alert level="aviso" title="Elige el tratamiento de flujo">
+                            Hay varios tratamientos posibles. Selecciona el de la nueva cuenta.
+                          </Alert>
+                        ) : null}
+                        <label>
+                          Tratamiento de flujo
+                          <select aria-label="Elegir flujo de la cuenta" value={cashflow}
+                                  style={{ marginLeft: 6 }}
+                                  onChange={(event) => setCashflow(event.target.value)}>
+                            <option value="">- elige un tratamiento -</option>
+                            {cashflowOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                          </select>
+                        </label>
+                      </div>
+                    ) : null}
+                    {reviewPending && !bucketPending && !flowPending ? (
+                      <Alert level="aviso" title="Revisa la clasificacion propuesta">
+                        {classification.review_reasons?.map((reason) => <p key={reason}>{reason}</p>)}
+                        {classification.review_sources?.map((source) => source.note ? (
+                          <p key={source.code}>{source.code}: {source.note}</p>
+                        ) : null)}
+                        <label><input type="checkbox" checked={reviewed}
+                          onChange={(event) => setReviewed(event.target.checked)} />{' '}
+                          He revisado el rubro, flujo, naturaleza y etiquetas de esta cuenta.
+                        </label>
+                      </Alert>
                     ) : null}
                     {classification.code !== code.trim()
                       ? <p className="hint">Se guardará con el código {classification.code}.</p> : null}
@@ -652,30 +791,23 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
             ) : null}
           </div>
 
-          <div className="account-suggestion" aria-live="polite">
-            {suggesting ? <p className="hint">Buscando el siguiente número disponible…</p> : null}
-            {suggestion ? <p className="hint">{String(suggestion.message ?? '')}</p> : null}
-            {suggestion?.suggested_code ? <button type="button" className="ghost small" disabled={busy}
-              onClick={() => changeCode(String(suggestion.suggested_code))}>Usar sugerencia {String(suggestion.suggested_code)}</button> : null}
-            {suggestion && Array.isArray(suggestion.codigos_libres) && suggestion.codigos_libres.length ? (
-              <div className="row">
-                <span className="muted">Otros códigos disponibles:</span>
-                {(suggestion.codigos_libres as string[]).map((free) => (
-                  <button type="button" key={free} className="ghost small" onClick={() => changeCode(free)}>{free}</button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-
-          <details className="account-options">
+          <details className="account-options" open={showAdjust}
+                   onToggle={(event) => setShowAdjust(event.currentTarget.open)}>
             <summary>Ajustar clasificación (opcional)</summary>
+            <p className="hint" style={{ margin: '8px 0' }}>
+              Aquí ves todas las opciones válidas para una cuenta del tipo {rootCode || '—'}
+              {ROOT_NAMES[rootCode] ? ` (${ROOT_NAMES[rootCode]})` : ''}. Si algo no aparece o está
+              deshabilitado es porque contradice el rubro o una etiqueta elegida y daría un error contable.
+            </p>
             <fieldset disabled={busy || classifying || !classification}>
           <div className="row" style={{ marginBottom: 10 }}>
             <label>
               Rubro financiero
               <select value={bucket} onChange={(event) => changeBucket(event.target.value)}
                       style={{ marginLeft: 6 }}>
-                <option value="">Automático según el código</option>
+                <option value="">
+                  {suggestedBucketLabel ? `Sugerido por el código: ${suggestedBucketLabel}` : 'Automático según el código'}
+                </option>
                 {bucketOptions.map(([key, label]) => (
                   <option key={key} value={key}>{label}</option>
                 ))}
@@ -685,9 +817,13 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
               Tratamiento de flujo
               <select value={cashflow} onChange={(event) => setCashflow(event.target.value)}
                       style={{ marginLeft: 6 }}>
-                <option value="">Automático según el código</option>
-                {cashflowOptions.map(([key, label]) => (
-                  <option key={key} value={key}>{label}</option>
+                <option value="">
+                  {suggestedFlowLabel ? `Sugerido: ${suggestedFlowLabel}` : 'Automático según el código'}
+                </option>
+                {flowChoices.map(({ key, label, blocking }) => (
+                  <option key={key} value={key} disabled={Boolean(blocking)}>
+                    {label}{blocking ? ` · no compatible con la etiqueta ${blocking}` : ''}
+                  </option>
                 ))}
               </select>
             </label>
@@ -697,7 +833,7 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
                 checked={isContra}
                 onChange={(event) => setIsContra(event.target.checked)}
               />{' '}
-              Es contracuenta
+              Es contracuenta (naturaleza {shownNature ?? 'según el código'})
             </label>
           </div>
 
@@ -724,6 +860,13 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
 
             </fieldset>
           </details>
+          </>)}
+
+          {!canCreate && missing.length ? (
+            <p className="account-missing" data-testid="account-missing" aria-live="polite">
+              Falta: {missing[0]}
+            </p>
+          ) : null}
 
           <div className="row">
             <button type="submit" className="primary" disabled={!canCreate || busy || creating}>
@@ -731,7 +874,9 @@ export function AccountPicker({ periodId, onDone, onClose }: Props) {
             </button>
             <span className="muted" style={{ fontSize: 12 }}>Se agregará al período actual sin saldo inicial.</span>
           </div>
-        </form></>
+        </form>
+        <GroupCreator catalog={catalog} disabled={busy || creating || catalogLoading} onCreated={groupCreated} />
+      </>
       )}
     </div>
   );

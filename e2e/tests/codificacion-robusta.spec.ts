@@ -22,7 +22,21 @@ test('el formulario limita etiquetas y flujo al elegir depreciacion', async ({ p
   const flow = picker.getByRole('combobox', { name: 'Tratamiento de flujo', exact: true });
   await expect(flow).toHaveValue('ajuste_no_monetario');
   await expect(flow.locator('option[value="financiamiento"]')).toHaveCount(0);
-  await expect(flow.locator('option[value="utilidad_neta"]')).toHaveCount(0);
+  // Los tratamientos que contradicen la etiqueta siguen visibles, pero deshabilitados.
+  await expect(flow.locator('option[value="utilidad_neta"]')).toHaveAttribute('disabled', '');
+});
+
+test('se puede escribir el codigo completo de la cuenta directamente', async ({ page }) => {
+  const picker = page.locator('.picker');
+  const direct = picker.getByRole('textbox', { name: 'Código completo de la cuenta', exact: true });
+  await direct.fill('6.1.01.7');
+  await direct.blur();
+  await expect(direct).toHaveValue('6.1.01.07');
+  await expect(picker.getByTestId('account-code-preview')).toHaveText('6.1.01.07');
+  await expect(picker.getByRole('combobox', { name: 'Cuenta principal', exact: true })).toHaveValue('6.1.01');
+  // El tipo solo admite 1–6: un 7 inicial se ignora y se conserva el código anterior.
+  await direct.fill('7.9');
+  await expect(direct).toHaveValue('6.1.01.07');
 });
 
 test('un codigo historico reservado queda bloqueado en formulario y PostgreSQL',
