@@ -207,7 +207,10 @@ test('T24 - crear una cuenta guiada con cuatro segmentos y nombre',
     const suggested = await request.get('/api/accounts/suggest?prefix=6.1.01');
     const nuevoCodigo = (await suggested.json()).suggested_code as string;
     await expect(picker.getByTestId('account-code-preview')).toHaveText(nuevoCodigo);
-    await expect(picker.getByRole('textbox', { name: /^Segmento/ })).toHaveCount(4);
+    // A la vista solo el número de la subcuenta; el código completo se escribe
+    // en su propio campo, que refleja el que se está armando.
+    await expect(picker.getByRole('textbox', { name: /^Segmento/ })).toHaveCount(1);
+    await expect(picker.getByRole('textbox', { name: 'Código completo de la cuenta', exact: true })).toHaveValue(nuevoCodigo);
     await expect(picker.getByText('Ubicación automática')).toBeVisible();
     await expect(picker.locator('.account-breadcrumb')).toContainText('Gastos administrativos');
     await picker.getByRole('checkbox', { name: /Permitir subcuentas en 6.1.01/ }).check();
